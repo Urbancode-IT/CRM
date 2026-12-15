@@ -70,6 +70,14 @@ function applyThemeVars(colors) {
     .fill-brand-600 { fill: ${colors[600]} !important; }
     .from-brand-800 { --tw-gradient-from: ${colors[800]} var(--tw-gradient-from-position) !important; }
     .to-brand-900 { --tw-gradient-to: ${colors[900]} var(--tw-gradient-to-position) !important; }
+    .shadow-brand-900\\/5 { --tw-shadow-color: ${colors[900]}0d !important; }
+    .ring-brand-200 { --tw-ring-color: ${colors[200]} !important; }
+    /* Night mode: page titles outside white cards stay readable */
+    [data-mode="night"] main > div > h1.text-slate-900,
+    [data-mode="night"] main > div > div > h1.text-slate-900,
+    [data-mode="night"] main .page-title { color: #f8fafc !important; }
+    [data-mode="night"] main > div > div > p.text-slate-500,
+    [data-mode="night"] main .page-subtitle { color: #94a3b8 !important; }
   `;
 }
 

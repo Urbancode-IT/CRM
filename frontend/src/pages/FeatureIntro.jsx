@@ -2,26 +2,29 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BrandMark from '../components/BrandMark';
-import { BRAND_NAME } from '../constants/brand';
+import { BRAND_NAME, verticalLabel } from '../constants/brand';
 
-const FEATURES = [
-  {
-    title: 'Students & batches',
-    body: 'Manage class students, grades, and batch details in one list.',
-  },
-  {
-    title: 'Fee tracking',
-    body: 'See monthly fees collected, pending, and overdue payments.',
-  },
-  {
-    title: 'Attendance',
-    body: 'Mark daily attendance and spot absences early.',
-  },
-  {
-    title: 'Tasks',
-    body: 'Keep follow-ups, reports, and class work organised.',
-  },
-];
+function featureList(category) {
+  const kind = verticalLabel(category);
+  return [
+    {
+      title: 'Students & batches',
+      body: `Manage ${kind} students, levels, and batch details in one list.`,
+    },
+    {
+      title: 'Fee tracking',
+      body: 'See monthly fees collected, pending, and overdue payments.',
+    },
+    {
+      title: 'Attendance',
+      body: 'Mark daily attendance and spot absences early.',
+    },
+    {
+      title: 'Tasks',
+      body: 'Keep follow-ups, reports, and class work organised.',
+    },
+  ];
+}
 
 export default function FeatureIntro() {
   const { user, dismissFeatureIntro } = useAuth();
@@ -53,7 +56,7 @@ export default function FeatureIntro() {
         </div>
 
         <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
-          Your tuition dashboard is ready
+          Your {verticalLabel(user?.tenant?.businessCategory || user?.businessCategory)} dashboard is ready
         </h1>
         <p className="mt-2 text-sm text-slate-500">
           {user.instituteName
@@ -62,7 +65,7 @@ export default function FeatureIntro() {
         </p>
 
         <ul className="mt-8 space-y-4">
-          {FEATURES.map((item) => (
+          {featureList(user?.tenant?.businessCategory || user?.businessCategory).map((item) => (
             <li key={item.title} className="rounded-lg border border-slate-100 bg-brand-50 px-4 py-3">
               <div className="text-sm font-semibold text-slate-800">{item.title}</div>
               <p className="mt-1 text-sm text-slate-500">{item.body}</p>

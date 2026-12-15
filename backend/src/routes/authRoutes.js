@@ -33,6 +33,7 @@ const {
   revokeMember,
 } = require('../controllers/inviteController');
 const { requestLoginOtp, verifyLoginOtp } = require('../controllers/otpController');
+const { forgotPassword, resetPassword } = require('../controllers/passwordResetController');
 const { protect, requireTenant, requireRole } = require('../middleware/auth');
 const { authLimiter, otpLimiter } = require('../middleware/rateLimit');
 const { validate, loginRules, registerRules } = require('../middleware/validate');
@@ -41,6 +42,8 @@ const router = express.Router();
 
 router.post('/register', authLimiter, registerRules, validate, register);
 router.post('/login', authLimiter, loginRules, validate, login);
+router.post('/password/forgot', authLimiter, forgotPassword);
+router.post('/password/reset', authLimiter, resetPassword);
 router.post('/logout', logout);
 router.post('/refresh', authLimiter, refreshSession);
 router.post('/mfa/verify', authLimiter, verifyMfaLogin);

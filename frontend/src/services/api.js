@@ -86,7 +86,8 @@ api.interceptors.response.use(
         !path.startsWith('/login') &&
         !path.startsWith('/register') &&
         !path.startsWith('/invite') &&
-        !path.startsWith('/parent')
+        !path.startsWith('/parent') &&
+        !path.startsWith('/owner-rent')
       ) {
         window.location.href = '/login';
       }

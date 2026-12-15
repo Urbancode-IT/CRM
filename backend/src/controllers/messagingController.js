@@ -19,12 +19,22 @@ function userIdOf(user) {
   return user?.id ?? user?._id ?? null;
 }
 
+async function loadTenantSettings(tenantId) {
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { name: true, settings: true },
+  });
+  return tenant;
+}
+
 const listTemplates = asyncHandler(async (req, res) => {
+  const tenant = await loadTenantSettings(req.tenantId);
+  const settings = tenant?.settings || {};
   res.json({
     templates: MESSAGE_TEMPLATES,
     channels: {
-      whatsapp: isWhatsAppEnabled(),
-      sms: isSmsEnabled(),
+      whatsapp: isWhatsAppEnabled(settings),
+      sms: isSmsEnabled(settings),
     },
   });
 });
@@ -54,10 +64,8 @@ const sendQuickMessage = asyncHandler(async (req, res) => {
     }
   }
 
-  const tenant = await prisma.tenant.findUnique({
-    where: { id: req.tenantId },
-    select: { name: true },
-  });
+  const tenant = await loadTenantSettings(req.tenantId);
+  const settings = tenant?.settings || {};
 
   const now = new Date();
   const merged = {
@@ -71,12 +79,13 @@ const sendQuickMessage = asyncHandler(async (req, res) => {
     ...vars,
   };
 
+  const useMetaTemplateEarly = Boolean(req.body.metaName || req.body.useMetaTemplate);
   const rawBody =
     customBody != null && customBody !== ''
       ? customBody
       : template?.body || '';
   const body = fillTemplate(rawBody, merged).trim();
-  if (!body) {
+  if (!body && !useMetaTemplateEarly) {
     res.status(400);
     throw new Error('Message body is required');
   }
@@ -91,15 +100,57 @@ const sendQuickMessage = asyncHandler(async (req, res) => {
     throw new Error('Phone number is required');
   }
 
+  const useMetaTemplate = Boolean(req.body.metaName || req.body.useMetaTemplate);
+  let metaName = req.body.metaName ? String(req.body.metaName) : '';
+  let metaLanguage = String(req.body.metaLanguage || 'en');
+  const templateParams = Array.isArray(req.body.templateParams) ? req.body.templateParams : [];
+
+  if (useMetaTemplate && !metaName) {
+    const map = settings.channelTemplates || {};
+    const codeGuess =
+      templateId === 'fee_due'
+        ? 'wa_fee_reminder'
+        : templateId === 'absent'
+          ? 'wa_absent'
+          : templateId === 'announcement'
+            ? 'wa_announcement'
+            : '';
+    if (codeGuess && map[codeGuess]?.metaName) {
+      metaName = map[codeGuess].metaName;
+      metaLanguage = map[codeGuess].metaLanguage || metaLanguage;
+    }
+  }
+
+  const sendOpts = { tenantSettings: settings };
   let result;
   if (channel === 'sms') {
-    result = await sendSms({ to: phone, body });
+    result = await sendSms({ to: phone, body, ...sendOpts });
   } else if (channel === 'both') {
-    const wa = await sendWhatsApp({ to: phone, body });
-    const sms = await sendSms({ to: phone, body });
+    const wa = await sendWhatsApp({
+      to: phone,
+      body,
+      templateName: metaName || undefined,
+      languageCode: metaLanguage,
+      templateParams:
+        templateParams.length > 0
+          ? templateParams
+          : [merged.studentName, merged.amount, merged.date].filter(Boolean),
+      ...sendOpts,
+    });
+    const sms = await sendSms({ to: phone, body, ...sendOpts });
     result = { whatsapp: wa, sms };
   } else {
-    result = await sendWhatsApp({ to: phone, body });
+    result = await sendWhatsApp({
+      to: phone,
+      body,
+      templateName: metaName || undefined,
+      languageCode: metaLanguage,
+      templateParams:
+        templateParams.length > 0
+          ? templateParams
+          : [merged.studentName, merged.amount, merged.date].filter(Boolean),
+      ...sendOpts,
+    });
   }
 
   await writeAudit({
@@ -108,18 +159,53 @@ const sendQuickMessage = asyncHandler(async (req, res) => {
     action: 'message.quick_send',
     entityType: student ? 'Student' : 'Message',
     entityId: student?.id || null,
-    meta: { templateId, channel, phone: normalizePhone(phone) },
+    meta: {
+      templateId,
+      channel,
+      phone: normalizePhone(phone),
+      metaName: metaName || null,
+    },
   });
 
   res.json({
     ok: true,
     preview: body,
     result,
+    metaTemplate: metaName || null,
     note:
-      !isWhatsAppEnabled() && channel !== 'sms'
-        ? 'WhatsApp is disabled in env — message was logged only'
-        : undefined,
+      !isWhatsAppEnabled(settings) && channel !== 'sms'
+        ? 'WhatsApp is not connected — add API keys in Settings → Integrations (message logged only)'
+        : !isSmsEnabled(settings) && channel === 'sms'
+          ? 'SMS is not connected — add API keys in Settings → Integrations (message logged only)'
+          : undefined,
   });
 });
 
-module.exports = { listTemplates, sendQuickMessage };
+const listMessageHistory = asyncHandler(async (req, res) => {
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 30));
+  const logs = await prisma.auditLog.findMany({
+    where: {
+      tenantId: req.tenantId,
+      action: { startsWith: 'message.' },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: limit,
+    include: {
+      user: { select: { id: true, name: true, email: true } },
+    },
+  });
+
+  res.json({
+    items: logs.map((log) => ({
+      id: log.id,
+      action: log.action,
+      entityType: log.entityType,
+      entityId: log.entityId,
+      meta: log.meta,
+      createdAt: log.createdAt,
+      user: log.user,
+    })),
+  });
+});
+
+module.exports = { listTemplates, sendQuickMessage, listMessageHistory };

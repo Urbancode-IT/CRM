@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
+import { formatDate } from '../utils/format';
 
 export default function MessagesPage() {
+  const [searchParams] = useSearchParams();
   const [templates, setTemplates] = useState([]);
   const [channels, setChannels] = useState({ whatsapp: false, sms: false });
   const [students, setStudents] = useState([]);
+  const [history, setHistory] = useState([]);
   const [templateId, setTemplateId] = useState('fee_due');
-  const [studentId, setStudentId] = useState('');
+  const [studentId, setStudentId] = useState(searchParams.get('student') || '');
   const [phone, setPhone] = useState('');
   const [channel, setChannel] = useState('whatsapp');
   const [body, setBody] = useState('');
@@ -14,6 +18,14 @@ export default function MessagesPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [useMetaTemplate, setUseMetaTemplate] = useState(false);
+
+  function loadHistory() {
+    api
+      .get('/messages/history', { params: { limit: 20 } })
+      .then((res) => setHistory(res.data.items || []))
+      .catch(() => setHistory([]));
+  }
 
   useEffect(() => {
     Promise.all([
@@ -23,12 +35,16 @@ export default function MessagesPage() {
       .then(([t, s]) => {
         setTemplates(t.data.templates || []);
         setChannels(t.data.channels || {});
-        setStudents(s.data || []);
+        const list = Array.isArray(s.data) ? s.data : s.data.items || [];
+        setStudents(list);
         const first = (t.data.templates || []).find((x) => x.id === 'fee_due');
         if (first) setBody(first.body);
+        const preselect = searchParams.get('student');
+        if (preselect && list.some((x) => x._id === preselect)) setStudentId(preselect);
       })
       .catch((err) => setError(err.response?.data?.message || 'Failed to load messages'));
-  }, []);
+    loadHistory();
+  }, [searchParams]);
 
   const selectedStudent = useMemo(
     () => students.find((s) => s._id === studentId),
@@ -67,12 +83,16 @@ export default function MessagesPage() {
         phone: phone || undefined,
         body,
         vars,
+        useMetaTemplate: useMetaTemplate || undefined,
       });
       setMessage(
         res.data.note
           ? `${res.data.note}. Preview logged.`
-          : 'Message sent (or queued).'
+          : res.data.metaTemplate
+            ? `Sent via Meta template “${res.data.metaTemplate}”.`
+            : 'Message sent (or queued).'
       );
+      loadHistory();
     } catch (err) {
       setError(err.response?.data?.message || 'Send failed');
     } finally {
@@ -95,15 +115,21 @@ export default function MessagesPage() {
             channels.whatsapp ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
           }`}
         >
-          WhatsApp {channels.whatsapp ? 'connected' : 'env off (logs only)'}
+          WhatsApp {channels.whatsapp ? 'connected' : 'off — Settings → Integrations'}
         </span>
         <span
           className={`rounded-md px-2 py-1 ${
             channels.sms ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
           }`}
         >
-          SMS {channels.sms ? 'connected' : 'env off'}
+          SMS {channels.sms ? 'connected' : 'off — Settings → Integrations'}
         </span>
+        <Link
+          to="/account?section=sys-integrations"
+          className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50"
+        >
+          Add API keys
+        </Link>
       </div>
 
       {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
@@ -185,7 +211,7 @@ export default function MessagesPage() {
           <label className="block text-sm">
             <span className="mb-1 block text-xs font-medium text-slate-600">Message</span>
             <textarea
-              required
+              required={!useMetaTemplate}
               rows={6}
               value={body}
               onChange={(e) => setBody(e.target.value)}
@@ -194,6 +220,15 @@ export default function MessagesPage() {
             <span className="mt-1 block text-[11px] text-slate-400">
               Tokens: {'{{parentName}} {{studentName}} {{amount}} {{month}} {{year}} {{date}} {{centreName}}'}
             </span>
+          </label>
+
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={useMetaTemplate}
+              onChange={(e) => setUseMetaTemplate(e.target.checked)}
+            />
+            Send as mapped Meta template (Centre desk → WhatsApp sync)
           </label>
 
           <button
@@ -205,6 +240,30 @@ export default function MessagesPage() {
           </button>
         </form>
       </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <h2 className="text-sm font-semibold text-slate-800">Recent sends</h2>
+        <p className="mt-1 text-xs text-slate-500">Delivery is logged even when WhatsApp/SMS env is off.</p>
+        {history.length === 0 ? (
+          <p className="mt-3 text-sm text-slate-500">No messages sent yet.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-slate-100 text-sm">
+            {history.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div>
+                  <p className="font-medium text-slate-800">
+                    {(h.meta?.channel || 'message').toString()} · {h.meta?.templateId || h.action}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {h.meta?.phone || '—'} · by {h.user?.name || 'Staff'}
+                  </p>
+                </div>
+                <span className="text-xs text-slate-400">{formatDate(h.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

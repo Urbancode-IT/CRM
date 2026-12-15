@@ -11,12 +11,17 @@ export default function StudentDetail() {
   const [analysis, setAnalysis] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState('');
+  const [family, setFamily] = useState(null);
 
   function load() {
     api.get(`/students/${id}`).then((res) => setStudent(res.data));
     api.get('/payments', { params: { student: id } }).then((res) => setPayments(res.data));
     api.get('/attendance', { params: { student: id } }).then((res) => setAttendance(res.data.slice(0, 30)));
     api.get('/tasks', { params: { student: id } }).then((res) => setTasks(res.data));
+    api
+      .get(`/students/${id}/family`)
+      .then((res) => setFamily(res.data))
+      .catch(() => setFamily(null));
   }
 
   useEffect(load, [id]);
@@ -46,12 +51,42 @@ export default function StudentDetail() {
         <Link to="/app/students" className="text-sm text-slate-700 hover:underline">
           &larr; Back to students
         </Link>
-        <h1 className="mt-1 text-lg font-semibold text-slate-900">{student.name}</h1>
-        <p className="text-sm text-slate-500">
-          {student.grade || 'No grade set'}
-          {student.batch ? ` · Batch: ${student.batch}` : ''} ·{' '}
-          {(student.subjects || []).join(', ') || 'No subjects set'}
-        </p>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-lg font-semibold text-slate-900">{student.name}</h1>
+            <p className="text-sm text-slate-500">
+              {student.grade || 'No grade set'}
+              {student.batch ? ` · Batch: ${student.batch}` : ''} ·{' '}
+              {(student.subjects || []).join(', ') || 'No subjects set'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await api.get(`/students/${id}/certificate`, { responseType: 'blob' });
+                const url = URL.createObjectURL(res.data);
+                window.open(url, '_blank', 'noopener');
+                setTimeout(() => URL.revokeObjectURL(url), 60_000);
+              }}
+              className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800"
+            >
+              Certificate PDF
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await api.get(`/students/${id}/id-card`, { responseType: 'blob' });
+                const url = URL.createObjectURL(res.data);
+                window.open(url, '_blank', 'noopener');
+                setTimeout(() => URL.revokeObjectURL(url), 60_000);
+              }}
+              className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800"
+            >
+              ID card PDF
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -68,6 +103,30 @@ export default function StudentDetail() {
           <p>{attendanceRate !== null ? `${attendanceRate}% present` : 'No records yet'}</p>
         </InfoCard>
       </div>
+
+      {family && (family.students || []).length > 1 ? (
+        <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+          <h2 className="mb-2 text-sm font-semibold text-slate-800">
+            Family / siblings · {family.label}
+          </h2>
+          <p className="mb-2 text-xs text-slate-500">
+            Shared parent contact · unpaid family total: ₹
+            {Number(family.unpaidTotal || 0).toLocaleString('en-IN')}
+          </p>
+          <ul className="space-y-1 text-sm text-slate-700">
+            {(family.students || []).map((s) => (
+              <li key={s._id} className="flex justify-between border-b border-slate-50 py-1">
+                <Link to={`/app/students/${s._id}`} className="font-medium text-brand-700 hover:underline">
+                  {s.name}
+                </Link>
+                <span className="text-xs text-slate-500">
+                  {s.batch || s.grade || '—'} · fee {s.monthlyFee ?? '—'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between">

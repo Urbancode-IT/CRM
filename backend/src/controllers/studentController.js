@@ -65,16 +65,160 @@ function scopedStudentWhere(req, extra = {}) {
 }
 
 const getStudents = asyncHandler(async (req, res) => {
-  const { status, search } = req.query;
+  const { status, search, batch, page, limit, sort, order, branchId } = req.query;
+  const { branchJsonFilter, filterByBranchId } = require('../utils/branchScope');
   const extra = {};
   if (status) extra.status = status;
-  if (search) extra.name = { contains: String(search), mode: 'insensitive' };
+  if (batch) extra.batch = String(batch);
+  if (search) {
+    const q = String(search).trim();
+    extra.OR = [
+      { name: { contains: q, mode: 'insensitive' } },
+      { email: { contains: q, mode: 'insensitive' } },
+      { phone: { contains: q, mode: 'insensitive' } },
+      { parentName: { contains: q, mode: 'insensitive' } },
+      { parentPhone: { contains: q, mode: 'insensitive' } },
+    ];
+  }
+  const branchFilter = branchJsonFilter(branchId);
+  if (branchFilter && String(branchId) !== 'unassigned') {
+    Object.assign(extra, branchFilter);
+  }
 
-  const students = await prisma.student.findMany({
-    where: scopedStudentWhere(req, extra),
-    orderBy: { name: 'asc' },
+  const sortKey = ['name', 'grade', 'batch', 'monthlyFee', 'status', 'createdAt'].includes(String(sort))
+    ? String(sort)
+    : 'name';
+  const sortDir = String(order).toLowerCase() === 'desc' ? 'desc' : 'asc';
+  const where = scopedStudentWhere(req, extra);
+
+  if (page != null || limit != null) {
+    const pageNum = Math.max(1, Number(page) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number(limit) || 25));
+    let [total, students] = await Promise.all([
+      prisma.student.count({ where }),
+      prisma.student.findMany({
+        where,
+        orderBy: { [sortKey]: sortDir },
+        skip: (pageNum - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+    if (String(branchId) === 'unassigned') {
+      students = filterByBranchId(students, 'unassigned');
+      total = students.length;
+    }
+    return res.json({
+      items: toApiList(students),
+      total,
+      page: pageNum,
+      limit: pageSize,
+      pages: Math.max(1, Math.ceil(total / pageSize)),
+    });
+  }
+
+  let students = await prisma.student.findMany({
+    where,
+    orderBy: { [sortKey]: sortDir },
   });
+  if (branchId) students = filterByBranchId(students, branchId);
   res.json(toApiList(students));
+});
+
+const IMPORT_FIELDS = [
+  'name',
+  'email',
+  'phone',
+  'parentName',
+  'parentEmail',
+  'parentPhone',
+  'subjects',
+  'grade',
+  'batch',
+  'monthlyFee',
+  'status',
+  'notes',
+];
+
+function normalizeImportRow(row = {}) {
+  const data = {};
+  for (const key of IMPORT_FIELDS) {
+    if (row[key] === undefined || row[key] === null || row[key] === '') continue;
+    data[key] = row[key];
+  }
+  if (!data.name || !String(data.name).trim()) return null;
+  return normalizeStudentData(data);
+}
+
+const importStudents = asyncHandler(async (req, res) => {
+  const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
+  const dryRun = Boolean(req.body.dryRun);
+  if (!rows.length) {
+    res.status(400);
+    throw new Error('No rows to import');
+  }
+  if (rows.length > 500) {
+    res.status(400);
+    throw new Error('Import is limited to 500 rows at a time');
+  }
+
+  const prepared = [];
+  const errors = [];
+  rows.forEach((row, index) => {
+    const data = normalizeImportRow(row);
+    if (!data) {
+      errors.push({ row: index + 1, message: 'Name is required' });
+      return;
+    }
+    if (data.status && !['active', 'inactive'].includes(data.status)) {
+      data.status = 'active';
+    }
+    prepared.push({ row: index + 1, data });
+  });
+
+  if (dryRun) {
+    return res.json({
+      ok: true,
+      dryRun: true,
+      valid: prepared.length,
+      invalid: errors.length,
+      errors: errors.slice(0, 50),
+    });
+  }
+
+  const created = [];
+  for (const item of prepared) {
+    try {
+      const student = await prisma.student.create({
+        data: { ...item.data, tenantId: req.tenantId },
+      });
+      created.push(student.id);
+      await runWorkflows({
+        tenantId: req.tenantId,
+        systemKey: 'students',
+        trigger: 'create',
+        record: toApi(student),
+        user: req.user,
+      });
+    } catch (err) {
+      errors.push({ row: item.row, message: err.message || 'Could not create student' });
+    }
+  }
+
+  await writeAudit({
+    tenantId: req.tenantId,
+    userId: req.user.id,
+    action: 'student.import',
+    entityType: 'Student',
+    entityId: '',
+    meta: { created: created.length, failed: errors.length },
+  });
+
+  res.status(201).json({
+    ok: true,
+    created: created.length,
+    failed: errors.length,
+    errors: errors.slice(0, 50),
+  });
 });
 
 const getStudent = asyncHandler(async (req, res) => {
@@ -173,4 +317,135 @@ const deleteStudent = asyncHandler(async (req, res) => {
   res.json({ message: 'Student moved to recycle bin' });
 });
 
-module.exports = { getStudents, getStudent, createStudent, updateStudent, deleteStudent };
+/** Siblings / family mates sharing parent phone or email. */
+const getStudentFamily = asyncHandler(async (req, res) => {
+  const { familyKeyFromStudent, familyLabelFromStudent } = require('../utils/familyKey');
+  const student = await prisma.student.findFirst({
+    where: scopedStudentWhere(req, { id: req.params.id }),
+  });
+  if (!student) {
+    res.status(404);
+    throw new Error('Student not found');
+  }
+
+  const key = familyKeyFromStudent(student);
+  const or = [];
+  if (student.parentPhone) or.push({ parentPhone: student.parentPhone });
+  if (student.parentEmail) or.push({ parentEmail: student.parentEmail });
+  if (!or.length) {
+    return res.json({
+      familyKey: key,
+      label: familyLabelFromStudent(student),
+      students: [toApi(student)],
+      unpaidTotal: 0,
+    });
+  }
+
+  const siblings = await prisma.student.findMany({
+    where: studentWhere({
+      tenantId: req.tenantId,
+      OR: or,
+      deletedAt: null,
+    }),
+    select: {
+      id: true,
+      name: true,
+      grade: true,
+      batch: true,
+      monthlyFee: true,
+      status: true,
+      parentName: true,
+      parentPhone: true,
+      parentEmail: true,
+    },
+    orderBy: { name: 'asc' },
+  });
+
+  const unpaid = await prisma.payment.findMany({
+    where: {
+      tenantId: req.tenantId,
+      studentId: { in: siblings.map((s) => s.id) },
+      status: { in: ['pending', 'overdue'] },
+    },
+    select: { amount: true, studentId: true, id: true },
+  });
+
+  res.json({
+    familyKey: key,
+    label: familyLabelFromStudent(student),
+    students: toApiList(siblings),
+    paymentIds: unpaid.map((p) => p.id),
+    unpaidTotal: unpaid.reduce((sum, p) => sum + Number(p.amount || 0), 0),
+  });
+});
+
+const downloadCertificate = asyncHandler(async (req, res) => {
+  const { buildCertificatePdf } = require('../utils/certificatePdf');
+  const student = await prisma.student.findFirst({
+    where: scopedStudentWhere(req, { id: req.params.id }),
+  });
+  if (!student) {
+    res.status(404);
+    throw new Error('Student not found');
+  }
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: req.tenantId },
+    select: { name: true },
+  });
+  const pdf = await buildCertificatePdf({
+    workspace: tenant?.name || 'User',
+    studentName: student.name,
+    course: req.query.course || student.subjects?.[0] || '',
+    grade: student.grade,
+    batch: student.batch,
+    issuedOn: new Date(),
+    certificateId: student.id,
+  });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader(
+    'Content-Disposition',
+    `inline; filename="certificate-${student.name || 'student'}.pdf"`
+  );
+  res.send(pdf);
+});
+
+const downloadIdCard = asyncHandler(async (req, res) => {
+  const { buildIdCardPdf } = require('../utils/idCardPdf');
+  const student = await prisma.student.findFirst({
+    where: scopedStudentWhere(req, { id: req.params.id }),
+  });
+  if (!student) {
+    res.status(404);
+    throw new Error('Student not found');
+  }
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: req.tenantId },
+    select: { name: true },
+  });
+  const pdf = await buildIdCardPdf({
+    workspace: tenant?.name || 'User',
+    studentName: student.name,
+    grade: student.grade,
+    batch: student.batch,
+    parentPhone: student.parentPhone,
+    studentId: student.id,
+  });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader(
+    'Content-Disposition',
+    `inline; filename="id-card-${student.name || 'student'}.pdf"`
+  );
+  res.send(pdf);
+});
+
+module.exports = {
+  getStudents,
+  getStudent,
+  createStudent,
+  updateStudent,
+  deleteStudent,
+  importStudents,
+  getStudentFamily,
+  downloadCertificate,
+  downloadIdCard,
+};

@@ -179,6 +179,12 @@ export default function ReportsPage() {
                   onClick={() => download('/reports/students', 'students.csv')}
                   label="Students CSV"
                 />
+                <ExportBtn
+                  onClick={() =>
+                    download(`/reports/fees?year=${year}&gst=1`, `gst-fees-${year}.csv`)
+                  }
+                  label={`Year GST fees ${year}`}
+                />
               </div>
               <p className="mt-4 text-xs text-slate-500">
                 Active students: <span className="font-medium text-slate-800">{overview?.students?.active ?? 0}</span>

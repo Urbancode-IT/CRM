@@ -1,54 +1,231 @@
 /**
- * WhatsApp + SMS messaging (env-gated).
- * WhatsApp: Meta Cloud API. SMS: Twilio.
- * When disabled, messages are logged like email (destination masked, body omitted).
+ * WhatsApp + SMS messaging.
+ * Credentials: tenant settings (System → Integrations) first, then server env fallback.
+ * WhatsApp: Meta Cloud API. SMS: Twilio (optional MSG91 auth key mode).
  */
 
 const { maskDestination } = require('../utils/mask');
 
-function isWhatsAppEnabled() {
-  return (
-    String(process.env.WHATSAPP_ENABLED || '').toLowerCase() === 'true' &&
-    Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID)
-  );
+function truthy(v) {
+  if (v === true) return true;
+  if (v === false || v == null) return false;
+  return String(v).toLowerCase() === 'true' || String(v) === '1';
 }
 
-function isSmsEnabled() {
-  return (
-    String(process.env.SMS_ENABLED || '').toLowerCase() === 'true' &&
-    Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM)
+function pick(tenantVal, envVal) {
+  const t = tenantVal != null ? String(tenantVal).trim() : '';
+  if (t) return t;
+  return envVal != null ? String(envVal).trim() : '';
+}
+
+function getWhatsAppConfig(tenantSettings) {
+  const t = tenantSettings?.messagingApis?.whatsapp || {};
+  const token = pick(t.token, process.env.WHATSAPP_TOKEN);
+  const phoneNumberId = pick(t.phoneNumberId, process.env.WHATSAPP_PHONE_NUMBER_ID);
+  const businessAccountId = pick(
+    t.businessAccountId,
+    process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || process.env.WHATSAPP_WABA_ID
   );
+  const enabledFlag =
+    t.enabled != null ? truthy(t.enabled) : truthy(process.env.WHATSAPP_ENABLED);
+  const source = t.token || t.phoneNumberId ? 'tenant' : 'env';
+  return {
+    enabled: enabledFlag && Boolean(token && phoneNumberId),
+    enabledFlag,
+    token,
+    phoneNumberId,
+    businessAccountId,
+    source,
+    configured: Boolean(token && phoneNumberId),
+  };
+}
+
+function getSmsConfig(tenantSettings) {
+  const t = tenantSettings?.messagingApis?.sms || {};
+  const provider = String(t.provider || 'twilio').toLowerCase();
+  const accountSid = pick(t.accountSid, process.env.TWILIO_ACCOUNT_SID);
+  const authToken = pick(t.authToken, process.env.TWILIO_AUTH_TOKEN);
+  const from = pick(t.from, process.env.TWILIO_FROM);
+  const msg91AuthKey = pick(t.msg91AuthKey, process.env.MSG91_AUTH_KEY);
+  const msg91SenderId = pick(t.msg91SenderId, process.env.MSG91_SENDER_ID);
+  const enabledFlag = t.enabled != null ? truthy(t.enabled) : truthy(process.env.SMS_ENABLED);
+
+  let configured = false;
+  if (provider === 'msg91') {
+    configured = Boolean(msg91AuthKey && msg91SenderId);
+  } else {
+    configured = Boolean(accountSid && authToken && from);
+  }
+
+  const source =
+    t.accountSid || t.authToken || t.from || t.msg91AuthKey ? 'tenant' : 'env';
+
+  return {
+    enabled: enabledFlag && configured,
+    enabledFlag,
+    provider: provider === 'msg91' ? 'msg91' : 'twilio',
+    accountSid,
+    authToken,
+    from,
+    msg91AuthKey,
+    msg91SenderId,
+    source,
+    configured,
+  };
+}
+
+function isWhatsAppEnabled(tenantSettings) {
+  return getWhatsAppConfig(tenantSettings).enabled;
+}
+
+function isSmsEnabled(tenantSettings) {
+  return getSmsConfig(tenantSettings).enabled;
 }
 
 function normalizePhone(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   if (!digits) return '';
+  if (digits.length > 10) return digits;
   if (digits.length === 10) return `91${digits}`;
   return digits;
 }
 
-async function sendWhatsApp({ to, body }) {
+function secretHint(value) {
+  const s = String(value || '');
+  if (!s) return '';
+  if (s.length <= 4) return '••••';
+  return `••••${s.slice(-4)}`;
+}
+
+function publicMessagingApis(tenantSettings) {
+  const wa = getWhatsAppConfig(tenantSettings);
+  const sms = getSmsConfig(tenantSettings);
+  const storedWa = tenantSettings?.messagingApis?.whatsapp || {};
+  const storedSms = tenantSettings?.messagingApis?.sms || {};
+  return {
+    whatsapp: {
+      enabled: wa.enabledFlag,
+      connected: wa.enabled,
+      source: wa.source,
+      phoneNumberId: storedWa.phoneNumberId || (wa.phoneNumberId && wa.source === 'env' ? '(from server env)' : ''),
+      businessAccountId: storedWa.businessAccountId || '',
+      tokenSet: Boolean(storedWa.token) || (wa.source === 'env' && Boolean(process.env.WHATSAPP_TOKEN)),
+      tokenHint: secretHint(storedWa.token || (wa.source === 'env' ? process.env.WHATSAPP_TOKEN : '')),
+    },
+    sms: {
+      enabled: sms.enabledFlag,
+      connected: sms.enabled,
+      source: sms.source,
+      provider: sms.provider,
+      accountSid: storedSms.accountSid || (sms.accountSid && sms.source === 'env' ? '(from server env)' : ''),
+      from: storedSms.from || '',
+      msg91SenderId: storedSms.msg91SenderId || '',
+      authTokenSet: Boolean(storedSms.authToken) || (sms.source === 'env' && Boolean(process.env.TWILIO_AUTH_TOKEN)),
+      authTokenHint: secretHint(storedSms.authToken || (sms.source === 'env' ? process.env.TWILIO_AUTH_TOKEN : '')),
+      msg91AuthKeySet: Boolean(storedSms.msg91AuthKey) || (sms.source === 'env' && Boolean(process.env.MSG91_AUTH_KEY)),
+      msg91AuthKeyHint: secretHint(storedSms.msg91AuthKey || (sms.source === 'env' ? process.env.MSG91_AUTH_KEY : '')),
+    },
+  };
+}
+
+/**
+ * Merge incoming messaging API fields into tenant settings.
+ * Secret fields: non-empty string replaces; explicit clear* true clears; blank keeps previous.
+ */
+function mergeMessagingApis(existingSettings, incoming) {
+  const prev = existingSettings?.messagingApis || {};
+  const next = {
+    whatsapp: { ...(prev.whatsapp || {}) },
+    sms: { ...(prev.sms || {}) },
+  };
+
+  if (incoming?.whatsapp && typeof incoming.whatsapp === 'object') {
+    const w = incoming.whatsapp;
+    if (w.enabled !== undefined) next.whatsapp.enabled = truthy(w.enabled);
+    if (w.phoneNumberId !== undefined) next.whatsapp.phoneNumberId = String(w.phoneNumberId || '').trim();
+    if (w.businessAccountId !== undefined) {
+      next.whatsapp.businessAccountId = String(w.businessAccountId || '').trim();
+    }
+    if (w.clearToken) next.whatsapp.token = '';
+    else if (w.token != null && String(w.token).trim()) next.whatsapp.token = String(w.token).trim();
+  }
+
+  if (incoming?.sms && typeof incoming.sms === 'object') {
+    const s = incoming.sms;
+    if (s.enabled !== undefined) next.sms.enabled = truthy(s.enabled);
+    if (s.provider !== undefined) {
+      next.sms.provider = String(s.provider).toLowerCase() === 'msg91' ? 'msg91' : 'twilio';
+    }
+    if (s.accountSid !== undefined) next.sms.accountSid = String(s.accountSid || '').trim();
+    if (s.from !== undefined) next.sms.from = String(s.from || '').trim();
+    if (s.msg91SenderId !== undefined) next.sms.msg91SenderId = String(s.msg91SenderId || '').trim();
+    if (s.clearAuthToken) next.sms.authToken = '';
+    else if (s.authToken != null && String(s.authToken).trim()) next.sms.authToken = String(s.authToken).trim();
+    if (s.clearMsg91AuthKey) next.sms.msg91AuthKey = '';
+    else if (s.msg91AuthKey != null && String(s.msg91AuthKey).trim()) {
+      next.sms.msg91AuthKey = String(s.msg91AuthKey).trim();
+    }
+  }
+
+  return next;
+}
+
+async function sendWhatsApp({
+  to,
+  body,
+  templateName,
+  languageCode = 'en',
+  templateParams = [],
+  tenantSettings,
+}) {
   const phone = normalizePhone(to);
   if (!phone) return { sent: false, channel: 'whatsapp', reason: 'no phone' };
 
-  if (!isWhatsAppEnabled()) {
-    console.log(`[whatsapp:disabled] Would send to ${maskDestination(phone)} (${String(body || '').length} chars)`);
+  const cfg = getWhatsAppConfig(tenantSettings);
+  if (!cfg.enabled) {
+    console.log(
+      `[whatsapp:disabled] Would send to ${maskDestination(phone)} (${
+        templateName ? `template:${templateName}` : `${String(body || '').length} chars`
+      })`
+    );
     return { sent: false, channel: 'whatsapp', reason: 'whatsapp disabled' };
   }
 
-  const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  const res = await fetch(`https://graph.facebook.com/v19.0/${phoneId}/messages`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+  let payload;
+  if (templateName) {
+    const components = [];
+    if (Array.isArray(templateParams) && templateParams.length) {
+      components.push({
+        type: 'body',
+        parameters: templateParams.map((text) => ({ type: 'text', text: String(text) })),
+      });
+    }
+    payload = {
+      messaging_product: 'whatsapp',
+      to: phone,
+      type: 'template',
+      template: {
+        name: String(templateName),
+        language: { code: String(languageCode || 'en') },
+        ...(components.length ? { components } : {}),
+      },
+    };
+  } else {
+    payload = {
       messaging_product: 'whatsapp',
       to: phone,
       type: 'text',
       text: { body: String(body).slice(0, 4000) },
-    }),
+    };
+  }
+
+  const res = await fetch(`https://graph.facebook.com/v19.0/${cfg.phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
   });
 
   if (!res.ok) {
@@ -56,27 +233,51 @@ async function sendWhatsApp({ to, body }) {
     console.error('[whatsapp] send failed', text);
     return { sent: false, channel: 'whatsapp', reason: text };
   }
-  return { sent: true, channel: 'whatsapp' };
+  return { sent: true, channel: 'whatsapp', mode: templateName ? 'template' : 'text', source: cfg.source };
 }
 
-async function sendSms({ to, body }) {
-  const phone = normalizePhone(to);
-  if (!phone) return { sent: false, channel: 'sms', reason: 'no phone' };
-
-  if (!isSmsEnabled()) {
-    console.log(`[sms:disabled] Would send to ${maskDestination(phone)} (${String(body || '').length} chars)`);
-    return { sent: false, channel: 'sms', reason: 'sms disabled' };
+/** Fetch approved message templates from Meta Cloud API. */
+async function fetchWhatsAppMessageTemplates(tenantSettings) {
+  const cfg = getWhatsAppConfig(tenantSettings);
+  if (!cfg.enabled) {
+    return { ok: false, reason: 'whatsapp disabled — add API keys in Settings → Integrations', templates: [] };
   }
+  if (!cfg.businessAccountId) {
+    return {
+      ok: false,
+      reason: 'Set WHATSAPP_BUSINESS_ACCOUNT_ID (WABA id) in Settings → Integrations',
+      templates: [],
+    };
+  }
+  const url = `https://graph.facebook.com/v19.0/${cfg.businessAccountId}/message_templates?limit=100`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${cfg.token}` },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    return { ok: false, reason: text, templates: [] };
+  }
+  const data = await res.json();
+  const templates = (data.data || []).map((t) => ({
+    name: t.name,
+    language: t.language,
+    status: t.status,
+    category: t.category,
+    id: t.id,
+    components: t.components || [],
+  }));
+  return { ok: true, templates };
+}
 
-  const sid = process.env.TWILIO_ACCOUNT_SID;
-  const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+async function sendSmsTwilio(cfg, phone, body) {
+  const auth = Buffer.from(`${cfg.accountSid}:${cfg.authToken}`).toString('base64');
   const params = new URLSearchParams({
     To: `+${phone}`,
-    From: process.env.TWILIO_FROM,
+    From: cfg.from,
     Body: String(body).slice(0, 1500),
   });
 
-  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${cfg.accountSid}/Messages.json`, {
     method: 'POST',
     headers: {
       Authorization: `Basic ${auth}`,
@@ -87,19 +288,56 @@ async function sendSms({ to, body }) {
 
   if (!res.ok) {
     const text = await res.text();
-    console.error('[sms] send failed', text);
+    console.error('[sms:twilio] send failed', text);
     return { sent: false, channel: 'sms', reason: text };
   }
-  return { sent: true, channel: 'sms' };
+  return { sent: true, channel: 'sms', provider: 'twilio', source: cfg.source };
 }
 
-async function notifyParent({ phone, email, subject, message, prefer = 'whatsapp' }) {
+async function sendSmsMsg91(cfg, phone, body) {
+  // Classic sendhttp — widely used for plain transactional SMS in India
+  const qs = new URLSearchParams({
+    authkey: cfg.msg91AuthKey,
+    mobiles: phone,
+    message: String(body).slice(0, 1000),
+    sender: cfg.msg91SenderId,
+    route: '4',
+    country: '91',
+  });
+  const plain = await fetch(`https://api.msg91.com/api/sendhttp.php?${qs.toString()}`);
+  const text = await plain.text();
+  if (!plain.ok || /error|invalid/i.test(text)) {
+    console.error('[sms:msg91] send failed', text);
+    return { sent: false, channel: 'sms', reason: text || `HTTP ${plain.status}` };
+  }
+  return { sent: true, channel: 'sms', provider: 'msg91', source: cfg.source, ref: text };
+}
+
+async function sendSms({ to, body, tenantSettings }) {
+  const phone = normalizePhone(to);
+  if (!phone) return { sent: false, channel: 'sms', reason: 'no phone' };
+
+  const cfg = getSmsConfig(tenantSettings);
+  if (!cfg.enabled) {
+    console.log(`[sms:disabled] Would send to ${maskDestination(phone)} (${String(body || '').length} chars)`);
+    return { sent: false, channel: 'sms', reason: 'sms disabled' };
+  }
+
+  if (cfg.provider === 'msg91') {
+    return sendSmsMsg91(cfg, phone, body);
+  }
+  return sendSmsTwilio(cfg, phone, body);
+}
+
+async function notifyParent({ phone, email, subject, message, prefer = 'whatsapp', tenantSettings }) {
   const results = [];
   if (prefer === 'whatsapp' || prefer === 'both') {
-    results.push(await sendWhatsApp({ to: phone, body: `${subject}\n\n${message}` }));
+    results.push(
+      await sendWhatsApp({ to: phone, body: `${subject}\n\n${message}`, tenantSettings })
+    );
   }
   if (prefer === 'sms' || prefer === 'both') {
-    results.push(await sendSms({ to: phone, body: `${subject}: ${message}` }));
+    results.push(await sendSms({ to: phone, body: `${subject}: ${message}`, tenantSettings }));
   }
   if (email) {
     const emailService = require('./emailService');
@@ -111,8 +349,14 @@ async function notifyParent({ phone, email, subject, message, prefer = 'whatsapp
 module.exports = {
   isWhatsAppEnabled,
   isSmsEnabled,
+  getWhatsAppConfig,
+  getSmsConfig,
+  publicMessagingApis,
+  mergeMessagingApis,
   sendWhatsApp,
   sendSms,
   notifyParent,
   normalizePhone,
+  fetchWhatsAppMessageTemplates,
+  secretHint,
 };

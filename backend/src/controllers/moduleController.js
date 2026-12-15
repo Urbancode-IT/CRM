@@ -17,7 +17,26 @@ const PATH_LABELS = {
   '/app/workflows': 'Workflows',
   '/app/reports': 'Reports',
   '/app/messages': 'Messages',
+  '/app/centre-desk': 'Centre desk',
+  '/app/centre-desk?tab=announcements': 'Announcements',
+  '/app/centre-desk?tab=trials': 'Trial bookings',
+  '/app/centre-desk?tab=classes': 'Online classes',
+  '/app/centre-desk?tab=referrals': 'Referrals',
+  '/app/centre-desk?tab=payroll': 'Staff payroll',
+  '/app/centre-desk?tab=whatsapp': 'WhatsApp sync',
+  '/app/centre-desk?tab=leaves': 'Staff leave',
+  '/app/centre-desk?tab=timetable': 'Timetable',
+  '/app/centre-desk?tab=expenses': 'Expenses',
+  '/app/centre-desk?tab=homework': 'Homework',
+  '/app/ops': 'Ops extras',
+  '/app/ops?tab=consent': 'Consent forms',
+  '/app/ops?tab=notes': 'Progress notes',
+  '/app/ops?tab=transport': 'Transport',
+  '/app/ops?tab=inventory': 'Inventory',
+  '/app/ops?tab=lost': 'Lost & found',
   '/app/recycle-bin': 'Recycle Bin',
+  '/app/settings': 'Settings',
+  '/account?section=settings': 'Settings',
   '/app/billing': 'Billing',
 };
 
@@ -121,6 +140,15 @@ async function ensureDefaultModules(tenantId, userId) {
       const current = Array.isArray(systemMod.sections) ? systemMod.sections : [];
       let sections = current.filter((s) => !s.path || !HIDDEN_PATH_SET.has(s.path));
       let changed = sections.length !== current.length;
+
+      // Sidebar Settings → personal Account settings (System stays under Account → System)
+      sections = sections.map((s) => {
+        if (s.path === '/app/settings') {
+          changed = true;
+          return { ...s, path: '/account?section=settings', name: s.name || 'Settings' };
+        }
+        return s;
+      });
 
       const existingPaths = new Set(sections.filter((s) => s.path).map((s) => s.path));
       DEFAULT_NAV_SECTIONS.forEach((sec) => {

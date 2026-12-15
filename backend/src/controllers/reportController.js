@@ -42,7 +42,9 @@ const feesReport = asyncHandler(async (req, res) => {
     method: p.method || '',
   }));
 
-  if (req.query.format === 'csv') {
+  const wantGst = req.query.gst === '1' || req.query.view === 'gst';
+
+  if (req.query.format === 'csv' && !wantGst) {
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', `attachment; filename="fees-${year}.csv"`);
     return res.send(
@@ -61,14 +63,64 @@ const feesReport = asyncHandler(async (req, res) => {
     );
   }
 
+  const collected = rows.filter((r) => r.status === 'paid').reduce((s, r) => s + Number(r.amount || 0), 0);
+  const pending = rows
+    .filter((r) => r.status === 'pending' || r.status === 'overdue')
+    .reduce((s, r) => s + Number(r.amount || 0), 0);
   const summary = {
     total: rows.length,
-    collected: rows.filter((r) => r.status === 'paid').reduce((s, r) => s + Number(r.amount || 0), 0),
-    pending: rows
-      .filter((r) => r.status === 'pending' || r.status === 'overdue')
-      .reduce((s, r) => s + Number(r.amount || 0), 0),
+    collected,
+    pending,
     overdueCount: rows.filter((r) => r.status === 'overdue').length,
   };
+
+  // Optional GST-style year summary (tax is advisory — centres set gstRate)
+  if (wantGst) {
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: req.tenantId },
+      select: { name: true, settings: true, branding: true },
+    });
+    const gstRate = Number(tenant?.settings?.feeCollection?.gstRate ?? req.query.gstRate ?? 0) || 0;
+    const gstin = String(tenant?.settings?.feeCollection?.gstin || tenant?.branding?.gstin || '').trim();
+    const taxable = collected;
+    const gstAmount = gstRate ? Math.round((taxable * gstRate) / (100 + gstRate) * 100) / 100 : 0;
+    const taxableValue = Math.round((taxable - gstAmount) * 100) / 100;
+    const byMonth = {};
+    for (const r of rows.filter((x) => x.status === 'paid')) {
+      const key = String(r.month);
+      byMonth[key] = (byMonth[key] || 0) + Number(r.amount || 0);
+    }
+    if (req.query.format === 'csv') {
+      const gstRows = Object.keys(byMonth)
+        .sort((a, b) => Number(a) - Number(b))
+        .map((m) => {
+          const amt = byMonth[m];
+          const g = gstRate ? Math.round((amt * gstRate) / (100 + gstRate) * 100) / 100 : 0;
+          return {
+            month: m,
+            year,
+            gross: amt,
+            taxable: Math.round((amt - g) * 100) / 100,
+            gst: g,
+            gstRate,
+            gstin,
+          };
+        });
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="gst-fees-${year}.csv"`);
+      return res.send(toCsv(gstRows, ['month', 'year', 'gross', 'taxable', 'gst', 'gstRate', 'gstin']));
+    }
+    return res.json({
+      year,
+      centre: tenant?.name || '',
+      gstin,
+      gstRate,
+      summary: { ...summary, taxableValue, gstAmount, grossCollected: collected },
+      byMonth,
+      rows,
+    });
+  }
+
   res.json({ year, month, summary, rows });
 });
 

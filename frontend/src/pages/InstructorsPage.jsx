@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ConfirmDialog from '../components/ConfirmDialog';
+import PhoneInput from '../components/PhoneInput';
 import { IconButton, TrashIcon } from '../components/icons';
 import { toastError, toastSuccess } from '../utils/toast';
+import { isValidNationalNumber, parseStoredPhone } from '../utils/phone';
 
 const FIELD_TYPES = ['text', 'number', 'email', 'phone', 'date', 'dropdown', 'textarea'];
 
@@ -45,12 +47,15 @@ function mapCustomValues(raw) {
 
 export default function InstructorsPage() {
   const { user } = useAuth();
+  const phoneCountry = user?.country || user?.tenant?.branding?.country || 'India';
   const canManageFields = user?.role === 'owner' || user?.role === 'admin';
 
   const [instructors, setInstructors] = useState([]);
   const [batches, setBatches] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [branches, setBranches] = useState([]);
+  const [branchFilter, setBranchFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -76,6 +81,7 @@ export default function InstructorsPage() {
       params: {
         ...(statusFilter ? { status: statusFilter } : {}),
         ...(search ? { search } : {}),
+        ...(branchFilter ? { branchId: branchFilter } : {}),
       },
     });
     setInstructors(res.data.instructors || []);
@@ -117,11 +123,15 @@ export default function InstructorsPage() {
       load().catch((err) => setError(err.response?.data?.message || 'Failed to load instructors'));
     }, 200);
     return () => clearTimeout(t);
-  }, [statusFilter, search]);
+  }, [statusFilter, search, branchFilter]);
 
   useEffect(() => {
     loadBatches().catch(() => {});
     loadExtraFields();
+    api
+      .get('/centre-desk/branches')
+      .then((res) => setBranches((res.data.branches || []).filter((b) => b.status !== 'inactive')))
+      .catch(() => setBranches([]));
   }, []);
 
   useEffect(() => {
@@ -190,6 +200,18 @@ export default function InstructorsPage() {
     setSaving(true);
     setError('');
     setMessage('');
+    for (const [label, raw] of [
+      ['Phone', form.phone],
+      ['Emergency phone', form.emergencyPhone],
+    ]) {
+      if (!raw) continue;
+      const parsed = parseStoredPhone(raw, phoneCountry);
+      if (!isValidNationalNumber(parsed.national, parsed.countryId)) {
+        setSaving(false);
+        setError(`${label}: enter a valid number for the selected country`);
+        return;
+      }
+    }
     try {
       const payload = {
         ...form,
@@ -338,7 +360,12 @@ export default function InstructorsPage() {
             className="grid gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm md:grid-cols-2"
           >
             <Field label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
-            <Field label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+            <PhoneInput
+              label="Phone"
+              value={form.phone}
+              defaultCountry={phoneCountry}
+              onChange={(v) => setForm({ ...form, phone: v })}
+            />
             <Field label="Email" type="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
             <Field
               label="Employee / staff code"
@@ -363,6 +390,26 @@ export default function InstructorsPage() {
               onChange={(v) => setForm({ ...form, monthlyPay: v })}
             />
             <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">Branch</label>
+              <select
+                value={form.customValues?.branchId || ''}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    customValues: { ...form.customValues, branchId: e.target.value },
+                  })
+                }
+                className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+              >
+                <option value="">No branch</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">Status</label>
               <select
                 value={form.status}
@@ -378,9 +425,10 @@ export default function InstructorsPage() {
               value={form.emergencyName}
               onChange={(v) => setForm({ ...form, emergencyName: v })}
             />
-            <Field
+            <PhoneInput
               label="Emergency phone"
               value={form.emergencyPhone}
+              defaultCountry={phoneCountry}
               onChange={(v) => setForm({ ...form, emergencyPhone: v })}
             />
             <div className="md:col-span-2">
@@ -543,6 +591,24 @@ export default function InstructorsPage() {
               <option value="inactive">Inactive</option>
             </select>
           </div>
+          {branches.length > 0 ? (
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600">Branch</label>
+              <select
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+              >
+                <option value="">All branches</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+                <option value="unassigned">Unassigned</option>
+              </select>
+            </div>
+          ) : null}
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
@@ -736,7 +802,7 @@ export default function InstructorsPage() {
   );
 }
 
-function Field({ label, value, onChange, type = 'text', required = false }) {
+function Field({ label, value, onChange, type = 'text', required = false, maxLength, inputMode }) {
   return (
     <div>
       <label className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
@@ -744,6 +810,8 @@ function Field({ label, value, onChange, type = 'text', required = false }) {
         type={type}
         required={required}
         value={value}
+        maxLength={maxLength}
+        inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
       />

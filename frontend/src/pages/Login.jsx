@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { postAuthPath } from '../utils/postAuthPath';
 import BrandMark from '../components/BrandMark';
@@ -8,10 +8,19 @@ import { BRAND_NAME, BRAND_TAGLINE } from '../constants/brand';
 import { useTheme } from '../context/ThemeContext';
 import { getApiErrorMessage } from '../utils/apiError';
 
+function safeNextPath(raw, fallbackUser) {
+  if (typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//')) {
+    if (raw.startsWith('/app') || raw.startsWith('/account')) return raw;
+  }
+  return postAuthPath(fallbackUser);
+}
+
 export default function Login() {
   const { login, verifyMfa, loginWithOtp, loginWithGoogle, user, loading } = useAuth();
   const { colors } = useTheme();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const nextParam = searchParams.get('next');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
@@ -34,9 +43,9 @@ export default function Login() {
         setMessage(result.message || 'Enter authenticator code');
         return;
       }
-      navigate(postAuthPath(result));
+      navigate(safeNextPath(nextParam, result));
     },
-    [loginWithGoogle, navigate]
+    [loginWithGoogle, navigate, nextParam]
   );
 
   const handleGoogleError = useCallback((message) => {
@@ -44,7 +53,7 @@ export default function Login() {
   }, []);
 
   if (!loading && user) {
-    return <Navigate to={postAuthPath(user)} replace />;
+    return <Navigate to={safeNextPath(nextParam, user)} replace />;
   }
 
   async function handleSubmit(e) {
@@ -60,7 +69,7 @@ export default function Login() {
         setMessage(result.message || 'Enter authenticator code');
         return;
       }
-      navigate(postAuthPath(result));
+      navigate(safeNextPath(nextParam, result));
     } catch (err) {
       setError(getApiErrorMessage(err, 'Login failed'));
     } finally {
@@ -74,7 +83,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       const loggedInUser = await verifyMfa(mfaToken, mfaCode);
-      navigate(postAuthPath(loggedInUser));
+      navigate(safeNextPath(nextParam, loggedInUser));
     } catch (err) {
       setError(getApiErrorMessage(err, 'MFA failed'));
     } finally {
@@ -104,7 +113,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       const loggedInUser = await loginWithOtp({ phone, email: phone ? undefined : email, code: otpCode });
-      navigate(postAuthPath(loggedInUser));
+      navigate(safeNextPath(nextParam, loggedInUser));
     } catch (err) {
       setError(getApiErrorMessage(err, 'OTP login failed'));
     } finally {
@@ -319,6 +328,9 @@ export default function Login() {
 
               <div className="mb-1.5 flex items-center justify-between">
                 <label className="block text-xs font-semibold text-slate-600">Password</label>
+                <Link to="/forgot-password" className="text-xs font-medium text-brand-700 hover:underline">
+                  Forgot password?
+                </Link>
               </div>
               <div className="relative mb-6">
                 <input

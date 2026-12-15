@@ -1,10 +1,32 @@
 import { useEffect, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import BrandMark from './BrandMark';
 import Modal from './Modal';
 import { BRAND_NAME } from '../constants/brand';
 import { useTheme } from '../context/ThemeContext';
+
+function pathIsActive(itemPath, location) {
+  const [pathname, query = ''] = String(itemPath).split('?');
+  if (location.pathname !== pathname) return false;
+  const wantTab = new URLSearchParams(query).get('tab');
+  const haveTab = new URLSearchParams(location.search).get('tab');
+  if (!wantTab) {
+    // plain paths: active when no tab query (or Home /app)
+    return !haveTab;
+  }
+  if (!haveTab) {
+    return wantTab === 'announcements' || wantTab === 'consent';
+  }
+  return wantTab === haveTab;
+}
+
+function folderContainsLocation(folder, location) {
+  return folder.items.some((item) => {
+    const base = String(item.path).split('?')[0];
+    return location.pathname === base;
+  });
+}
 
 function FolderIcon({ className = 'h-4 w-4' }) {
   return (
@@ -139,6 +161,18 @@ function PageIcon({ className = 'h-4 w-4' }) {
   );
 }
 
+function GearIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <circle cx="12" cy="12" r="3" />
+      <path
+        strokeLinecap="round"
+        d="M12 3v2M12 19v2M4.2 6.5l1.8 1M18 16.5l1.8 1M3 12h2M19 12h2M4.2 17.5l1.8-1M18 7.5l1.8-1"
+      />
+    </svg>
+  );
+}
+
 const SECTION_ICON_META = {
   '/app': { color: '#e4cdcb', Icon: HomeIcon },
   '/app/students': { color: '#cda09d', Icon: UsersIcon },
@@ -152,9 +186,96 @@ const SECTION_ICON_META = {
   '/app/workflows': { color: '#c4a5a0', Icon: FlowIcon },
   '/app/reports': { color: '#a8b8c9', Icon: PageIcon },
   '/app/messages': { color: '#a8c4b8', Icon: PageIcon },
+  '/app/centre-desk': { color: '#b8a8c9', Icon: GridIcon },
+  '/app/ops': { color: '#a8c0b8', Icon: CheckListIcon },
   '/app/recycle-bin': { color: '#c9a8a8', Icon: TrashIcon },
+  '/app/settings': { color: '#a8b0c0', Icon: GearIcon },
+  '/account?section=settings': { color: '#a8b0c0', Icon: GearIcon },
   '/app/billing': { color: '#e0b89a', Icon: CardIcon },
 };
+
+/** Foldable sidebar — one link per feature (not mega Centre desk / Ops only). */
+const NAV_FOLDERS = [
+  {
+    id: 'classroom',
+    name: 'Classroom',
+    defaultOpen: true,
+    items: [
+      { name: 'Home', path: '/app' },
+      { name: 'Students', path: '/app/students' },
+      { name: 'Batches', path: '/app/batches' },
+      { name: 'Instructors', path: '/app/instructors' },
+      { name: 'Attendance', path: '/app/attendance' },
+      { name: 'Timetable', path: '/app/centre-desk?tab=timetable' },
+      { name: 'Tasks', path: '/app/tasks' },
+      { name: 'Homework', path: '/app/centre-desk?tab=homework' },
+    ],
+  },
+  {
+    id: 'fees',
+    name: 'Fees & reports',
+    defaultOpen: true,
+    items: [
+      { name: 'Payments', path: '/app/payments' },
+      { name: 'Expenses', path: '/app/centre-desk?tab=expenses' },
+      { name: 'Messages', path: '/app/messages' },
+      { name: 'Reports', path: '/app/reports' },
+    ],
+  },
+  {
+    id: 'staff',
+    name: 'Staff',
+    defaultOpen: true,
+    items: [
+      { name: 'Staff payroll', path: '/app/centre-desk?tab=payroll' },
+      { name: 'Staff leave', path: '/app/centre-desk?tab=leaves' },
+      { name: 'WhatsApp sync', path: '/app/centre-desk?tab=whatsapp' },
+    ],
+  },
+  {
+    id: 'front-desk',
+    name: 'Front desk',
+    defaultOpen: true,
+    items: [
+      { name: 'Announcements', path: '/app/centre-desk?tab=announcements' },
+      { name: 'Trial bookings', path: '/app/centre-desk?tab=trials' },
+      { name: 'Online classes', path: '/app/centre-desk?tab=classes' },
+      { name: 'Referrals', path: '/app/centre-desk?tab=referrals' },
+    ],
+  },
+  {
+    id: 'ops',
+    name: 'Ops',
+    defaultOpen: true,
+    items: [
+      { name: 'Consent forms', path: '/app/ops?tab=consent' },
+      { name: 'Progress notes', path: '/app/ops?tab=notes' },
+      { name: 'Transport', path: '/app/ops?tab=transport' },
+      { name: 'Inventory', path: '/app/ops?tab=inventory' },
+      { name: 'Lost & found', path: '/app/ops?tab=lost' },
+    ],
+  },
+  {
+    id: 'build',
+    name: 'Build',
+    defaultOpen: false,
+    items: [
+      { name: 'Modules', path: '/app/modules' },
+      { name: 'Forms', path: '/app/forms' },
+      { name: 'Workflows', path: '/app/workflows' },
+    ],
+  },
+  {
+    id: 'account',
+    name: 'Account',
+    defaultOpen: false,
+    items: [
+      { name: 'Recycle Bin', path: '/app/recycle-bin' },
+      { name: 'Settings', path: '/account?section=settings' },
+      { name: 'Billing', path: '/app/billing' },
+    ],
+  },
+];
 
 function sectionVisual(section, fallbackColor) {
   if (section.path && SECTION_ICON_META[section.path]) {
@@ -183,7 +304,12 @@ function PaletteIcon({ className = 'h-3.5 w-3.5' }) {
 
 export default function Sidebar({ user, logout, open, onClose }) {
   const navigate = useNavigate();
-  const { colors: BRAND_COLOR, openCustomize } = useTheme();
+  const location = useLocation();
+  const { colors: BRAND_COLOR, appearanceId, openCustomize } = useTheme();
+  const sidebarLite = appearanceId === 'lite';
+  const iconTone = sidebarLite ? BRAND_COLOR[600] : BRAND_COLOR[300];
+  const borderSubtle = sidebarLite ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)';
+  const hoverBg = BRAND_COLOR.sidebarHover;
   const [modules, setModules] = useState([]);
   const [openMap, setOpenMap] = useState({});
   const [loading, setLoading] = useState(true);
@@ -202,6 +328,10 @@ export default function Sidebar({ user, logout, open, onClose }) {
       const next = { ...prev };
       list.forEach((m) => {
         if (next[m.id] === undefined) next[m.id] = true;
+      });
+      NAV_FOLDERS.forEach((f) => {
+        const key = `folder:${f.id}`;
+        if (next[key] === undefined) next[key] = f.defaultOpen !== false;
       });
       return next;
     });
@@ -234,6 +364,23 @@ export default function Sidebar({ user, logout, open, onClose }) {
       window.removeEventListener('tusion:modules-changed', onModulesChanged);
     };
   }, []);
+
+  // Keep the folder that owns the current page open
+  useEffect(() => {
+    setOpenMap((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      NAV_FOLDERS.forEach((f) => {
+        if (!folderContainsLocation(f, location)) return;
+        const key = `folder:${f.id}`;
+        if (next[key] === false) {
+          next[key] = true;
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [location.pathname, location.search]);
 
   function toggleModule(id) {
     setOpenMap((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -361,15 +508,17 @@ export default function Sidebar({ user, logout, open, onClose }) {
         onClick={onClose}
       />
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col text-slate-200 transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col transition-transform lg:static lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
-        style={{ backgroundColor: BRAND_COLOR.sidebar }}
+        style={{ backgroundColor: BRAND_COLOR.sidebar, color: BRAND_COLOR.sidebarText }}
       >
-        <div className="flex items-center gap-2.5 border-b border-white/[0.08] px-4 py-4">
+        <div className="flex items-center gap-2.5 px-4 py-4" style={{ borderBottom: `1px solid ${borderSubtle}` }}>
           <BrandMark className="h-8 w-8" />
           <div className="min-w-0 flex-1">
-            <div className="font-display text-base font-bold text-white">{BRAND_NAME}</div>
+            <div className="font-display text-base font-bold" style={{ color: BRAND_COLOR.sidebarText }}>
+              {BRAND_NAME}
+            </div>
             {user?.tenant?.name || user?.instituteName ? (
               <div
                 className="truncate text-[11px]"
@@ -382,7 +531,8 @@ export default function Sidebar({ user, logout, open, onClose }) {
           </div>
           <button
             type="button"
-            className="rounded p-1 text-white/70 lg:hidden"
+            className="rounded p-1 lg:hidden"
+            style={{ color: BRAND_COLOR.sidebarMuted }}
             onClick={onClose}
             aria-label="Close menu"
           >
@@ -395,13 +545,22 @@ export default function Sidebar({ user, logout, open, onClose }) {
             className="text-[10px] font-semibold uppercase tracking-[0.14em]"
             style={{ color: BRAND_COLOR.sidebarMuted }}
           >
-            Modules
+            Menu
           </span>
           <button
             type="button"
             onClick={openAddModule}
-            title="Add module"
-            className="flex h-6 w-6 items-center justify-center rounded-md text-white/70 transition hover:bg-white/10 hover:text-white"
+            title="Add custom module"
+            className="flex h-6 w-6 items-center justify-center rounded-md transition"
+            style={{ color: BRAND_COLOR.sidebarMuted }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = hoverBg;
+              e.currentTarget.style.color = BRAND_COLOR.sidebarText;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.color = BRAND_COLOR.sidebarMuted;
+            }}
           >
             <PlusIcon />
           </button>
@@ -409,15 +568,104 @@ export default function Sidebar({ user, logout, open, onClose }) {
 
         <nav className="flex-1 overflow-y-auto px-2.5 pb-4 pt-1">
           {loading && <p className="px-2 text-xs" style={{ color: BRAND_COLOR.sidebarMuted }}>Loading...</p>}
-          {error && <p className="px-2 text-xs text-red-300">{error}</p>}
+          {error && <p className="px-2 text-xs text-red-500">{error}</p>}
 
           <div className="flex flex-col gap-3">
-            {modules.map((mod) => {
+            {/* System workspace — tidy fold folders with all features */}
+            {NAV_FOLDERS.map((folder) => {
+              const folderKey = `folder:${folder.id}`;
+              const isOpen = openMap[folderKey] !== false;
+              return (
+                <div key={folder.id}>
+                  <div
+                    className="group flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1.5"
+                    style={{ color: BRAND_COLOR.sidebarMuted }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = hoverBg;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }}
+                    onClick={() => toggleModule(folderKey)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleModule(folderKey);
+                      }
+                    }}
+                  >
+                    <span style={{ color: BRAND_COLOR.sidebarMuted }}>
+                      <ChevronIcon open={isOpen} className="h-3.5 w-3.5 shrink-0" />
+                    </span>
+                    <span style={{ color: iconTone }}>
+                      <FolderIcon className="h-3.5 w-3.5 shrink-0" />
+                    </span>
+                    <span
+                      className="min-w-0 flex-1 truncate text-[12px] font-semibold uppercase tracking-wide"
+                      style={{ color: BRAND_COLOR.sidebarMuted }}
+                    >
+                      {folder.name}
+                    </span>
+                  </div>
+                  {isOpen ? (
+                    <div className="mt-0.5 space-y-0.5">
+                      {folder.items.map((item) => {
+                        const basePath = String(item.path).split('?')[0];
+                        const { color, Icon } = sectionVisual(
+                          {
+                            path: SECTION_ICON_META[item.path] ? item.path : basePath,
+                            name: item.name,
+                          },
+                          iconTone
+                        );
+                        const linkIconColor = sidebarLite ? BRAND_COLOR[700] : color;
+                        const active = pathIsActive(item.path, location);
+                        return (
+                          <NavLink
+                            key={item.path}
+                            to={item.path}
+                            end={basePath === '/app'}
+                            onClick={onClose}
+                            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition"
+                            style={{
+                              backgroundColor: active ? BRAND_COLOR.sidebarActive : undefined,
+                              color: active ? '#ffffff' : BRAND_COLOR.sidebarText,
+                            }}
+                          >
+                            <span
+                              className="shrink-0"
+                              style={{ color: active ? '#ffffff' : linkIconColor }}
+                            >
+                              <Icon className="h-[18px] w-[18px]" />
+                            </span>
+                            <span className="truncate">{item.name}</span>
+                          </NavLink>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+
+            {/* Custom modules (user-created) stay as fold folders */}
+            {modules
+              .filter((mod) => !mod.isSystem)
+              .map((mod) => {
               const isOpen = openMap[mod.id] !== false;
               return (
                 <div key={mod.id}>
                   <div
-                    className="group flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-white/[0.04]"
+                    className="group flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1.5"
+                    style={{ color: BRAND_COLOR.sidebarMuted }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = hoverBg;
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }}
                     onClick={() => toggleModule(mod.id)}
                     role="button"
                     tabIndex={0}
@@ -428,8 +676,12 @@ export default function Sidebar({ user, logout, open, onClose }) {
                       }
                     }}
                   >
-                    <ChevronIcon open={isOpen} className="h-3.5 w-3.5 shrink-0 text-white/40" />
-                    <FolderIcon className="h-3.5 w-3.5 shrink-0 text-brand-300" />
+                    <span style={{ color: BRAND_COLOR.sidebarMuted }}>
+                      <ChevronIcon open={isOpen} className="h-3.5 w-3.5 shrink-0" />
+                    </span>
+                    <span style={{ color: iconTone }}>
+                      <FolderIcon className="h-3.5 w-3.5 shrink-0" />
+                    </span>
                     <span
                       className="min-w-0 flex-1 truncate text-[12px] font-semibold uppercase tracking-wide"
                       style={{ color: BRAND_COLOR.sidebarMuted }}
@@ -440,20 +692,19 @@ export default function Sidebar({ user, logout, open, onClose }) {
                       type="button"
                       title="Add section"
                       onClick={(e) => openAddSection(mod.id, e)}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white/50 opacity-70 transition hover:bg-white/10 hover:text-white hover:opacity-100"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-80 transition hover:opacity-100"
+                      style={{ color: BRAND_COLOR.sidebarMuted }}
                     >
                       <PlusIcon className="h-3 w-3" />
                     </button>
-                    {!mod.isSystem && (
-                      <button
-                        type="button"
-                        title="Delete module"
-                        onClick={(e) => openDeleteModule(mod.id, e)}
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-red-300/70 opacity-70 transition hover:bg-red-500/15 hover:text-red-200 hover:opacity-100"
-                      >
-                        <TrashIcon className="h-3 w-3" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      title="Delete module"
+                      onClick={(e) => openDeleteModule(mod.id, e)}
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-red-500/80 opacity-80 transition hover:bg-red-500/15 hover:text-red-600 hover:opacity-100"
+                    >
+                      <TrashIcon className="h-3 w-3" />
+                    </button>
                   </div>
 
                   {isOpen && (
@@ -462,14 +713,19 @@ export default function Sidebar({ user, logout, open, onClose }) {
                         <button
                           type="button"
                           onClick={(e) => openAddSection(mod.id, e)}
-                          className="mx-2 mb-1 flex w-[calc(100%-1rem)] items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/20 px-3 py-2.5 text-[12px] font-medium text-white/70 transition hover:border-white/40 hover:bg-white/[0.06] hover:text-white"
+                          className="mx-2 mb-1 flex w-[calc(100%-1rem)] items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 py-2.5 text-[12px] font-medium transition"
+                          style={{
+                            borderColor: borderSubtle,
+                            color: BRAND_COLOR.sidebarMuted,
+                          }}
                         >
                           <PlusIcon className="h-3 w-3" />
                           Add first section
                         </button>
                       ) : (
                         mod.sections.map((section) => {
-                          const { color, Icon } = sectionVisual(section, BRAND_COLOR[300]);
+                          const { color, Icon } = sectionVisual(section, iconTone);
+                          const linkIconColor = sidebarLite ? BRAND_COLOR[700] : color;
                           return (
                             <div
                               key={section.id}
@@ -479,29 +735,30 @@ export default function Sidebar({ user, logout, open, onClose }) {
                                 to={sectionTo(mod.id, section)}
                                 end={section.path === '/app'}
                                 onClick={onClose}
-                                className={({ isActive }) =>
-                                  `flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${
-                                    isActive
-                                      ? 'font-semibold text-white'
-                                      : 'font-medium hover:bg-white/[0.06] hover:text-white'
-                                  }`
-                                }
+                                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition"
                                 style={({ isActive }) => ({
                                   backgroundColor: isActive ? BRAND_COLOR.sidebarActive : undefined,
-                                  color: isActive ? '#fff' : BRAND_COLOR.sidebarText,
+                                  color: isActive ? '#ffffff' : BRAND_COLOR.sidebarText,
                                 })}
                               >
-                                <span className="shrink-0" style={{ color }}>
-                                  <Icon className="h-[18px] w-[18px]" />
-                                </span>
-                                <span className="truncate">{section.name}</span>
+                                {({ isActive }) => (
+                                  <>
+                                    <span
+                                      className="shrink-0"
+                                      style={{ color: isActive ? '#ffffff' : linkIconColor }}
+                                    >
+                                      <Icon className="h-[18px] w-[18px]" />
+                                    </span>
+                                    <span className="truncate">{section.name}</span>
+                                  </>
+                                )}
                               </NavLink>
                               {!section.path && !section.linkedModuleId && (
                                 <button
                                   type="button"
                                   title="Delete section"
                                   onClick={(e) => openDeleteSection(mod.id, section.id, e)}
-                                  className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-lg text-red-300 opacity-0 transition group-hover/sec:opacity-100 hover:bg-red-500/20"
+                                  className="absolute right-1.5 flex h-7 w-7 items-center justify-center rounded-lg text-red-500 opacity-0 transition group-hover/sec:opacity-100 hover:bg-red-500/20"
                                 >
                                   <TrashIcon className="h-3 w-3" />
                                 </button>
@@ -518,15 +775,21 @@ export default function Sidebar({ user, logout, open, onClose }) {
           </div>
         </nav>
 
-        <div className="border-t border-white/[0.08] px-3 py-3">
+        <div className="px-3 py-3" style={{ borderTop: `1px solid ${borderSubtle}` }}>
           <button
             type="button"
             onClick={() => {
               onClose?.();
               openCustomize();
             }}
-            className="mb-2 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left transition hover:bg-white/[0.05]"
+            className="mb-2 flex w-full items-center gap-2 rounded-xl px-2 py-2 text-left transition"
             title="Customize theme"
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = hoverBg;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+            }}
           >
             <span
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
@@ -545,20 +808,19 @@ export default function Sidebar({ user, logout, open, onClose }) {
               </span>
             </span>
           </button>
-          {user?.isSuperAdmin && (
-            <NavLink
-              to="/app/admin"
-              onClick={onClose}
-              className="mb-1.5 block rounded-xl px-3 py-2 text-sm text-brand-200 hover:bg-white/[0.05]"
-            >
-              Super Admin
-            </NavLink>
-          )}
           <button
             type="button"
             onClick={logout}
-            className="w-full rounded-xl px-3 py-2 text-left text-sm transition hover:bg-white/[0.05] hover:text-white"
+            className="w-full rounded-xl px-3 py-2 text-left text-sm transition"
             style={{ color: BRAND_COLOR.sidebarMuted }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = hoverBg;
+              e.currentTarget.style.color = BRAND_COLOR.sidebarText;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.color = BRAND_COLOR.sidebarMuted;
+            }}
           >
             Log out
           </button>

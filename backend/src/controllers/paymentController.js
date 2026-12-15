@@ -3,8 +3,11 @@ const { toApi, toApiList } = require('../utils/toApi');
 const { studentWhere, notificationEmail } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
 const emailService = require('../services/emailService');
+const messagingService = require('../services/messagingService');
 const pick = require('../utils/pick');
 const { buildReceiptPdf } = require('../utils/receiptPdf');
+const { familyKeyFromStudent, familyLabelFromStudent } = require('../utils/familyKey');
+const { buildUpiPayUrl, feeCollectionFromTenant, sanitizeVpa } = require('../utils/upiLink');
 
 const PAYMENT_FIELDS = ['student', 'amount', 'month', 'year', 'dueDate', 'paidDate', 'status', 'method', 'notes'];
 
@@ -45,10 +48,215 @@ const getPayments = asyncHandler(async (req, res) => {
 
   const payments = await prisma.payment.findMany({
     where,
-    include: { student: { select: { id: true, name: true, email: true, parentEmail: true } } },
+    include: {
+      student: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          parentEmail: true,
+          parentPhone: true,
+          parentName: true,
+          phone: true,
+        },
+      },
+    },
     orderBy: [{ year: 'desc' }, { month: 'desc' }],
   });
   res.json(toApiList(payments));
+});
+
+async function loadTenantFeeSettings(tenantId) {
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { id: true, name: true, settings: true },
+  });
+  return { tenant, fee: feeCollectionFromTenant(tenant) };
+}
+
+const getFeeCollectionSettings = asyncHandler(async (req, res) => {
+  const { fee } = await loadTenantFeeSettings(req.tenantId);
+  res.json({
+    upiId: fee.upiId,
+    payeeName: fee.payeeName,
+    gstin: fee.gstin || '',
+    gstRate: fee.gstRate || 0,
+  });
+});
+
+const updateFeeCollectionSettings = asyncHandler(async (req, res) => {
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: req.tenantId },
+    select: { id: true, name: true, settings: true },
+  });
+  if (!tenant) {
+    res.status(404);
+    throw new Error('Workspace not found');
+  }
+  const settings = tenant.settings && typeof tenant.settings === 'object' ? { ...tenant.settings } : {};
+  const prev = settings.feeCollection && typeof settings.feeCollection === 'object' ? settings.feeCollection : {};
+  const upiId =
+    req.body.upiId !== undefined ? sanitizeVpa(req.body.upiId) : sanitizeVpa(prev.upiId || prev.upiVpa || '');
+  const payeeName =
+    req.body.payeeName !== undefined
+      ? String(req.body.payeeName || tenant.name || 'Centre').trim().slice(0, 50)
+      : String(prev.payeeName || tenant.name || 'Centre').trim().slice(0, 50);
+  const gstin =
+    req.body.gstin !== undefined ? String(req.body.gstin || '').trim().slice(0, 20) : String(prev.gstin || '').trim();
+  const gstRate =
+    req.body.gstRate !== undefined ? Number(req.body.gstRate) || 0 : Number(prev.gstRate) || 0;
+
+  settings.feeCollection = { ...prev, upiId, payeeName, gstin, gstRate };
+  await prisma.tenant.update({
+    where: { id: tenant.id },
+    data: { settings },
+  });
+  res.json({ upiId, payeeName, gstin, gstRate });
+});
+
+function monthLabel(month, year) {
+  return new Date(year, month - 1, 1).toLocaleString('default', { month: 'short', year: 'numeric' });
+}
+
+async function buildPayLinkForPayment(payment, tenant) {
+  const fee = feeCollectionFromTenant(tenant);
+  const note = `Fee ${monthLabel(payment.month, payment.year)} · ${payment.student?.name || ''}`.trim();
+  const upiUrl = fee.upiId
+    ? buildUpiPayUrl({
+        vpa: fee.upiId,
+        payeeName: fee.payeeName,
+        amount: payment.amount,
+        note,
+        transactionRef: String(payment.id).slice(-20),
+      })
+    : '';
+  return {
+    upiId: fee.upiId,
+    payeeName: fee.payeeName,
+    upiUrl,
+    amount: payment.amount,
+    note,
+  };
+}
+
+const sendPayLink = asyncHandler(async (req, res) => {
+  const payment = await prisma.payment.findFirst({
+    where: { id: req.params.id, tenantId: req.tenantId, status: { in: ['pending', 'overdue'] } },
+    include: { student: true },
+  });
+  if (!payment) {
+    res.status(404);
+    throw new Error('Unpaid fee record not found');
+  }
+
+  const { tenant, fee } = await loadTenantFeeSettings(req.tenantId);
+  if (!fee.upiId) {
+    res.status(400);
+    throw new Error('Set your centre UPI ID in Payments settings first');
+  }
+
+  const link = await buildPayLinkForPayment(payment, tenant);
+  const phone = payment.student?.parentPhone || payment.student?.phone;
+  const email = notificationEmail(payment.student);
+  if (!phone && !email) {
+    res.status(400);
+    throw new Error('Student has no parent phone or email');
+  }
+
+  const subject = `Fee due · ${payment.student?.name || 'Student'}`;
+  const message = [
+    `Fee of ₹${Number(payment.amount).toLocaleString('en-IN')} for ${monthLabel(payment.month, payment.year)} is due.`,
+    fee.upiId ? `Pay via UPI: ${fee.upiId}` : '',
+    link.upiUrl ? `Open UPI: ${link.upiUrl}` : '',
+    `After paying, reply with the UTR — ${fee.payeeName}.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const results = await messagingService.notifyParent({
+    phone,
+    email,
+    subject,
+    message,
+    prefer: phone ? 'whatsapp' : 'sms',
+  });
+
+  await prisma.payment.update({
+    where: { id: payment.id },
+    data: {
+      lastReminderSentAt: new Date(),
+      reminderCount: (payment.reminderCount || 0) + 1,
+    },
+  });
+
+  res.json({
+    ok: true,
+    upiId: fee.upiId,
+    upiUrl: link.upiUrl,
+    channels: results,
+  });
+});
+
+const getFamilyDues = asyncHandler(async (req, res) => {
+  const payments = await prisma.payment.findMany({
+    where: { tenantId: req.tenantId, status: { in: ['pending', 'overdue'] } },
+    include: {
+      student: {
+        select: {
+          id: true,
+          name: true,
+          parentName: true,
+          parentEmail: true,
+          parentPhone: true,
+          phone: true,
+          email: true,
+        },
+      },
+    },
+    orderBy: [{ year: 'asc' }, { month: 'asc' }],
+  });
+
+  const groups = new Map();
+  for (const payment of payments) {
+    const key = familyKeyFromStudent(payment.student);
+    if (!groups.has(key)) {
+      groups.set(key, {
+        familyKey: key,
+        label: familyLabelFromStudent(payment.student),
+        parentPhone: payment.student?.parentPhone || '',
+        parentEmail: payment.student?.parentEmail || '',
+        students: [],
+        studentIds: new Set(),
+        paymentIds: [],
+        totalDue: 0,
+        overdueCount: 0,
+      });
+    }
+    const g = groups.get(key);
+    if (payment.student?.id && !g.studentIds.has(payment.student.id)) {
+      g.studentIds.add(payment.student.id);
+      g.students.push({ id: payment.student.id, name: payment.student.name });
+    }
+    g.paymentIds.push(payment.id);
+    g.totalDue += Number(payment.amount || 0);
+    if (payment.status === 'overdue') g.overdueCount += 1;
+  }
+
+  const families = [...groups.values()]
+    .map((g) => ({
+      familyKey: g.familyKey,
+      label: g.label,
+      parentPhone: g.parentPhone,
+      parentEmail: g.parentEmail,
+      students: g.students,
+      paymentIds: g.paymentIds,
+      paymentCount: g.paymentIds.length,
+      totalDue: g.totalDue,
+      overdueCount: g.overdueCount,
+    }))
+    .sort((a, b) => b.totalDue - a.totalDue);
+
+  res.json({ families, count: families.length });
 });
 
 const createPayment = asyncHandler(async (req, res) => {
@@ -159,7 +367,7 @@ const getReceipt = asyncHandler(async (req, res) => {
   const monthName = new Date(payment.year, payment.month - 1, 1).toLocaleString('default', {
     month: 'long',
   });
-  const workspace = req.tenant?.name || 'User';
+  const workspace = req.tenant?.name || 'Tusion';
   const receiptPayload = {
     workspace,
     studentName: payment.student?.name || '',
@@ -197,7 +405,7 @@ const getReceipt = asyncHandler(async (req, res) => {
     <tr><th>Method</th><td>${payment.method || '—'}</td></tr>
     <tr><th>Receipt ID</th><td>${payment.id}</td></tr>
   </table>
-  <p class="muted" style="margin-top:28px">Generated by User</p>
+  <p class="muted" style="margin-top:28px">Generated by Tusion</p>
 </body></html>`;
     res.setHeader('Content-Type', 'text/html');
     return res.send(html);
@@ -212,6 +420,130 @@ const getReceipt = asyncHandler(async (req, res) => {
   res.send(pdf);
 });
 
+const bulkMarkPaid = asyncHandler(async (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String).filter(Boolean) : [];
+  const method = req.body.method || 'UPI';
+  if (!ids.length) {
+    res.status(400);
+    throw new Error('Select at least one payment');
+  }
+  if (ids.length > 100) {
+    res.status(400);
+    throw new Error('Bulk mark paid is limited to 100 records');
+  }
+
+  const payments = await prisma.payment.findMany({
+    where: { tenantId: req.tenantId, id: { in: ids }, status: { not: 'paid' } },
+    include: { student: true },
+  });
+
+  let marked = 0;
+  for (const payment of payments) {
+    const paid = await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: 'paid',
+        paidDate: new Date(),
+        method,
+      },
+    });
+    const to = notificationEmail(payment.student);
+    const result = await emailService.sendReceiptEmail(to, {
+      studentName: payment.student?.name,
+      amount: paid.amount,
+      month: paid.month,
+      year: paid.year,
+      paidDate: paid.paidDate,
+      method: paid.method,
+    });
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { receiptSent: Boolean(result?.sent) },
+    });
+    marked += 1;
+  }
+
+  res.json({ ok: true, marked, skipped: ids.length - marked });
+});
+
+const bulkRemind = asyncHandler(async (req, res) => {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String).filter(Boolean) : [];
+  if (!ids.length) {
+    res.status(400);
+    throw new Error('Select at least one payment');
+  }
+  if (ids.length > 100) {
+    res.status(400);
+    throw new Error('Bulk reminders are limited to 100 records');
+  }
+
+  const { tenant, fee } = await loadTenantFeeSettings(req.tenantId);
+  const payments = await prisma.payment.findMany({
+    where: {
+      tenantId: req.tenantId,
+      id: { in: ids },
+      status: { in: ['pending', 'overdue'] },
+    },
+    include: { student: true },
+  });
+
+  let sent = 0;
+  let skipped = 0;
+  for (const payment of payments) {
+    const to = notificationEmail(payment.student);
+    const phone = payment.student?.parentPhone || payment.student?.phone;
+    if (!to && !phone) {
+      skipped += 1;
+      continue;
+    }
+
+    let emailed = false;
+    if (to) {
+      const result = await emailService.sendOverdueReminderEmail(to, {
+        studentName: payment.student?.name,
+        amount: payment.amount,
+        month: payment.month,
+        year: payment.year,
+        dueDate: payment.dueDate,
+      });
+      emailed = Boolean(result?.sent || result?.reason === 'email disabled');
+    }
+
+    let messaged = false;
+    if (phone) {
+      const link = await buildPayLinkForPayment(payment, tenant);
+      const message = [
+        `Fee of ₹${Number(payment.amount).toLocaleString('en-IN')} for ${monthLabel(payment.month, payment.year)} is due.`,
+        fee.upiId ? `Pay via UPI: ${fee.upiId}` : 'Please pay at the centre.',
+        link.upiUrl ? `Open UPI: ${link.upiUrl}` : '',
+        `— ${fee.payeeName}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+      const results = await messagingService.notifyParent({
+        phone,
+        subject: `Fee reminder · ${payment.student?.name || 'Student'}`,
+        message,
+        prefer: 'whatsapp',
+      });
+      messaged = results.some((r) => r?.sent || r?.reason === 'whatsapp disabled' || r?.reason === 'sms disabled');
+    }
+
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        lastReminderSentAt: new Date(),
+        reminderCount: (payment.reminderCount || 0) + 1,
+        status: payment.status === 'pending' && payment.dueDate < new Date() ? 'overdue' : payment.status,
+      },
+    });
+    if (emailed || messaged) sent += 1;
+    else skipped += 1;
+  }
+
+  res.json({ ok: true, reminded: sent, skipped, upiConfigured: Boolean(fee.upiId) });
+});
+
 module.exports = {
   getPayments,
   createPayment,
@@ -219,4 +551,10 @@ module.exports = {
   updatePayment,
   deletePayment,
   getReceipt,
+  bulkMarkPaid,
+  bulkRemind,
+  getFeeCollectionSettings,
+  updateFeeCollectionSettings,
+  sendPayLink,
+  getFamilyDues,
 };

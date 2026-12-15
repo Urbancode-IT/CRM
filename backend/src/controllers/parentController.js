@@ -62,13 +62,20 @@ const requestAccess = asyncHandler(async (req, res) => {
     });
   }
   if (phone) {
+    const tenantRow = await prisma.tenant.findUnique({
+      where: { id: students[0].tenantId },
+      select: { settings: true },
+    });
+    const tenantSettings = tenantRow?.settings || {};
     await messagingService.sendWhatsApp({
       to: phone,
       body: `Tusion parent code: ${code}. Valid 10 minutes.`,
+      tenantSettings,
     });
     await messagingService.sendSms({
       to: phone,
       body: `Tusion parent code: ${code}`,
+      tenantSettings,
     });
   }
 
@@ -204,7 +211,87 @@ const parentDashboard = asyncHandler(async (req, res) => {
     orderBy: { date: 'desc' },
   });
 
+  const tenantId = decoded.tenantId || students[0]?.tenantId;
+  const tenant = tenantId
+    ? await prisma.tenant.findUnique({
+        where: { id: String(tenantId) },
+        select: { id: true, name: true, settings: true },
+      })
+    : null;
+
+  const feeSettings =
+    tenant?.settings && typeof tenant.settings === 'object' ? tenant.settings.feeCollection || {} : {};
+  const upiId = String(feeSettings.upiId || feeSettings.upiVpa || '').trim();
+  const payeeName = String(feeSettings.payeeName || tenant?.name || 'Centre').trim();
+  const unpaidTotal = payments
+    .filter((p) => p.status === 'pending' || p.status === 'overdue')
+    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const { buildUpiPayUrl } = require('../utils/upiLink');
+  const familyUpiUrl =
+    upiId && unpaidTotal > 0
+      ? buildUpiPayUrl({
+          vpa: upiId,
+          payeeName,
+          amount: unpaidTotal,
+          note: `Family fees · ${tenant?.name || 'Centre'}`,
+        })
+      : '';
+
+  const settings = tenant?.settings && typeof tenant.settings === 'object' ? tenant.settings : {};
+  const showAnnouncements = settings.parentPortal?.showAnnouncements !== false;
+  const announcements = showAnnouncements
+    ? (Array.isArray(settings.announcements) ? settings.announcements : [])
+        .filter((a) => a.active !== false)
+        .slice(0, 10)
+        .map((a) => ({
+          id: a.id,
+          title: a.title,
+          body: a.body,
+          createdAt: a.createdAt,
+        }))
+    : [];
+  const onlineClasses = (Array.isArray(settings.onlineClasses) ? settings.onlineClasses : []).slice(0, 20);
+  const homework = (Array.isArray(settings.homework) ? settings.homework : [])
+    .filter((h) => h.active !== false)
+    .slice(0, 20)
+    .map((h) => ({
+      id: h.id,
+      title: h.title,
+      body: h.body,
+      batch: h.batch,
+      dueDate: h.dueDate,
+      createdAt: h.createdAt,
+    }));
+  const timetable = (Array.isArray(settings.timetable) ? settings.timetable : []).slice(0, 50);
+  const studentIdSet = new Set(studentIds.map(String));
+  const progressNotes = (Array.isArray(settings.progressNotes) ? settings.progressNotes : [])
+    .filter((n) => n.visibility !== 'staff' && studentIdSet.has(String(n.studentId)))
+    .slice(0, 30)
+    .map((n) => ({
+      id: n.id,
+      studentId: n.studentId,
+      studentName: n.studentName,
+      body: n.body,
+      createdAt: n.createdAt,
+      createdBy: n.createdBy,
+    }));
+  const transportRoutes = (Array.isArray(settings.transportRoutes) ? settings.transportRoutes : []).slice(0, 20);
+
   res.json({
+    tenant: tenant ? { id: tenant.id, name: tenant.name } : null,
+    workspaceName: tenant?.name || null,
+    feeCollection: {
+      upiId,
+      payeeName,
+      unpaidTotal,
+      familyUpiUrl,
+    },
+    announcements,
+    onlineClasses,
+    homework,
+    timetable,
+    progressNotes,
+    transportRoutes,
     students: toApiList(students),
     payments: toApiList(payments),
     attendance: toApiList(attendance),

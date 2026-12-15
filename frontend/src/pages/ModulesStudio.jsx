@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { IconButton, TrashIcon } from '../components/icons';
+import { useAuth } from '../context/AuthContext';
 
 const FIELD_TYPES = [
   'text',
@@ -19,6 +20,9 @@ const FIELD_TYPES = [
 ];
 
 export default function ModulesStudio() {
+  const { user, refreshUser } = useAuth();
+  const memberRole = user?.role || user?.membership?.role || '';
+  const canManageModules = memberRole === 'owner' || memberRole === 'admin';
   const [tab, setTab] = useState('catalog'); // catalog | installed
   const [modules, setModules] = useState([]);
   const [catalog, setCatalog] = useState([]);
@@ -66,6 +70,7 @@ export default function ModulesStudio() {
   }
 
   useEffect(() => {
+    refreshUser().catch(() => {});
     Promise.all([loadModules(), loadCatalog()])
       .then(async ([list]) => {
         const firstCustom = list.find((m) => !m.isSystem);
@@ -78,6 +83,10 @@ export default function ModulesStudio() {
 
   async function installModule(item) {
     if (!item.unlocked || item.installed || installing) return;
+    if (!canManageModules) {
+      setError('Only workspace owners and admins can enable modules.');
+      return;
+    }
     setInstalling(item.id);
     setError('');
     setMessage('');
@@ -311,6 +320,15 @@ export default function ModulesStudio() {
                     >
                       Upgrade to unlock
                     </Link>
+                  ) : !canManageModules ? (
+                    <button
+                      type="button"
+                      disabled
+                      title="Only workspace owners and admins can enable modules"
+                      className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-400"
+                    >
+                      Admin only
+                    </button>
                   ) : (
                     <button
                       type="button"
@@ -565,13 +583,18 @@ export default function ModulesStudio() {
                                 {colRecords.length}
                               </span>
                             </div>
-                            <div className="flex flex-1 flex-col gap-2 p-2">
+                            <div className="flex min-h-[120px] flex-1 flex-col gap-2 p-2">
+                              {!colRecords.length ? (
+                                <p className="rounded-lg border border-dashed border-slate-200 px-3 py-6 text-center text-[11px] text-slate-400">
+                                  Drop leads here
+                                </p>
+                              ) : null}
                               {colRecords.map((r) => (
                                 <div
                                   key={r._id}
                                   draggable
                                   onDragStart={(e) => e.dataTransfer.setData('text/record-id', r._id)}
-                                  className="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-sm active:cursor-grabbing"
+                                  className="cursor-grab rounded-lg border border-slate-200 bg-white p-3 shadow-sm transition hover:border-slate-300 hover:shadow active:cursor-grabbing"
                                 >
                                   <p className="text-sm font-medium text-slate-900">
                                     {String(

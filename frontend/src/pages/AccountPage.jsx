@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { BRAND_NAME } from '../constants/brand';
 import Modal from '../components/Modal';
+import ConfirmDialog from '../components/ConfirmDialog';
+import KeyboardShortcutsHelp from '../components/KeyboardShortcutsHelp';
+import SystemSettings from './SystemSettings';
 
 const SECTIONS = [
   {
@@ -20,10 +23,74 @@ const SECTIONS = [
   { id: 'security', label: 'Security', icon: 'shield' },
   { id: 'mfa', label: 'Multi-Factor Authentication', icon: 'mfa' },
   { id: 'settings', label: 'Settings', icon: 'gear' },
+  {
+    id: 'system',
+    label: 'System',
+    icon: 'sliders',
+    children: [
+      { id: 'sys-hub', label: 'System hub' },
+      { id: 'sys-integrations', label: 'Integrations' },
+      { id: 'sys-brand', label: 'Brand & company' },
+      { id: 'sys-appearance', label: 'Appearance' },
+      { id: 'sys-email', label: 'Email templates' },
+      { id: 'sys-channel', label: 'WhatsApp & SMS templates' },
+      { id: 'sys-flags', label: 'Feature flags' },
+      { id: 'sys-roles', label: 'Roles & permissions' },
+      { id: 'sys-branches', label: 'Centre branches' },
+      { id: 'sys-receipt', label: 'Receipt template' },
+      { id: 'sys-reminders', label: 'Fee reminder rules' },
+      { id: 'sys-calendar', label: 'Work calendar' },
+      { id: 'sys-notify', label: 'Notifications' },
+      { id: 'sys-backup', label: 'Backup & restore' },
+      { id: 'sys-domain', label: 'Custom domain' },
+      { id: 'sys-storage', label: 'Storage / uploads' },
+      { id: 'sys-ai', label: 'AI centre summary' },
+      { id: 'sys-audit', label: 'Master audit trail' },
+      { id: 'sys-api', label: 'API & webhooks' },
+      { id: 'sys-data', label: 'Data & export' },
+      { id: 'sys-danger', label: 'Danger zone' },
+    ],
+  },
   { id: 'sessions', label: 'Sessions', icon: 'calendar' },
   { id: 'groups', label: 'Groups', icon: 'groups' },
   { id: 'privacy', label: 'Privacy', icon: 'lock' },
   { id: 'compliance', label: 'Compliance', icon: 'badge' },
+];
+
+const SYSTEM_SECTION_TO_TAB = {
+  'sys-integrations': 'integrations',
+  'sys-brand': 'brand',
+  'sys-appearance': 'appearance',
+  'sys-email': 'email-templates',
+  'sys-channel': 'channel-templates',
+  'sys-flags': 'feature-flags',
+  'sys-roles': 'roles',
+  'sys-branches': 'branches',
+  'sys-receipt': 'receipt-template',
+  'sys-reminders': 'reminder-rules',
+  'sys-calendar': 'work-calendar',
+  'sys-notify': 'notifications',
+  'sys-backup': 'backup',
+  'sys-domain': 'custom-domain',
+  'sys-storage': 'storage',
+  'sys-ai': 'ai-digest',
+  'sys-audit': 'audit',
+  'sys-api': 'api',
+  'sys-data': 'data-export',
+  'sys-danger': 'danger',
+};
+
+const SYSTEM_HUB_LINKS = [
+  { label: 'Integrations', hint: 'Email, WhatsApp, payments, AI', section: 'sys-integrations' },
+  { label: 'Brand & company', hint: 'Logo, GSTIN, address, receipts', section: 'sys-brand' },
+  { label: 'Roles & permissions', hint: 'What each role can do', section: 'sys-roles' },
+  { label: 'WhatsApp & SMS templates', hint: 'Channel message copy', section: 'sys-channel' },
+  { label: 'Fee reminder rules', hint: 'Day 1 / 3 / 7 follow-ups', section: 'sys-reminders' },
+  { label: 'Centre branches', hint: 'Multi-location centres', section: 'sys-branches' },
+  { label: 'Receipt template', hint: 'PDF receipt layout', section: 'sys-receipt' },
+  { label: 'Backup & AI digest', hint: 'Snapshots and weekly summary', section: 'sys-backup' },
+  { label: 'Custom domain', hint: 'fees.yourcentre.com', section: 'sys-domain' },
+  { label: 'Danger zone', hint: 'Transfer or delete workspace', section: 'sys-danger' },
 ];
 
 const GENDER_OPTIONS = ["I'd prefer not to say", 'Female', 'Male', 'Non-binary', 'Other'];
@@ -76,6 +143,13 @@ function NavIcon({ type, className = 'h-4 w-4' }) {
       <svg {...props}>
         <circle cx="12" cy="12" r="3" />
         <path strokeLinecap="round" d="M12 3v2M12 19v2M4.2 6.5l1.8 1M18 16.5l1.8 1M3 12h2M19 12h2M4.2 17.5l1.8-1M18 7.5l1.8-1" />
+      </svg>
+    );
+  }
+  if (type === 'sliders') {
+    return (
+      <svg {...props}>
+        <path strokeLinecap="round" d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4" />
       </svg>
     );
   }
@@ -174,6 +248,20 @@ export default function AccountPage() {
   const [params, setParams] = useSearchParams();
   const section = params.get('section') || 'personal';
   const [profileOpen, setProfileOpen] = useState(true);
+  const [systemOpen, setSystemOpen] = useState(() => String(params.get('section') || '').startsWith('sys-'));
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [personalExtras, setPersonalExtras] = useState(() => {
+    try {
+      return (
+        JSON.parse(localStorage.getItem('tusion.memberPrefs') || 'null') || {
+          signature: '',
+          channels: { email: true, whatsapp: true, sms: false, inApp: true },
+        }
+      );
+    } catch {
+      return { signature: '', channels: { email: true, whatsapp: true, sms: false, inApp: true } };
+    }
+  });
 
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(null);
@@ -194,6 +282,7 @@ export default function AccountPage() {
   const [mfaCode, setMfaCode] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('staff');
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const accent = colors[600] || '#2563eb';
   const initials = useMemo(
@@ -219,6 +308,10 @@ export default function AccountPage() {
       timeZone: user.timeZone || 'Asia/Kolkata',
     });
   }, [user]);
+
+  useEffect(() => {
+    if (String(section).startsWith('sys-')) setSystemOpen(true);
+  }, [section]);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -257,6 +350,7 @@ export default function AccountPage() {
     setError('');
     setBackupCodes([]);
     if (['personal', 'email', 'mobile'].includes(id)) setProfileOpen(true);
+    if (String(id).startsWith('sys-')) setSystemOpen(true);
   }
 
   function startEdit() {
@@ -392,14 +486,39 @@ export default function AccountPage() {
   }
 
   async function revokeMember(id) {
+    setConfirmAction({
+      type: 'member',
+      id,
+      title: 'Remove member?',
+      message: 'They will lose access to this workspace immediately.',
+      confirmLabel: 'Remove member',
+    });
+  }
+
+  async function runConfirmAction() {
+    if (!confirmAction) return;
     setSaving(true);
+    setError('');
     try {
-      await api.delete(`/auth/members/${id}`);
-      const list = await api.get('/auth/members');
-      setMembers(list.data.members || []);
-      setMessage('Member removed');
+      if (confirmAction.type === 'member') {
+        await api.delete(`/auth/members/${confirmAction.id}`);
+        const list = await api.get('/auth/members');
+        setMembers(list.data.members || []);
+        setMessage('Member removed');
+      } else if (confirmAction.type === 'session') {
+        await api.delete(`/auth/sessions/${confirmAction.id}`);
+        const res = await api.get('/auth/sessions');
+        setSessions(res.data.sessions || []);
+        setMessage('Session signed out');
+      } else if (confirmAction.type === 'mfa-off') {
+        await api.put('/auth/mfa', { enabled: false, code: mfaCode || undefined });
+        await refreshUser();
+        setMessage('MFA disabled');
+        setMfaCode('');
+      }
+      setConfirmAction(null);
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not remove member');
+      setError(err.response?.data?.message || 'Action failed');
     } finally {
       setSaving(false);
     }
@@ -411,6 +530,18 @@ export default function AccountPage() {
     setError('');
     try {
       await api.put('/auth/settings', settingsForm);
+      try {
+        localStorage.setItem('tusion.memberPrefs', JSON.stringify(personalExtras));
+      } catch {
+        /* ignore */
+      }
+      if (user?.membershipRole === 'owner' || user?.membershipRole === 'admin' || user?.isSuperAdmin) {
+        try {
+          await api.put('/system-settings', { settings: { memberPrefs: personalExtras } });
+        } catch {
+          /* personal extras still saved locally */
+        }
+      }
       await refreshUser();
       setMessage('Settings saved');
     } catch (err) {
@@ -421,18 +552,13 @@ export default function AccountPage() {
   }
 
   async function revokeSession(id) {
-    setSaving(true);
-    setError('');
-    try {
-      await api.delete(`/auth/sessions/${id}`);
-      const res = await api.get('/auth/sessions');
-      setSessions(res.data.sessions || []);
-      setMessage('Session signed out');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Could not revoke session');
-    } finally {
-      setSaving(false);
-    }
+    setConfirmAction({
+      type: 'session',
+      id,
+      title: 'Sign out this session?',
+      message: 'That device will need to sign in again.',
+      confirmLabel: 'Sign out session',
+    });
   }
 
   async function revokeOthers() {
@@ -504,33 +630,75 @@ export default function AccountPage() {
         <aside className="flex w-full shrink-0 flex-col overflow-hidden bg-[#1b2430] text-slate-200 lg:h-auto lg:min-h-0 lg:w-72 lg:self-stretch">
           <nav className="flex-1 space-y-0.5 overflow-y-auto p-2">
             {SECTIONS.map((item) => {
+              const systemChildActive =
+                item.id === 'system' &&
+                (section === 'sys-hub' || String(section).startsWith('sys-'));
               const activeParent =
                 item.id === 'profile'
                   ? ['personal', 'email', 'mobile'].includes(section)
-                  : section === item.id;
+                  : item.id === 'system'
+                    ? systemChildActive
+                    : section === item.id;
+              const childrenOpen =
+                item.id === 'profile'
+                  ? profileOpen
+                  : item.id === 'system'
+                    ? systemOpen
+                    : Boolean(item.children && activeParent);
+              const parentHighlighted =
+                activeParent ||
+                (item.id === 'system' && systemOpen) ||
+                (item.id === 'profile' && profileOpen);
               return (
                 <div key={item.id}>
                   <button
                     type="button"
                     onClick={() => {
-                      if (item.children) {
-                        setProfileOpen(true);
-                        openSection(item.children[0].id);
-                      } else {
-                        openSection(item.id);
+                      if (item.id === 'system') {
+                        setSystemOpen((open) => {
+                          const next = !open;
+                          if (next && !String(section).startsWith('sys-')) openSection('sys-hub');
+                          return next;
+                        });
+                        return;
                       }
+                      if (item.id === 'profile') {
+                        setProfileOpen((open) => {
+                          const next = !open;
+                          if (next && !['personal', 'email', 'mobile'].includes(section)) {
+                            openSection('personal');
+                          }
+                          return next;
+                        });
+                        return;
+                      }
+                      openSection(item.id);
                     }}
                     className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-                      activeParent ? 'bg-white/10 font-semibold text-white' : 'text-slate-300 hover:bg-white/5'
+                      parentHighlighted
+                        ? 'bg-white/10 font-semibold text-white'
+                        : 'text-slate-300 hover:bg-white/5'
                     }`}
                     style={activeParent ? { boxShadow: `inset 3px 0 0 ${accent}` } : undefined}
                   >
-                    <span style={{ color: activeParent ? accent : undefined }}>
+                    <span style={{ color: parentHighlighted ? accent : undefined }}>
                       <NavIcon type={item.icon} />
                     </span>
-                    {item.label}
+                    <span className="flex-1">{item.label}</span>
+                    {item.children ? (
+                      <svg
+                        viewBox="0 0 24 24"
+                        className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition ${childrenOpen ? 'rotate-0' : '-rotate-90'}`}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 9l6 6 6-6" />
+                      </svg>
+                    ) : null}
                   </button>
-                  {item.children && (profileOpen || activeParent) ? (
+                  {item.children && childrenOpen ? (
                     <div className="mb-1 ml-4 space-y-0.5 border-l border-white/10 py-1 pl-3">
                       {item.children.map((child) => {
                         const active = section === child.id;
@@ -777,7 +945,14 @@ export default function AccountPage() {
                   <button
                     type="button"
                     disabled={saving}
-                    onClick={() => toggleMfa(false)}
+                    onClick={() =>
+                      setConfirmAction({
+                        type: 'mfa-off',
+                        title: 'Disable multi-factor authentication?',
+                        message: 'Your account will only need email and password until MFA is turned back on.',
+                        confirmLabel: 'Disable MFA',
+                      })
+                    }
                     className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                     style={{ backgroundColor: accent }}
                   >
@@ -798,6 +973,34 @@ export default function AccountPage() {
             </Card>
           ) : null}
 
+          {section === 'sys-hub' ? (
+            <Card title="System">
+              <p className="mb-4 text-sm text-slate-500">
+                Workspace system controls — brand, appearance, integrations, templates, and audit. Owner / admin only.
+                Use the System dropdown in the left sidebar.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {SYSTEM_HUB_LINKS.map((item) => (
+                  <button
+                    key={item.section}
+                    type="button"
+                    onClick={() => openSection(item.section)}
+                    className="rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <p className="text-sm font-semibold text-slate-900">{item.label}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">{item.hint}</p>
+                  </button>
+                ))}
+              </div>
+            </Card>
+          ) : null}
+
+          {SYSTEM_SECTION_TO_TAB[section] ? (
+            <div className="-m-4 sm:-m-6 lg:-m-8">
+              <SystemSettings embed forcedTab={SYSTEM_SECTION_TO_TAB[section]} />
+            </div>
+          ) : null}
+
           {section === 'settings' ? (
             <Card
               title="Settings"
@@ -811,6 +1014,10 @@ export default function AccountPage() {
                 </button>
               }
             >
+              <p className="mb-4 text-sm text-slate-500">
+                Your personal preferences for this login. Workspace brand, integrations, and email templates live under
+                System.
+              </p>
               {settingsForm ? (
                 <form onSubmit={saveSettings} className="space-y-3">
                   <Toggle
@@ -861,14 +1068,70 @@ export default function AccountPage() {
                       </select>
                     </label>
                   </div>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                    style={{ backgroundColor: accent }}
-                  >
-                    {saving ? 'Saving...' : 'Save settings'}
-                  </button>
+
+                  <div className="rounded-xl border border-slate-200 p-4">
+                    <p className="text-sm font-semibold text-slate-900">Notification channels</p>
+                    <p className="mt-0.5 text-xs text-slate-500">Choose how you prefer personal alerts.</p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {[
+                        ['email', 'Email'],
+                        ['whatsapp', 'WhatsApp'],
+                        ['sms', 'SMS'],
+                        ['inApp', 'In-app'],
+                      ].map(([key, label]) => (
+                        <Toggle
+                          key={key}
+                          checked={Boolean(personalExtras.channels?.[key])}
+                          onChange={(v) =>
+                            setPersonalExtras((p) => ({
+                              ...p,
+                              channels: { ...p.channels, [key]: v },
+                            }))
+                          }
+                          label={label}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <label className="block text-xs font-medium text-slate-600">
+                    Signature
+                    <textarea
+                      rows={3}
+                      value={personalExtras.signature || ''}
+                      onChange={(e) => setPersonalExtras((p) => ({ ...p, signature: e.target.value }))}
+                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                      placeholder="Used on progress notes / certificates"
+                    />
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="submit"
+                      disabled={saving}
+                      className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                      style={{ backgroundColor: accent }}
+                    >
+                      {saving ? 'Saving...' : 'Save settings'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShortcutsOpen(true)}
+                      className="rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      Keyboard shortcuts
+                    </button>
+                    {(user?.membershipRole === 'owner' ||
+                      user?.membershipRole === 'admin' ||
+                      user?.isSuperAdmin) && (
+                      <Link
+                        to="/account?section=sys-hub"
+                        className="rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        Open System →
+                      </Link>
+                    )}
+                  </div>
                 </form>
               ) : null}
             </Card>
@@ -889,24 +1152,33 @@ export default function AccountPage() {
               }
             >
               {loadingSection ? <p className="text-sm text-slate-500">Loading sessions...</p> : null}
+              <p className="mb-3 text-sm text-slate-500">
+                Connected devices for this login. Revoke any session you do not recognise.
+              </p>
               <div className="space-y-2">
                 {sessions.map((s) => (
                   <div
                     key={s.id}
                     className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3"
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        {s.label}
-                        {s.current ? (
-                          <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                            Current
-                          </span>
-                        ) : null}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {s.ip || 'IP unknown'} · Last active {formatWhen(s.lastActiveAt)}
-                      </p>
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600">
+                        {(s.label || 'D').slice(0, 1).toUpperCase()}
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">
+                          {s.label || 'Device'}
+                          {s.current ? (
+                            <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
+                              Current
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {s.ip || 'IP unknown'} · Last active {formatWhen(s.lastActiveAt)}
+                          {s.userAgent ? ` · ${String(s.userAgent).slice(0, 48)}` : ''}
+                        </p>
+                      </div>
                     </div>
                     {!s.current ? (
                       <button
@@ -1161,6 +1433,19 @@ export default function AccountPage() {
           </form>
         ) : null}
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || 'Confirm'}
+        message={confirmAction?.message || ''}
+        confirmLabel={confirmAction?.confirmLabel || 'Confirm'}
+        busy={saving}
+        onClose={() => {
+          if (!saving) setConfirmAction(null);
+        }}
+        onConfirm={runConfirmAction}
+      />
+      <KeyboardShortcutsHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

@@ -10,7 +10,9 @@ export default function ProtectedRoute({ children, allowIncomplete = false }) {
     return <div className="flex h-screen items-center justify-center text-slate-500">Loading...</div>;
   }
   if (!user) {
-    return <Navigate to="/login" replace />;
+    const next = `${location.pathname}${location.search || ''}`;
+    const loginTo = next && next !== '/' ? `/login?next=${encodeURIComponent(next)}` : '/login';
+    return <Navigate to={loginTo} replace />;
   }
 
   const target = postAuthPath(user);

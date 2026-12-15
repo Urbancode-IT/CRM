@@ -8,8 +8,13 @@ function todayStart() {
   return d;
 }
 
+function ymd(d) {
+  return d.toISOString().slice(0, 10);
+}
+
 async function autoMarkMissingAttendance() {
   const date = todayStart();
+  const today = ymd(date);
   const activeStudents = await prisma.student.findMany({
     where: studentWhere({ status: 'active' }),
     select: {
@@ -32,6 +37,26 @@ async function autoMarkMissingAttendance() {
   const holidayTenants = new Set(
     marked.filter((m) => m.status === 'holiday').map((m) => m.tenantId)
   );
+
+  // Also honour System → Work calendar holidays when skipAttendanceOnHolidays is on.
+  const tenantIds = [...new Set(activeStudents.map((s) => s.tenantId))];
+  if (tenantIds.length) {
+    const tenants = await prisma.tenant.findMany({
+      where: { id: { in: tenantIds } },
+      select: { id: true, settings: true },
+    });
+    for (const t of tenants) {
+      const wc = t.settings?.workCalendar || {};
+      if (wc.skipAttendanceOnHolidays === false) continue;
+      const holidays = Array.isArray(wc.holidays) ? wc.holidays : [];
+      const hit = holidays.some((h) => {
+        const start = String(h.date || '');
+        const end = String(h.endDate || h.date || '');
+        return start && today >= start && today <= end;
+      });
+      if (hit) holidayTenants.add(t.id);
+    }
+  }
 
   const missing = activeStudents.filter(
     (s) => !markedIds.has(s.id) && !holidayTenants.has(s.tenantId)

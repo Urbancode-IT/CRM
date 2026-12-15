@@ -1,5 +1,17 @@
-export const BRAND_NAME = 'User';
+export const BRAND_NAME = 'Tusion';
 export const BRAND_TAGLINE = 'Run tuition, swim, dance, and training classes in one place';
+
+/** Vertical-aware short label for setup / feature intro copy. */
+export function verticalLabel(category = 'tuition') {
+  const map = {
+    tuition: 'tuition',
+    swim: 'swim',
+    dance: 'dance',
+    training: 'training',
+    custom: 'class',
+  };
+  return map[category] || 'class';
+}
 
 /**
  * Fallback palette only. Live UI must use `useTheme().colors`

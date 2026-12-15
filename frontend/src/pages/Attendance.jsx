@@ -39,13 +39,22 @@ const STATUS_OPTIONS = [
 ];
 
 export default function Attendance() {
+  const [scope, setScope] = useState('students'); // students | instructors
   const [date, setDate] = useState(todayStr());
   const [students, setStudents] = useState([]);
+  const [qr, setQr] = useState(null);
+  const [qrBusy, setQrBusy] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const [marks, setMarks] = useState({});
   const [batchFilter, setBatchFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+
+  const [instructors, setInstructors] = useState([]);
+  const [instMarks, setInstMarks] = useState({});
+  const [instSaving, setInstSaving] = useState(false);
+  const [instMessage, setInstMessage] = useState('');
 
   const [reportMonth, setReportMonth] = useState(currentMonthValue());
   const [report, setReport] = useState(null);
@@ -54,6 +63,10 @@ export default function Attendance() {
 
   useEffect(() => {
     api.get('/students', { params: { status: 'active' } }).then((res) => setStudents(res.data));
+    api
+      .get('/instructors', { params: { status: 'active' } })
+      .then((res) => setInstructors(res.data.instructors || []))
+      .catch(() => setInstructors([]));
   }, []);
 
   useEffect(() => {
@@ -64,6 +77,19 @@ export default function Attendance() {
       });
       setMarks(map);
     });
+  }, [date]);
+
+  useEffect(() => {
+    api
+      .get('/instructors/attendance', { params: { date } })
+      .then((res) => {
+        const map = {};
+        (res.data || []).forEach((a) => {
+          map[a.instructor?._id || a.instructor] = a.status;
+        });
+        setInstMarks(map);
+      })
+      .catch(() => setInstMarks({}));
   }, [date]);
 
   useEffect(() => {
@@ -153,6 +179,59 @@ export default function Attendance() {
     }
   }
 
+  async function loadCheckInQr() {
+    setQrBusy(true);
+    try {
+      const res = await api.get('/attendance/check-in-qr', { params: { date } });
+      setQr(res.data);
+      setShowQr(true);
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Could not generate QR');
+    } finally {
+      setQrBusy(false);
+    }
+  }
+
+  async function oneTapPresent(studentId) {
+    try {
+      await api.post('/attendance/quick-present', { student: studentId, date });
+      setMarks((prev) => ({ ...prev, [studentId]: 'present' }));
+      setMessage('Marked present');
+    } catch (err) {
+      setMessage(err.response?.data?.message || 'Quick present failed');
+    }
+  }
+
+  function setInstMark(id, status) {
+    setInstMarks((prev) => ({ ...prev, [id]: status }));
+  }
+
+  function markAllInstructors(status) {
+    const next = {};
+    instructors.forEach((i) => {
+      next[i._id] = status;
+    });
+    setInstMarks(next);
+  }
+
+  async function saveInstructorAttendance() {
+    if (!instructors.length) return;
+    setInstSaving(true);
+    setInstMessage('');
+    try {
+      const entries = instructors.map((i) => ({
+        instructor: i._id,
+        status: instMarks[i._id] || 'present',
+      }));
+      await api.post('/instructors/attendance/mark-bulk', { date, entries });
+      setInstMessage(`Attendance saved for ${entries.length} instructor(s).`);
+    } catch (err) {
+      setInstMessage(err.response?.data?.message || 'Failed to save instructor attendance');
+    } finally {
+      setInstSaving(false);
+    }
+  }
+
   const reportLabel = useMemo(() => {
     if (!report) return '';
     return new Date(report.year, report.month - 1, 1).toLocaleString('default', {
@@ -168,18 +247,183 @@ export default function Attendance() {
           <div>
             <h1 className="text-lg font-semibold text-slate-900">Attendance</h1>
             <p className="mt-0.5 text-xs text-slate-500">
-              Large class tip: filter one batch → Mark all Present → flip only Late/Absent → Save.
-              Repeat for the next batch.
+              Mark students and instructors for the same date. Switch tabs below.
             </p>
           </div>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={loadCheckInQr}
+              disabled={qrBusy}
+              className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {qrBusy ? 'QR…' : showQr ? 'Refresh QR' : 'Show check-in QR'}
+            </button>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+            />
+          </div>
         </div>
 
+        {showQr && qr ? (
+          <div className="flex flex-wrap items-start gap-4 rounded-xl border border-slate-200 bg-white p-4">
+            <img
+              src={qr.qrImageUrl}
+              alt="Attendance check-in QR"
+              className="h-40 w-40 rounded-lg border border-slate-100 bg-white"
+            />
+            <div className="min-w-0 flex-1 space-y-2">
+              <p className="text-sm font-medium text-slate-900">QR check-in · {qr.date}</p>
+              <p className="text-xs text-slate-500">
+                Students/parents scan and mark present. Absent WhatsApp still sends from mark / evening auto-mark.
+              </p>
+              <a
+                href={qr.checkInUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="break-all text-xs text-brand-700 underline"
+              >
+                {qr.checkInUrl}
+              </a>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard?.writeText(qr.checkInUrl)}
+                  className="rounded-md border border-slate-200 px-2 py-1 text-xs"
+                >
+                  Copy link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowQr(false)}
+                  className="rounded-md border border-slate-200 px-2 py-1 text-xs"
+                >
+                  Hide
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap gap-1 border-b border-slate-200">
+          <button
+            type="button"
+            onClick={() => setScope('students')}
+            className={`px-3 py-2 text-sm font-medium ${
+              scope === 'students' ? 'border-b-2 border-brand-600 text-slate-900' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Students
+          </button>
+          <button
+            type="button"
+            onClick={() => setScope('instructors')}
+            className={`px-3 py-2 text-sm font-medium ${
+              scope === 'instructors'
+                ? 'border-b-2 border-brand-600 text-slate-900'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Instructors
+          </button>
+        </div>
+
+        {scope === 'instructors' ? (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => markAllInstructors('present')}
+                disabled={!instructors.length}
+                className="rounded-md border border-[#0ca30c]/30 bg-[#eaf7ea] px-3 py-1.5 text-xs font-medium text-[#0ca30c] disabled:opacity-50"
+              >
+                Mark all Present
+              </button>
+              <button
+                type="button"
+                onClick={() => markAllInstructors('absent')}
+                disabled={!instructors.length}
+                className="rounded-md border border-[#d03b3b]/30 bg-[#fdeaea] px-3 py-1.5 text-xs font-medium text-[#d03b3b] disabled:opacity-50"
+              >
+                Mark all Absent
+              </button>
+              <button
+                type="button"
+                onClick={() => markAllInstructors('holiday')}
+                disabled={!instructors.length}
+                className="rounded-md border border-[#4338ca]/30 bg-[#eef2ff] px-3 py-1.5 text-xs font-medium text-[#4338ca] disabled:opacity-50"
+              >
+                Mark day Holiday
+              </button>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
+              <table className="w-full min-w-[520px] table-fixed text-sm">
+                <colgroup>
+                  <col className="w-[35%]" />
+                  <col className="w-[65%]" />
+                </colgroup>
+                <thead className="bg-brand-50 text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-4 py-2.5 text-left font-medium">Instructor</th>
+                    <th className="px-4 py-2.5 text-left font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {instructors.map((i) => {
+                    const current = instMarks[i._id] || 'present';
+                    return (
+                      <tr key={i._id} className="border-t border-slate-100">
+                        <td className="px-4 py-2.5 align-middle font-medium text-slate-900">{i.name}</td>
+                        <td className="px-4 py-2.5 align-middle">
+                          <div className="flex flex-wrap gap-2">
+                            {STATUS_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setInstMark(i._id, opt.id)}
+                                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                                  current === opt.id ? opt.active : opt.idle
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {!instructors.length ? (
+                    <tr>
+                      <td colSpan={2} className="px-4 py-6 text-center text-slate-500">
+                        No active instructors. Add them under Instructors first.
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={saveInstructorAttendance}
+                disabled={instSaving || !instructors.length}
+                className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+              >
+                {instSaving ? 'Saving...' : `Save ${instructors.length} instructor${instructors.length === 1 ? '' : 's'}`}
+              </button>
+              {instMessage ? <span className="text-sm text-slate-600">{instMessage}</span> : null}
+            </div>
+          </>
+        ) : null}
+
+        {scope === 'students' ? (
+          <>
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600">Batch</label>
@@ -284,6 +528,14 @@ export default function Attendance() {
                             </button>
                           );
                         })}
+                        <button
+                          type="button"
+                          onClick={() => oneTapPresent(s._id)}
+                          className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800"
+                          title="Save present immediately"
+                        >
+                          One-tap
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -318,8 +570,11 @@ export default function Attendance() {
           </span>
           {message && <span className="w-full text-sm text-slate-600 sm:w-auto">{message}</span>}
         </div>
+          </>
+        ) : null}
       </section>
 
+      {scope === 'students' ? (
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -408,6 +663,7 @@ export default function Attendance() {
           </div>
         )}
       </section>
+      ) : null}
     </div>
   );
 }

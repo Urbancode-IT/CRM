@@ -32,7 +32,8 @@ function csrfProtect(req, res, next) {
     full.startsWith('/api/public/') ||
     full.startsWith('/api/cron/') ||
     full.startsWith('/api/health') ||
-    full.startsWith('/api/billing/webhook')
+    full.startsWith('/api/billing/webhook') ||
+    full.startsWith('/api/owner-vault/unlock')
   ) {
     return next();
   }

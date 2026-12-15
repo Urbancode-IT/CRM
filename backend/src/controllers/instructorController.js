@@ -73,12 +73,14 @@ async function syncInstructorBatches(tenantId, instructorId, batchIds) {
 }
 
 const listInstructors = asyncHandler(async (req, res) => {
-  const { status, search } = req.query;
+  const { status, search, branchId } = req.query;
+  const { filterByBranchId } = require('../utils/branchScope');
   const where = { tenantId: req.tenantId };
   if (status) where.status = status;
   if (search) where.name = { contains: String(search), mode: 'insensitive' };
 
-  const instructors = await prisma.instructor.findMany({ where, orderBy: { name: 'asc' } });
+  let instructors = await prisma.instructor.findMany({ where, orderBy: { name: 'asc' } });
+  if (branchId) instructors = filterByBranchId(instructors, branchId);
   const batches = await prisma.batch.findMany({
     where: {
       tenantId: req.tenantId,

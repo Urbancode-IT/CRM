@@ -3,6 +3,10 @@ const { toApi, toApiList } = require('../utils/toApi');
 const { studentWhere } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
 const { notifyAbsent } = require('../services/absentNotifyService');
+const {
+  createDayCheckInToken,
+  createStudentCheckInToken,
+} = require('../services/attendanceQrService');
 
 function dayRange(dateStr) {
   const base = dateStr ? new Date(dateStr) : new Date();
@@ -215,10 +219,82 @@ const getMonthlyReport = asyncHandler(async (req, res) => {
   });
 });
 
+/** Staff: generate today's QR check-in payload (open URL or scan). */
+const getCheckInQr = asyncHandler(async (req, res) => {
+  const date = String(req.query.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const token = createDayCheckInToken({ tenantId: req.tenantId, date });
+  const clientBase = String(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+  const checkInUrl = `${clientBase}/attendance/check-in?token=${encodeURIComponent(token)}`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(checkInUrl)}`;
+
+  res.json({
+    date,
+    token,
+    checkInUrl,
+    qrImageUrl,
+    expiresIn: '18h',
+    hint: 'Parents/students open this link, pick the student, and mark present. Absent WhatsApp still fires from mark/auto-mark.',
+  });
+});
+
+/** Staff: one-tap present for a student (same day). */
+const quickPresent = asyncHandler(async (req, res) => {
+  const studentId = String(req.body.student || req.params.studentId || '');
+  const date = String(req.body.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const owned = studentId
+    ? await prisma.student.findFirst({
+        where: studentWhere({ id: studentId, tenantId: req.tenantId }),
+      })
+    : null;
+  if (!owned) {
+    res.status(400);
+    throw new Error('Student not found in this workspace');
+  }
+  const { start } = dayRange(date);
+  const record = await upsertAttendance(req.tenantId, owned.id, start, {
+    status: 'present',
+    remarks: req.body.remarks || 'One-tap present',
+    markedBy: req.user?.name || 'staff',
+    autoMarked: false,
+  });
+  res.json(toApi(record));
+});
+
+/** Optional per-student QR for WhatsApp share. */
+const getStudentCheckInQr = asyncHandler(async (req, res) => {
+  const studentId = String(req.params.studentId || '');
+  const date = String(req.query.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const owned = await prisma.student.findFirst({
+    where: studentWhere({ id: studentId, tenantId: req.tenantId }),
+    select: { id: true, name: true },
+  });
+  if (!owned) {
+    res.status(404);
+    throw new Error('Student not found');
+  }
+  const token = createStudentCheckInToken({
+    tenantId: req.tenantId,
+    studentId: owned.id,
+    date,
+  });
+  const clientBase = String(process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+  const checkInUrl = `${clientBase}/attendance/check-in?token=${encodeURIComponent(token)}&mode=student`;
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(checkInUrl)}`;
+  res.json({
+    date,
+    student: { id: owned.id, name: owned.name },
+    checkInUrl,
+    qrImageUrl,
+  });
+});
+
 module.exports = {
   getAttendance,
   markAttendance,
   markBulkAttendance,
   deleteAttendance,
   getMonthlyReport,
+  getCheckInQr,
+  quickPresent,
+  getStudentCheckInQr,
 };

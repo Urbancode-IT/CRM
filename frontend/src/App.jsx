@@ -3,6 +3,7 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
 import Register from './pages/Register';
 import Onboarding from './pages/Onboarding';
 import FeatureIntro from './pages/FeatureIntro';
@@ -18,13 +19,20 @@ import FormBuilder from './pages/FormBuilder';
 import WorkflowsPage from './pages/WorkflowsPage';
 import BillingPage from './pages/BillingPage';
 import AdminPage from './pages/AdminPage';
+import OwnerRentPage from './pages/OwnerRentPage';
 import AccountPage from './pages/AccountPage';
 import BatchesPage from './pages/BatchesPage';
 import InstructorsPage from './pages/InstructorsPage';
 import ReportsPage from './pages/ReportsPage';
 import MessagesPage from './pages/MessagesPage';
 import RecycleBinPage from './pages/RecycleBinPage';
+import SystemSettings from './pages/SystemSettings';
 import ParentPortal from './pages/ParentPortal';
+import PublicAttendanceCheckIn from './pages/PublicAttendanceCheckIn';
+import PublicTrialPage from './pages/PublicTrialPage';
+import CentreDeskPage from './pages/CentreDeskPage';
+import OpsExtrasPage from './pages/OpsExtrasPage';
+import PublicConsentPage from './pages/PublicConsentPage';
 import InviteAccept from './pages/InviteAccept';
 import PublicFormPage from './pages/PublicFormPage';
 
@@ -33,10 +41,15 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/register" element={<Register />} />
       <Route path="/parent" element={<ParentPortal />} />
+      <Route path="/attendance/check-in" element={<PublicAttendanceCheckIn />} />
+      <Route path="/trial/:slug" element={<PublicTrialPage />} />
+      <Route path="/consent/:slug/:formId" element={<PublicConsentPage />} />
       <Route path="/invite/:token" element={<InviteAccept />} />
       <Route path="/f/:token" element={<PublicFormPage />} />
+      <Route path="/owner-rent" element={<OwnerRentPage />} />
       <Route
         path="/onboarding"
         element={
@@ -62,6 +75,14 @@ export default function App() {
         }
       />
       <Route
+        path="/app/settings"
+        element={
+          <ProtectedRoute>
+            <SystemSettings />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/app"
         element={
           <ProtectedRoute>
@@ -83,6 +104,8 @@ export default function App() {
         <Route path="workflows" element={<WorkflowsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="messages" element={<MessagesPage />} />
+        <Route path="centre-desk" element={<CentreDeskPage />} />
+        <Route path="ops" element={<OpsExtrasPage />} />
         <Route path="recycle-bin" element={<RecycleBinPage />} />
         <Route path="billing" element={<BillingPage />} />
         <Route path="admin" element={<AdminPage />} />

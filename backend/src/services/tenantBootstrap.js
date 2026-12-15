@@ -1,7 +1,8 @@
 const { prisma } = require('../config/db');
 const slugify = require('../utils/slugify');
 
-const HIDDEN_NAV_PATHS = [];
+/** Mega pages replaced by per-feature sidebar links — keep out of Workspace nav. */
+const HIDDEN_NAV_PATHS = ['/app/centre-desk', '/app/ops'];
 
 const DEFAULT_NAV_SECTIONS = [
   { name: 'Home', path: '/app', order: 0 },
@@ -9,15 +10,31 @@ const DEFAULT_NAV_SECTIONS = [
   { name: 'Batches', path: '/app/batches', order: 2 },
   { name: 'Instructors', path: '/app/instructors', order: 3 },
   { name: 'Attendance', path: '/app/attendance', order: 4 },
-  { name: 'Payments', path: '/app/payments', order: 5 },
-  { name: 'Tasks', path: '/app/tasks', order: 6 },
-  { name: 'Modules', path: '/app/modules', order: 7 },
-  { name: 'Forms', path: '/app/forms', order: 8 },
-  { name: 'Workflows', path: '/app/workflows', order: 9 },
+  { name: 'Timetable', path: '/app/centre-desk?tab=timetable', order: 5 },
+  { name: 'Payments', path: '/app/payments', order: 6 },
+  { name: 'Tasks', path: '/app/tasks', order: 7 },
+  { name: 'Homework', path: '/app/centre-desk?tab=homework', order: 8 },
+  { name: 'Messages', path: '/app/messages', order: 9 },
   { name: 'Reports', path: '/app/reports', order: 10 },
-  { name: 'Messages', path: '/app/messages', order: 11 },
-  { name: 'Recycle Bin', path: '/app/recycle-bin', order: 12 },
-  { name: 'Billing', path: '/app/billing', order: 13 },
+  { name: 'Expenses', path: '/app/centre-desk?tab=expenses', order: 11 },
+  { name: 'Announcements', path: '/app/centre-desk?tab=announcements', order: 12 },
+  { name: 'Trial bookings', path: '/app/centre-desk?tab=trials', order: 13 },
+  { name: 'Online classes', path: '/app/centre-desk?tab=classes', order: 14 },
+  { name: 'Referrals', path: '/app/centre-desk?tab=referrals', order: 15 },
+  { name: 'Staff payroll', path: '/app/centre-desk?tab=payroll', order: 16 },
+  { name: 'Staff leave', path: '/app/centre-desk?tab=leaves', order: 17 },
+  { name: 'WhatsApp sync', path: '/app/centre-desk?tab=whatsapp', order: 18 },
+  { name: 'Consent forms', path: '/app/ops?tab=consent', order: 19 },
+  { name: 'Progress notes', path: '/app/ops?tab=notes', order: 20 },
+  { name: 'Transport', path: '/app/ops?tab=transport', order: 21 },
+  { name: 'Inventory', path: '/app/ops?tab=inventory', order: 22 },
+  { name: 'Lost & found', path: '/app/ops?tab=lost', order: 23 },
+  { name: 'Modules', path: '/app/modules', order: 24 },
+  { name: 'Forms', path: '/app/forms', order: 25 },
+  { name: 'Workflows', path: '/app/workflows', order: 26 },
+  { name: 'Recycle Bin', path: '/app/recycle-bin', order: 27 },
+  { name: 'Settings', path: '/account?section=settings', order: 28 },
+  { name: 'Billing', path: '/app/billing', order: 29 },
 ];
 
 const SYSTEM_CUSTOM_MODULES = [

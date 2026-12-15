@@ -264,7 +264,13 @@ export default function Tasks() {
             <select
               value={form.priority}
               onChange={(e) => setForm({ ...form, priority: e.target.value })}
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+              className={`w-full rounded-md border px-3 py-2 text-sm font-medium ${
+                form.priority === 'high'
+                  ? 'border-rose-200 bg-rose-50 text-rose-800'
+                  : form.priority === 'medium'
+                    ? 'border-amber-200 bg-amber-50 text-amber-900'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              }`}
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -387,19 +393,37 @@ export default function Tasks() {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500">
-                {t.relatedStudent?.name ? `${t.relatedStudent.name}` : 'General'}
-                {t.relatedStudent?.batch ? ` · ${t.relatedStudent.batch}` : ''}
-                {' · '}
-                {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'No due date'} · {t.priority}{' '}
-                priority
+              <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>
+                  {t.relatedStudent?.name ? `${t.relatedStudent.name}` : 'General'}
+                  {t.relatedStudent?.batch ? ` · ${t.relatedStudent.batch}` : ''}
+                  {' · '}
+                  {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'No due date'}
+                </span>
+                <span
+                  className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
+                    t.priority === 'high'
+                      ? 'bg-rose-50 text-rose-700 ring-rose-200'
+                      : t.priority === 'medium'
+                        ? 'bg-amber-50 text-amber-800 ring-amber-200'
+                        : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                  }`}
+                >
+                  {t.priority || 'low'} priority
+                </span>
               </p>
               {t.description && <p className="mt-1 text-sm text-slate-600">{t.description}</p>}
             </div>
             <select
               value={t.status}
               onChange={(e) => updateStatus(t._id, e.target.value)}
-              className="rounded-md border border-brand-200 px-2 py-1 text-xs"
+              className={`rounded-md border px-2 py-1 text-xs font-semibold ${
+                t.status === 'completed'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : t.status === 'in_progress'
+                    ? 'border-sky-200 bg-sky-50 text-sky-800'
+                    : 'border-amber-200 bg-amber-50 text-amber-900'
+              }`}
             >
               <option value="pending">Pending</option>
               <option value="in_progress">In progress</option>
