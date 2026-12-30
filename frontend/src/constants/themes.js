@@ -13,9 +13,9 @@ export const FONT_SIZES = [
 ];
 
 export const DEFAULT_FONT_SIZE_ID = 'medium';
-export const DEFAULT_THEME_ID = 'ocean';
+export const DEFAULT_THEME_ID = 'teal';
 export const DEFAULT_MODE_ID = 'auto';
-export const DEFAULT_APPEARANCE_ID = 'dark';
+export const DEFAULT_APPEARANCE_ID = 'lite';
 
 export const MODES = [
   { id: 'day', name: 'Day', icon: 'sun' },
@@ -186,8 +186,10 @@ export function resolveThemeColors(theme, appearance = DEFAULT_APPEARANCE_ID) {
     900: c[900],
     sidebar,
     sidebarActive,
-    sidebarHover: isLite ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)',
-    sidebarText: isLite ? '#1e293b' : '#e2e8f0',
+    sidebarActiveBg: isLite ? '#ffffff' : sidebarActive,
+    sidebarActiveText: isLite ? c[700] : '#ffffff',
+    sidebarHover: isLite ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.06)',
+    sidebarText: isLite ? '#334155' : '#dbe4ee',
     sidebarMuted: isLite ? '#64748b' : '#8fa3ba',
   };
 }

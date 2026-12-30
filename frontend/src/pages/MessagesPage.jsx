@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { formatDate } from '../utils/format';
+import PageHeader from '../components/PageHeader';
 
 export default function MessagesPage() {
   const [searchParams] = useSearchParams();
@@ -28,10 +29,7 @@ export default function MessagesPage() {
   }
 
   useEffect(() => {
-    Promise.all([
-      api.get('/messages/templates'),
-      api.get('/students', { params: { status: 'active' } }),
-    ])
+    Promise.all([api.get('/messages/templates'), api.get('/students', { params: { status: 'active' } })])
       .then(([t, s]) => {
         setTemplates(t.data.templates || []);
         setChannels(t.data.channels || {});
@@ -46,10 +44,7 @@ export default function MessagesPage() {
     loadHistory();
   }, [searchParams]);
 
-  const selectedStudent = useMemo(
-    () => students.find((s) => s._id === studentId),
-    [students, studentId]
-  );
+  const selectedStudent = useMemo(() => students.find((s) => s._id === studentId), [students, studentId]);
 
   useEffect(() => {
     if (!selectedStudent) return;
@@ -102,32 +97,19 @@ export default function MessagesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="page-title">Messages</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Quick WhatsApp / SMS templates for fees, attendance, and demos.
-        </p>
-      </div>
+      <PageHeader
+        title="Messages"
+        subtitle="Quick WhatsApp / SMS templates for fees, attendance, and demos."
+      />
 
-      <div className="flex flex-wrap gap-2 text-xs">
-        <span
-          className={`rounded-md px-2 py-1 ${
-            channels.whatsapp ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
-          }`}
-        >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`badge ${channels.whatsapp ? 'badge-good' : 'badge-neutral'}`}>
           WhatsApp {channels.whatsapp ? 'connected' : 'off — waiting for platform setup'}
         </span>
-        <span
-          className={`rounded-md px-2 py-1 ${
-            channels.sms ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
-          }`}
-        >
+        <span className={`badge ${channels.sms ? 'badge-good' : 'badge-neutral'}`}>
           SMS {channels.sms ? 'connected' : 'off — waiting for platform setup'}
         </span>
-        <Link
-          to="/account?section=sys-integrations"
-          className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50"
-        >
+        <Link to="/account?section=sys-integrations" className="link-action">
           View status
         </Link>
       </div>
@@ -136,33 +118,27 @@ export default function MessagesPage() {
       {message && <div className="alert alert-success">{message}</div>}
 
       <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-        <aside className="space-y-1 rounded-xl border border-slate-200 bg-white p-3">
-          <p className="mb-2 px-1 text-xs font-semibold text-slate-500">
-            Templates
-          </p>
+        <aside className="card flex gap-1 self-start overflow-x-auto p-2 lg:flex-col">
+          <p className="hidden px-3 pb-1 pt-2 text-sm font-semibold text-slate-500 lg:block">Templates</p>
           {templates.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => applyTemplate(t.id)}
-              className={`w-full rounded-lg px-3 py-2 text-left text-sm transition ${
-                templateId === t.id
-                  ? 'bg-brand-600 text-white'
-                  : 'text-slate-700 hover:bg-slate-50'
+              className={`shrink-0 rounded-xl px-3 py-2 text-left text-sm transition-colors lg:w-full ${
+                templateId === t.id ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-50'
               }`}
             >
               <span className="block font-medium">{t.name}</span>
-              <span className={`text-[10px] uppercase ${templateId === t.id ? 'text-white/60' : 'text-slate-400'}`}>
-                {t.category}
-              </span>
+              <span className="text-xs capitalize text-slate-500">{t.category}</span>
             </button>
           ))}
         </aside>
 
-        <form onSubmit={handleSend} className="card space-y-4 p-5">
+        <form onSubmit={handleSend} className="card space-y-4 p-6">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Student (optional)</span>
+              <span className="field-label">Student (optional)</span>
               <select
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
@@ -177,7 +153,7 @@ export default function MessagesPage() {
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Phone</span>
+              <span className="field-label">Phone</span>
               <input
                 required
                 value={phone}
@@ -187,19 +163,15 @@ export default function MessagesPage() {
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Channel</span>
-              <select
-                value={channel}
-                onChange={(e) => setChannel(e.target.value)}
-                className="input w-full"
-              >
+              <span className="field-label">Channel</span>
+              <select value={channel} onChange={(e) => setChannel(e.target.value)} className="input w-full">
                 <option value="whatsapp">WhatsApp</option>
                 <option value="sms">SMS</option>
                 <option value="both">Both</option>
               </select>
             </label>
             <label className="text-sm">
-              <span className="mb-1 block text-xs font-medium text-slate-600">Amount (₹)</span>
+              <span className="field-label">Amount (₹)</span>
               <input
                 value={vars.amount}
                 onChange={(e) => setVars({ ...vars, amount: e.target.value })}
@@ -209,15 +181,15 @@ export default function MessagesPage() {
           </div>
 
           <label className="block text-sm">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Message</span>
+            <span className="field-label">Message</span>
             <textarea
               required={!useMetaTemplate}
               rows={6}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="input w-full font-mono leading-relaxed"
+              className="input w-full leading-relaxed"
             />
-            <span className="mt-1 block text-[11px] text-slate-400">
+            <span className="mt-1 block text-xs text-slate-500">
               Tokens: {'{{parentName}} {{studentName}} {{amount}} {{month}} {{year}} {{date}} {{centreName}}'}
             </span>
           </label>
@@ -231,17 +203,13 @@ export default function MessagesPage() {
             Send as mapped Meta template (Centre desk → WhatsApp sync)
           </label>
 
-          <button
-            type="submit"
-            disabled={sending}
-            className="btn btn-primary"
-          >
+          <button type="submit" disabled={sending} className="btn btn-primary">
             {sending ? 'Sending…' : 'Send message'}
           </button>
         </form>
       </div>
 
-      <section className="card p-4">
+      <section className="card p-6">
         <h2 className="section-title">Recent sends</h2>
         <p className="mt-1 text-xs text-slate-500">Delivery is logged even when WhatsApp/SMS env is off.</p>
         {history.length === 0 ? (

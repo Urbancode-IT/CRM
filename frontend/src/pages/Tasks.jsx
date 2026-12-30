@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { IconButton, TrashIcon } from '../components/icons';
+import { IconButton, TrashIcon, NavIcon } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage } from '../utils/apiError';
 import { isWorkspaceStaff } from '../utils/roles';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
+import EmptyState from '../components/EmptyState';
+import Modal from '../components/Modal';
 
 const emptyForm = {
   title: '',
@@ -18,6 +21,12 @@ const emptyForm = {
   recurrencePattern: 'weekly',
   applyScope: 'one', // one | batch | all
   batch: '',
+};
+
+const PRIORITY_BADGE = {
+  high: 'badge badge-critical',
+  medium: 'badge badge-warning',
+  low: 'badge badge-good',
 };
 
 export default function Tasks() {
@@ -37,7 +46,9 @@ export default function Tasks() {
   const [saving, setSaving] = useState(false);
 
   function load() {
-    api.get('/tasks', { params: statusFilter ? { status: statusFilter } : {} }).then((res) => setTasks(res.data));
+    api
+      .get('/tasks', { params: statusFilter ? { status: statusFilter } : {} })
+      .then((res) => setTasks(res.data));
   }
 
   useEffect(load, [statusFilter]);
@@ -152,38 +163,29 @@ export default function Tasks() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="page-title">Tasks</h1>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Large class tip: create one task for a whole batch, then filter by batch to track.
-          </p>
-        </div>
+      <PageHeader
+        title="Tasks"
+        subtitle="Large class tip: create one task for a whole batch, then filter by batch to track."
+      >
         <button
           type="button"
           onClick={() => {
-            setShowForm((v) => !v);
+            setShowForm(true);
             setError('');
             setMessage('');
           }}
           className="btn btn-primary"
         >
-          {showForm ? 'Cancel' : 'Add task'}
+          <NavIcon name="plus" className="h-4 w-4" />
+          Add task
         </button>
-      </div>
+      </PageHeader>
 
-      {showForm && (
-        <form
-          onSubmit={handleCreate}
-          className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-3"
-        >
-          {error && (
-            <div className="alert alert-error col-span-full">
-              {error}
-            </div>
-          )}
+      <Modal open={showForm} size="lg" title="Add task" onClose={() => setShowForm(false)}>
+        <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {error && <div className="alert alert-error col-span-full">{error}</div>}
           <div className="col-span-full">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Title</label>
+            <label className="field-label">Title</label>
             <input
               required
               value={form.title}
@@ -192,7 +194,7 @@ export default function Tasks() {
             />
           </div>
           <div className="col-span-full">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Description</label>
+            <label className="field-label">Description</label>
             <textarea
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -202,7 +204,7 @@ export default function Tasks() {
           </div>
 
           <div className="col-span-full md:col-span-1">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Apply to</label>
+            <label className="field-label">Apply to</label>
             <select
               value={form.applyScope}
               onChange={(e) =>
@@ -223,9 +225,7 @@ export default function Tasks() {
 
           {form.applyScope === 'one' && (
             <div className="col-span-full md:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Related student (optional)
-              </label>
+              <label className="field-label">Related student (optional)</label>
               <select
                 value={form.relatedStudent}
                 onChange={(e) => setForm({ ...form, relatedStudent: e.target.value })}
@@ -244,7 +244,7 @@ export default function Tasks() {
 
           {form.applyScope === 'batch' && (
             <div className="col-span-full md:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-600">Batch</label>
+              <label className="field-label">Batch</label>
               <select
                 value={form.batch}
                 onChange={(e) => setForm({ ...form, batch: e.target.value })}
@@ -284,17 +284,11 @@ export default function Tasks() {
           )}
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Priority</label>
+            <label className="field-label">Priority</label>
             <select
               value={form.priority}
               onChange={(e) => setForm({ ...form, priority: e.target.value })}
-              className={`w-full rounded-md border px-3 py-2 text-sm font-medium ${
-                form.priority === 'high'
-                  ? 'border-rose-200 bg-rose-50 text-rose-800'
-                  : form.priority === 'medium'
-                    ? 'border-amber-200 bg-amber-50 text-amber-900'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              }`}
+              className="input w-full"
             >
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -302,7 +296,7 @@ export default function Tasks() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Due date</label>
+            <label className="field-label">Due date</label>
             <input
               type="date"
               value={form.dueDate}
@@ -323,7 +317,7 @@ export default function Tasks() {
           </div>
           {form.recurring && (
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Repeats</label>
+              <label className="field-label">Repeats</label>
               <select
                 value={form.recurrencePattern}
                 onChange={(e) => setForm({ ...form, recurrencePattern: e.target.value })}
@@ -336,11 +330,7 @@ export default function Tasks() {
             </div>
           )}
           <div className="col-span-full">
-            <button
-              type="submit"
-              disabled={saving}
-              className="btn btn-primary"
-            >
+            <button type="submit" disabled={saving} className="btn btn-primary">
               {saving
                 ? 'Saving...'
                 : form.applyScope === 'one'
@@ -349,18 +339,14 @@ export default function Tasks() {
             </button>
           </div>
         </form>
-      )}
+      </Modal>
 
       {message && !showForm && <p className="text-sm text-slate-600">{message}</p>}
 
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">Status</label>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="input"
-          >
+          <label className="field-label">Status</label>
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input">
             <option value="">All statuses</option>
             <option value="pending">Pending</option>
             <option value="in_progress">In progress</option>
@@ -368,12 +354,8 @@ export default function Tasks() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-600">Batch</label>
-          <select
-            value={batchFilter}
-            onChange={(e) => setBatchFilter(e.target.value)}
-            className="input"
-          >
+          <label className="field-label">Batch</label>
+          <select value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} className="input">
             <option value="all">All batches</option>
             {batches.map((b) => (
               <option key={b} value={b}>
@@ -384,7 +366,7 @@ export default function Tasks() {
           </select>
         </div>
         <div className="min-w-[180px] flex-1">
-          <label className="mb-1 block text-xs font-medium text-slate-600">Search</label>
+          <label className="field-label">Search</label>
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -392,80 +374,68 @@ export default function Tasks() {
             className="input w-full"
           />
         </div>
-        <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-          Showing <span className="font-semibold text-slate-900">{visibleTasks.length}</span>
-        </div>
+        <p className="pb-2.5 text-sm text-slate-500">{visibleTasks.length} shown</p>
       </div>
 
       <div className="flex flex-col gap-2">
         {visibleTasks.map((t) => (
           <div
             key={t._id}
-            className="card flex items-center justify-between gap-3 p-4"
+            className="list-row flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0 break-words">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-slate-900">{t.title}</span>
-                {t.recurring && (
-                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-slate-700">
-                    recurring template
-                  </span>
-                )}
-                {t.autoGenerated && (
-                  <span className="rounded-full bg-brand-100 px-2 py-0.5 text-xs text-slate-500">
-                    auto-generated
-                  </span>
-                )}
+                <span className="font-semibold text-slate-900">{t.title}</span>
+                {t.recurring && <span className="badge badge-neutral">recurring template</span>}
+                {t.autoGenerated && <span className="badge badge-neutral">auto-generated</span>}
               </div>
-              <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-slate-500">
                 <span>
                   {t.relatedStudent?.name ? `${t.relatedStudent.name}` : 'General'}
                   {t.relatedStudent?.batch ? ` · ${t.relatedStudent.batch}` : ''}
                   {' · '}
                   {t.dueDate ? new Date(t.dueDate).toLocaleDateString() : 'No due date'}
                 </span>
-                <span
-                  className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${
-                    t.priority === 'high'
-                      ? 'bg-rose-50 text-rose-700 ring-rose-200'
-                      : t.priority === 'medium'
-                        ? 'bg-amber-50 text-amber-800 ring-amber-200'
-                        : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                  }`}
-                >
+                <span className={PRIORITY_BADGE[t.priority] || PRIORITY_BADGE.low}>
                   {t.priority || 'low'} priority
                 </span>
               </p>
               {t.description && <p className="mt-1 text-sm text-slate-600">{t.description}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-1">
-            <select
-              value={t.status}
-              onChange={(e) => updateStatus(t._id, e.target.value)}
-              className={`rounded-md border px-2 py-1 text-xs font-semibold ${
-                t.status === 'completed'
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : t.status === 'in_progress'
-                    ? 'border-sky-200 bg-sky-50 text-sky-800'
-                    : 'border-amber-200 bg-amber-50 text-amber-900'
-              }`}
-            >
-              <option value="pending">Pending</option>
-              <option value="in_progress">In progress</option>
-              <option value="completed">Completed</option>
-            </select>
-            {canDelete ? (
-              <IconButton label={`Delete ${t.title}`} tone="danger" onClick={() => setDeleting(t)}>
-                <TrashIcon className="h-4 w-4" />
-              </IconButton>
-            ) : null}
+              <select
+                value={t.status}
+                onChange={(e) => updateStatus(t._id, e.target.value)}
+                aria-label={`Status of ${t.title}`}
+                className={`input input-sm font-semibold ${
+                  t.status === 'completed'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    : t.status === 'in_progress'
+                      ? 'border-sky-200 bg-sky-50 text-sky-800'
+                      : 'border-amber-200 bg-amber-50 text-amber-900'
+                }`}
+              >
+                <option value="pending">Pending</option>
+                <option value="in_progress">In progress</option>
+                <option value="completed">Completed</option>
+              </select>
+              {canDelete ? (
+                <IconButton label={`Delete ${t.title}`} tone="danger" onClick={() => setDeleting(t)}>
+                  <TrashIcon className="h-4 w-4" />
+                </IconButton>
+              ) : null}
             </div>
           </div>
         ))}
         {visibleTasks.length === 0 && (
-          <p className="text-sm text-slate-500">
-            {tasks.length === 0 ? 'No tasks yet.' : 'No tasks in this batch / search.'}
-          </p>
+          <EmptyState
+            title={tasks.length === 0 ? 'No tasks yet' : 'No matching tasks'}
+            description={
+              tasks.length === 0
+                ? 'Add a task for one student, a batch or everyone.'
+                : 'Try another batch, status or search.'
+            }
+          />
         )}
       </div>
       <ConfirmDialog

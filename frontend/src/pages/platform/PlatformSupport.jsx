@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
+import PageHeader from '../../components/PageHeader';
+import AddDialog from '../../components/AddDialog';
+import EmptyState from '../../components/EmptyState';
 
 export default function PlatformSupport() {
   const [tickets, setTickets] = useState([]);
@@ -25,6 +28,7 @@ export default function PlatformSupport() {
       await load();
     } catch (err) {
       setError(err.response?.data?.message || 'Could not create ticket');
+      return false;
     }
   }
 
@@ -35,10 +39,16 @@ export default function PlatformSupport() {
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Support</h1>
+      <PageHeader title="Support" subtitle="Tickets raised for clients." />
       {error ? <p className="alert alert-error">{error}</p> : null}
-      <form onSubmit={createTicket} className="card grid gap-4 p-5">
-        <label className="field-label mb-0">
+      <AddDialog
+        label="Create ticket"
+        title="New support ticket"
+        submitLabel="Create ticket"
+        error={error}
+        onSubmit={createTicket}
+      >
+        <label className="field-label mb-0 sm:col-span-2">
           Subject
           <input
             required
@@ -47,7 +57,7 @@ export default function PlatformSupport() {
             className="input mt-1 w-full font-normal"
           />
         </label>
-        <label className="field-label mb-0">
+        <label className="field-label mb-0 sm:col-span-2">
           Details
           <textarea
             value={form.body}
@@ -55,17 +65,21 @@ export default function PlatformSupport() {
             className="input mt-1 h-24 w-full font-normal"
           />
         </label>
-        <button type="submit" className="btn btn-primary justify-self-end">
-          Create ticket
-        </button>
-      </form>
-      {!tickets.length ? <p className="text-sm text-slate-500">No support tickets yet.</p> : null}
+      </AddDialog>
+      {!tickets.length ? (
+        <EmptyState
+          title="No support tickets"
+          description="Tickets you create for clients are listed here."
+        />
+      ) : null}
       {tickets.map((ticket) => (
-        <div key={ticket.id} className="card p-4 text-sm">
+        <div key={ticket.id} className="list-row text-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-slate-900">{ticket.subject}</span>
+            <span className="text-[15px] font-semibold text-slate-900">{ticket.subject}</span>
             <StatusBadge status={ticket.status} />
-            {ticket.priority ? <span className="text-xs text-slate-500">Priority: {ticket.priority}</span> : null}
+            {ticket.priority ? (
+              <span className="text-xs text-slate-500">Priority: {ticket.priority}</span>
+            ) : null}
           </div>
           <p className="mt-2 text-slate-700">{ticket.body}</p>
           <button

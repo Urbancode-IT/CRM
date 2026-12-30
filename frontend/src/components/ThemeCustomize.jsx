@@ -106,7 +106,7 @@ export default function ThemeCustomize() {
   const selectedTheme = themes.find((t) => t.id === themeId);
 
   return (
-    <div className="fixed inset-0 z-[110] flex justify-end">
+    <div className="app-surface fixed inset-0 z-[110] flex justify-end">
       <button
         type="button"
         aria-label="Close account panel"
@@ -122,7 +122,7 @@ export default function ThemeCustomize() {
         {/* Profile */}
         <header className="border-b border-slate-200 px-5 pb-5 pt-4">
           <div className="mb-4 flex items-start justify-between gap-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <p className="text-sm font-bold text-slate-900">
               Account
             </p>
             <button
@@ -166,7 +166,7 @@ export default function ThemeCustomize() {
           <section className="border-b border-slate-100 px-5 py-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                <p className="text-sm font-bold text-slate-900">
                   Subscription
                 </p>
                 <p className="mt-1.5 font-display text-lg font-semibold tracking-tight text-slate-900">
@@ -200,7 +200,7 @@ export default function ThemeCustomize() {
 
           {/* Shortcuts */}
           <section className="border-b border-slate-100 px-5 py-4">
-            <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+            <p className="mb-2.5 text-sm font-bold text-slate-900">
               Quick links
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -224,7 +224,7 @@ export default function ThemeCustomize() {
 
           {/* Appearance */}
           <section className="border-b border-slate-100 px-5 py-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+            <p className="text-sm font-bold text-slate-900">
               Appearance
             </p>
 
@@ -331,7 +331,7 @@ export default function ThemeCustomize() {
 
           {/* Help / session */}
           <section className="px-5 py-4">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+            <p className="mb-3 text-sm font-bold text-slate-900">
               Session
             </p>
             <div className="space-y-1">

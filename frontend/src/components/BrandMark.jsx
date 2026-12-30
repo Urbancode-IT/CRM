@@ -1,13 +1,10 @@
-import { BRAND_COLOR } from '../constants/brand';
-
-export default function BrandMark({ className = 'h-9 w-9', color = BRAND_COLOR[600] }) {
+/** Follows the active theme unless a colour is given. */
+export default function BrandMark({ className = 'h-9 w-9', color = 'rgb(var(--brand-600))' }) {
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden>
-      <rect x="4" y="4" width="32" height="32" rx="8" fill={color} style={{ fill: color }} />
-      <path
-        d="M13 13.5c0-1.2.9-2.1 2.1-2.1h9.8c1.2 0 2.1.9 2.1 2.1V20c0 4.3-3.1 7.5-7.1 7.5S13 24.3 13 20v-6.5zm3.4 1.2V20c0 2.4 1.6 4.1 3.6 4.1s3.6-1.7 3.6-4.1v-5.3H16.4z"
-        fill="#fff"
-      />
+      <rect width="40" height="40" rx="12" fill={color} style={{ fill: color }} />
+      <path d="M11 12.5h18M20 12.5V29" fill="none" stroke="#fff" strokeWidth="4.2" strokeLinecap="round" />
+      <circle cx="27.5" cy="26" r="2.6" fill="#fff" />
     </svg>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
 
 function formatWhen(value) {
   if (!value) return '—';
@@ -70,13 +71,10 @@ export default function RecycleBinPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="page-title">Recycle Bin</h1>
-          <p className="text-sm text-slate-500">
-            Deleted students stay here until you restore or permanently delete them.
-          </p>
-        </div>
+      <PageHeader
+        title="Recycle Bin"
+        subtitle="Deleted students stay here until you restore or permanently delete them."
+      >
         <button
           type="button"
           onClick={() => setConfirm({ type: 'empty' })}
@@ -85,7 +83,7 @@ export default function RecycleBinPage() {
         >
           {busyId === 'empty' ? 'Emptying...' : 'Empty bin'}
         </button>
-      </div>
+      </PageHeader>
 
       {loading && <div className="text-sm text-slate-500">Loading...</div>}
 

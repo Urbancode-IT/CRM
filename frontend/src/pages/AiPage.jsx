@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import PageHeader from '../components/PageHeader';
 
 export default function AiPage() {
   const [question, setQuestion] = useState('How many students joined this month?');
@@ -48,46 +49,57 @@ export default function AiPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="page-title">AI workspace</h1>
+      <PageHeader title="AI workspace" subtitle="Ask about your centre, draft messages and read documents." />
       {error ? <p className="alert alert-error">{error}</p> : null}
 
-      <section className="card p-4">
-        <h2 className="font-semibold">CRM assistant</h2>
-        <form onSubmit={ask} className="mt-3 flex gap-2">
+      <section className="card p-6">
+        <h2 className="section-title">CRM assistant</h2>
+        <form onSubmit={ask} className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
+            aria-label="Your question"
             className="input flex-1"
           />
           <button type="submit" className="btn btn-primary">
             Ask
           </button>
         </form>
-        {answer ? <p className="mt-3 text-sm text-slate-700">{answer}</p> : null}
+        {answer ? (
+          <p className="mt-4 whitespace-pre-wrap rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-slate-700">
+            {answer}
+          </p>
+        ) : null}
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
-        <div className="card p-4">
-          <h2 className="font-semibold">Attendance risk</h2>
+        <div className="card p-6">
+          <h2 className="section-title">Attendance risk</h2>
           <p className="mt-2 text-sm text-slate-600">{risk?.insight || 'Loading...'}</p>
         </div>
-        <div className="card p-4">
-          <h2 className="font-semibold">Fee insights</h2>
+        <div className="card p-6">
+          <h2 className="section-title">Fee insights</h2>
           <p className="mt-2 text-sm text-slate-600">{fees?.insight || 'Loading...'}</p>
         </div>
       </section>
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Email drafting</h2>
+      <section className="card p-6">
+        <h2 className="section-title">Email drafting</h2>
         <button type="button" onClick={makeDraft} className="btn btn-secondary mt-3">
           Draft fee reminder
         </button>
-        {draft ? <pre className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{draft}</pre> : null}
-        <p className="mt-2 text-xs text-slate-500">Review the draft before sending. Nothing is emailed automatically.</p>
+        {draft ? (
+          <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 font-sans text-sm text-slate-700">
+            {draft}
+          </pre>
+        ) : null}
+        <p className="mt-2 text-xs text-slate-500">
+          Review the draft before sending. Nothing is emailed automatically.
+        </p>
       </section>
 
-      <section className="card p-4">
-        <h2 className="font-semibold">Document Q&A</h2>
+      <section className="card p-6">
+        <h2 className="section-title">Document Q&A</h2>
         <form onSubmit={askDoc} className="mt-3 space-y-2">
           <textarea
             required
@@ -107,7 +119,11 @@ export default function AiPage() {
             Ask document
           </button>
         </form>
-        {docAnswer ? <p className="mt-3 text-sm text-slate-700">{docAnswer}</p> : null}
+        {docAnswer ? (
+          <p className="mt-4 whitespace-pre-wrap rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-slate-700">
+            {docAnswer}
+          </p>
+        ) : null}
       </section>
     </div>
   );

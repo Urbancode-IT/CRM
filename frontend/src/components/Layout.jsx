@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { BRAND_NAME } from '../constants/brand';
+import { ICON_BY_PATH, isPathEnabled } from '../constants/navigation';
+import AppShell, { MenuButton, ModeToggle } from './AppShell';
+import Avatar from './Avatar';
+import QuickSearch from './QuickSearch';
 import Sidebar from './Sidebar';
 import PwaInstallPrompt from './PwaInstallPrompt';
 import KeyboardShortcutsHelp from './KeyboardShortcutsHelp';
@@ -14,19 +17,22 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const { openCustomize, resolvedMode } = useTheme();
   const navigate = useNavigate();
-  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [enabledModules, setEnabledModules] = useState(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { branches, branchId, setBranchId } = useBranches();
   const night = resolvedMode === 'night';
-  const onPlatformAdmin = location.pathname.startsWith('/app/admin');
-  const headerLabel = onPlatformAdmin
-    ? `${BRAND_NAME} · Platform`
-    : user?.tenant?.name || user?.instituteName || 'Workspace';
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => {
     let pending = '';
     function onKey(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+        return;
+      }
       if (e.target?.closest?.('input, textarea, select, [contenteditable=true]')) return;
       if (e.key === '?' || (e.shiftKey && e.key === '/')) {
         e.preventDefault();
@@ -54,91 +60,129 @@ export default function Layout() {
     return () => window.removeEventListener('keydown', onKey);
   }, [navigate]);
 
-  const iconBtn = `inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${
-    night ? 'text-slate-300 hover:bg-white/10' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
-  }`;
-  const initial = (user?.name || 'U').slice(0, 1).toUpperCase();
-
   return (
-    <div className={`app-surface flex h-dvh ${night ? 'bg-[#0b1422]' : 'bg-slate-50'}`}>
-      <Sidebar user={user} logout={logout} open={menuOpen} onClose={() => setMenuOpen(false)} />
-
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header
-          className={`flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 sm:px-6 ${
-            night ? 'border-white/10 bg-[#0f1a2b]' : 'border-slate-200 bg-white'
-          }`}
-        >
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              className={`${iconBtn} -ml-2 lg:hidden`}
-              onClick={() => setMenuOpen(true)}
-              aria-label="Open menu"
-            >
-              <NavIcon name="menu" className="h-5 w-5" />
-            </button>
-            <div className={`truncate text-sm font-semibold ${night ? 'text-slate-100' : 'text-slate-900'}`}>
-              {headerLabel}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {branches.length > 0 ? (
-              <select
-                aria-label="Active branch"
-                value={branchId}
-                onChange={(e) => setBranchId(e.target.value)}
-                className="input input-sm mr-1 max-w-[140px]"
-                title="Filter branch (Students page uses this)"
+    <>
+      <AppShell
+        menuOpen={menuOpen}
+        onCloseMenu={closeMenu}
+        sidebar={
+          <Sidebar user={user} logout={logout} onClose={closeMenu} onEnabledModules={setEnabledModules} />
+        }
+        header={
+          <>
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <MenuButton onClick={() => setMenuOpen(true)} expanded={menuOpen} />
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search pages and students"
+                className="icon-btn md:hidden"
               >
-                <option value="">All branches</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-            {user?.isSuperAdmin ? (
-              <Link to="/platform" className="btn btn-secondary btn-sm mr-1" title="Open Super Admin">
-                <NavIcon name="shield" className="h-4 w-4" />
-                <span className="hidden sm:inline">Super Admin</span>
-              </Link>
-            ) : null}
-            <NotificationBell night={night} />
-            <button type="button" onClick={openCustomize} className={iconBtn} title="Themes" aria-label="Themes">
-              <NavIcon name="palette" />
-            </button>
-            <Link
-              to="/account?section=settings"
-              className={`${iconBtn} hidden sm:inline-flex`}
-              title="Personal settings"
-              aria-label="Personal settings"
-            >
-              <NavIcon name="settings" />
-            </Link>
-            <Link
-              to="/account"
-              className={`ml-1 flex items-center gap-2 rounded-lg py-1 pl-1 pr-1 text-sm font-semibold transition sm:pr-2 ${
-                night ? 'text-slate-100 hover:bg-white/10' : 'text-slate-900 hover:bg-slate-100'
-              }`}
-              title="My Account"
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-xs text-white">
-                {initial}
+                <NavIcon name="search" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="hidden h-10 w-full max-w-sm items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-500 transition-colors hover:border-slate-300 md:flex"
+              >
+                <NavIcon name="search" className="h-4 w-4" />
+                <span className="flex-1 truncate text-left">Search pages and students</span>
+                <kbd className="rounded-md bg-slate-100 px-1.5 py-0.5 font-sans text-xs text-slate-500">
+                  Ctrl K
+                </kbd>
+              </button>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {branches.length > 0 ? (
+                <select
+                  aria-label="Active branch"
+                  value={branchId}
+                  onChange={(e) => setBranchId(e.target.value)}
+                  className="input input-sm mr-1 max-w-[110px] sm:max-w-[160px]"
+                  title="Filter branch (Students page uses this)"
+                >
+                  <option value="">All branches</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              {user?.isSuperAdmin ? (
+                <Link
+                  to="/platform"
+                  className="btn btn-secondary btn-sm mr-1"
+                  title="Open Super Admin"
+                  aria-label="Open Super Admin"
+                >
+                  <NavIcon name="shield" className="h-4 w-4" />
+                  <span className="hidden sm:inline">Super Admin</span>
+                </Link>
+              ) : null}
+              <NotificationBell night={night} />
+              <span className="hidden sm:contents">
+                <ModeToggle />
+                <button
+                  type="button"
+                  onClick={openCustomize}
+                  className="icon-btn"
+                  title="Themes"
+                  aria-label="Themes"
+                >
+                  <NavIcon name="palette" />
+                </button>
               </span>
-              <span className="hidden max-w-[10rem] truncate md:inline">{user?.name}</span>
-            </Link>
-          </div>
-        </header>
-        <main className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 ${night ? 'text-slate-100' : ''}`}>
-          <div className="mx-auto w-full max-w-[1400px]">
-            <Outlet />
-          </div>
-        </main>
-      </div>
+              <Link to="/account" className="ml-1 rounded-full" title="My Account" aria-label="My Account">
+                <Avatar name={user?.name} />
+              </Link>
+            </div>
+          </>
+        }
+        tabBar={
+          <PhoneTabBar enabledModules={enabledModules} menuOpen={menuOpen} onMenu={() => setMenuOpen(true)} />
+        }
+      >
+        <Outlet />
+      </AppShell>
+      <QuickSearch open={searchOpen} onClose={() => setSearchOpen(false)} enabledModules={enabledModules} />
       <PwaInstallPrompt />
       <KeyboardShortcutsHelp open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-    </div>
+    </>
+  );
+}
+
+const PHONE_TABS = [
+  { to: '/app', label: 'Home' },
+  { to: '/app/students', label: 'Students' },
+  { to: '/app/attendance', label: 'Attendance' },
+  { to: '/app/payments', label: 'Fees' },
+];
+
+/** Thumb-reach navigation for phones. The full menu stays one tap away. */
+function PhoneTabBar({ enabledModules, menuOpen, onMenu }) {
+  const item =
+    'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-colors';
+  return (
+    <nav
+      aria-label="Main"
+      className="flex shrink-0 gap-1 border-t border-slate-200 bg-white px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:hidden"
+    >
+      {PHONE_TABS.filter((tab) => isPathEnabled(tab.to, enabledModules)).map((tab) => (
+        <NavLink
+          key={tab.to}
+          to={tab.to}
+          end={tab.to === '/app'}
+          className={({ isActive }) => `${item} ${isActive ? 'text-brand-700' : 'text-slate-500'}`}
+        >
+          <NavIcon name={ICON_BY_PATH[tab.to]} className="h-5 w-5" />
+          {tab.label}
+        </NavLink>
+      ))}
+      <button type="button" onClick={onMenu} aria-expanded={menuOpen} className={`${item} text-slate-500`}>
+        <NavIcon name="menu" className="h-5 w-5" />
+        More
+      </button>
+    </nav>
   );
 }

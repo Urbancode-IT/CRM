@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
+import AddDialog, { FormField } from '../components/AddDialog';
 
 const DAYS = [
   { id: 'mon', label: 'Mon' },
@@ -74,6 +76,7 @@ export default function BatchesPage() {
       await load();
     } catch (err) {
       toastError(err.response?.data?.message || 'Could not create batch');
+      return false;
     }
   }
 
@@ -104,84 +107,93 @@ export default function BatchesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="page-title">Batches & timetable</h1>
-        <p className="text-sm text-slate-500">Class slots by day — assign students later from student profile.</p>
-      </div>
+      <PageHeader
+        title={<>Batches & timetable</>}
+        subtitle="Class slots by day — assign students later from student profile."
+      />
 
-      <form onSubmit={createBatch} className="card grid gap-3 p-4 md:grid-cols-3">
-        <input
-          required
-          placeholder="Batch name"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="input"
-        />
-        <input
-          placeholder="Grade"
-          value={form.grade}
-          onChange={(e) => setForm({ ...form, grade: e.target.value })}
-          className="input"
-        />
-        <input
-          placeholder="Subjects (comma separated)"
-          value={form.subjects}
-          onChange={(e) => setForm({ ...form, subjects: e.target.value })}
-          className="input"
-        />
-        <select
-          value={form.instructor}
-          onChange={(e) => setForm({ ...form, instructor: e.target.value })}
-          className="input"
-        >
-          <option value="">No instructor</option>
-          {instructors.map((i) => (
-            <option key={i._id} value={i._id}>
-              {i.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={form.day}
-          onChange={(e) => setForm({ ...form, day: e.target.value })}
-          className="input"
-        >
-          {DAYS.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.label}
-            </option>
-          ))}
-        </select>
-        <input
-          type="time"
-          value={form.startTime}
-          onChange={(e) => setForm({ ...form, startTime: e.target.value })}
-          className="input"
-        />
-        <input
-          type="time"
-          value={form.endTime}
-          onChange={(e) => setForm({ ...form, endTime: e.target.value })}
-          className="input"
-        />
-        <button type="submit" className="btn btn-primary md:col-span-3">
-          Add batch
-        </button>
-      </form>
+      <AddDialog label="Add batch" submitLabel="Add batch" onSubmit={createBatch}>
+        <FormField label="Batch name *">
+          <input
+            required
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="Grade">
+          <input
+            value={form.grade}
+            onChange={(e) => setForm({ ...form, grade: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="Subjects (comma separated)">
+          <input
+            value={form.subjects}
+            onChange={(e) => setForm({ ...form, subjects: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="Instructor">
+          <select
+            value={form.instructor}
+            onChange={(e) => setForm({ ...form, instructor: e.target.value })}
+            className="input"
+          >
+            <option value="">No instructor</option>
+            {instructors.map((i) => (
+              <option key={i._id} value={i._id}>
+                {i.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <FormField label="Day">
+          <select
+            value={form.day}
+            onChange={(e) => setForm({ ...form, day: e.target.value })}
+            className="input"
+          >
+            {DAYS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <FormField label="Start time">
+          <input
+            type="time"
+            value={form.startTime}
+            onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="End time">
+          <input
+            type="time"
+            value={form.endTime}
+            onChange={(e) => setForm({ ...form, endTime: e.target.value })}
+            className="input"
+          />
+        </FormField>
+      </AddDialog>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card overflow-hidden">
-          <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold">Batches</div>
+          <div className="section-title border-b border-slate-100 px-5 py-4">Batches</div>
           <ul className="divide-y divide-slate-100">
             {batches.map((b) => (
-              <li key={b._id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+              <li key={b._id} className="flex items-start justify-between gap-3 px-5 py-4 text-sm">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-slate-800">{b.name}</p>
+                  <p className="text-base font-semibold text-slate-900">{b.name}</p>
                   <p className="text-xs text-slate-500">
                     {b.grade || '—'} · {b.studentCount || 0} students · cap {b.capacity}
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    {(b.schedule || []).map((s) => `${s.day} ${s.startTime}-${s.endTime}`).join(' · ') || 'No slots'}
+                  <p className="mt-1 text-[13px] text-slate-500">
+                    {(b.schedule || []).map((s) => `${s.day} ${s.startTime}-${s.endTime}`).join(' · ') ||
+                      'No slots'}
                   </p>
                   <select
                     value={b.instructor?._id || b.instructor || ''}
@@ -196,31 +208,32 @@ export default function BatchesPage() {
                     ))}
                   </select>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(b)}
-                  className="link-danger"
-                >
+                <button type="button" onClick={() => setConfirmDelete(b)} className="link-danger">
                   Delete
                 </button>
               </li>
             ))}
-            {batches.length === 0 && <li className="px-4 py-6 text-center text-slate-500">No batches yet</li>}
+            {batches.length === 0 && (
+              <li className="empty-row">No batches yet. Use Add batch to create the first one.</li>
+            )}
           </ul>
         </section>
 
         <section className="card overflow-hidden">
-          <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold">Weekly timetable</div>
+          <div className="section-title border-b border-slate-100 px-5 py-4">Weekly timetable</div>
           <div className="space-y-3 p-4">
             {timetable.map((day) => (
-              <div key={day.day}>
-                <p className="text-xs font-semibold capitalize text-slate-500">{day.day}</p>
+              <div key={day.day} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3">
+                <p className="pt-2 text-sm font-semibold capitalize text-slate-700">{day.day}</p>
                 {day.slots.length === 0 ? (
-                  <p className="text-sm text-slate-400">—</p>
+                  <p className="pt-2 text-sm text-slate-400">No classes</p>
                 ) : (
-                  <ul className="mt-1 space-y-1">
+                  <ul className="space-y-1.5">
                     {day.slots.map((s, i) => (
-                      <li key={`${day.day}-${i}`} className="rounded-md bg-brand-50 px-2 py-1 text-sm text-slate-700">
+                      <li
+                        key={`${day.day}-${i}`}
+                        className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-slate-700"
+                      >
                         {s.startTime}–{s.endTime} · {s.batchName}
                         {s.subject ? ` · ${s.subject}` : ''}
                         {s.instructorName ? ` · ${s.instructorName}` : ''}

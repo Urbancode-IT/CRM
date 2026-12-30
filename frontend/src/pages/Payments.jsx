@@ -5,10 +5,15 @@ import { useAuth } from '../context/AuthContext';
 import { formatMoney } from '../utils/format';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
-import { IconButton, TrashIcon } from '../components/icons';
+import { IconButton, TrashIcon, NavIcon } from '../components/icons';
 import { getApiErrorMessage } from '../utils/apiError';
 import { isWorkspaceAdmin } from '../utils/roles';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
+import { NameCell } from '../components/Avatar';
+import StatusBadge from '../components/StatusBadge';
+import StatCard from '../components/StatCard';
+import Modal from '../components/Modal';
 
 const METHODS = ['Cash', 'UPI', 'Bank', 'Card', 'Other'];
 
@@ -122,10 +127,7 @@ export default function Payments() {
     return { collected, pending, overdue, count: payments.length };
   }, [payments]);
 
-  const unpaidIds = useMemo(
-    () => payments.filter((p) => p.status !== 'paid').map((p) => p._id),
-    [payments]
-  );
+  const unpaidIds = useMemo(() => payments.filter((p) => p.status !== 'paid').map((p) => p._id), [payments]);
 
   function onStudentPick(studentId) {
     const s = students.find((x) => x._id === studentId);
@@ -243,7 +245,7 @@ export default function Payments() {
       const res = await api.get(`/payments/${id}/receipt`, { responseType: 'blob' });
       const contentType = String(res.headers['content-type'] || '');
       if (!contentType.includes('pdf') && !contentType.includes('octet-stream')) {
-        const text = await res.data.text?.() || '';
+        const text = (await res.data.text?.()) || '';
         if (text.includes('message') || text.includes('Error')) {
           throw new Error('Receipt failed');
         }
@@ -324,35 +326,23 @@ export default function Payments() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="page-title">Payments</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Collect fees, send UPI links, family billing, and download receipts.
-          </p>
-        </div>
+      <PageHeader
+        title="Payments"
+        subtitle="Collect fees, send UPI links, family billing, and download receipts."
+      >
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setShowUpiSettings((v) => !v)}
-            className="btn btn-secondary"
-          >
+          <button type="button" onClick={() => setShowUpiSettings((v) => !v)} className="btn btn-secondary">
             {feeSettings.managed ? 'UPI & GST' : feeSettings.upiId ? 'Edit UPI' : 'Set UPI ID'}
           </button>
-          <button
-            onClick={() => setShowForm((v) => !v)}
-            className="btn btn-primary"
-          >
-            {showForm ? 'Cancel' : 'Collect fee'}
+          <button type="button" onClick={() => setShowForm(true)} className="btn btn-primary">
+            <NavIcon name="plus" className="h-4 w-4" />
+            Collect fee
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {showUpiSettings ? (
-        <form
-          onSubmit={saveUpiSettings}
-          className="card grid gap-3 p-4 sm:grid-cols-3"
-        >
+        <form onSubmit={saveUpiSettings} className="card grid gap-3 p-4 sm:grid-cols-3">
           {feeSettings.managed ? (
             <>
               <ReadOnly label="Centre UPI ID" value={feeSettings.upiId || 'Not set up yet'} />
@@ -388,11 +378,7 @@ export default function Payments() {
             <button type="submit" className="btn btn-primary">
               Save
             </button>
-            <button
-              type="button"
-              onClick={() => setShowUpiSettings(false)}
-              className="btn btn-secondary"
-            >
+            <button type="button" onClick={() => setShowUpiSettings(false)} className="btn btn-secondary">
               Close
             </button>
           </div>
@@ -404,43 +390,46 @@ export default function Payments() {
         </form>
       ) : null}
 
-      <div className="flex gap-1 border-b border-slate-200">
+      <div className="tabs">
         <button
           type="button"
           onClick={() => setView('list')}
-          className={`px-3 py-2 text-sm font-medium ${
-            view === 'list' ? 'border-b-2 border-brand-600 text-slate-900' : 'text-slate-500'
-          }`}
+          className={`tab ${view === 'list' ? 'is-active' : ''}`}
         >
           Fee list
         </button>
         <button
           type="button"
           onClick={() => setView('family')}
-          className={`px-3 py-2 text-sm font-medium ${
-            view === 'family' ? 'border-b-2 border-brand-600 text-slate-900' : 'text-slate-500'
-          }`}
+          className={`tab ${view === 'family' ? 'is-active' : ''}`}
         >
           Family dues
         </button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <SummaryCard label="Collected" value={formatMoney(summary.collected, user?.currencyLocale)} />
-        <SummaryCard label="Pending" value={formatMoney(summary.pending, user?.currencyLocale)} />
-        <SummaryCard label="Overdue" value={String(summary.overdue)} hint={`${summary.count} shown`} />
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatCard
+          icon="check"
+          label="Collected"
+          value={formatMoney(summary.collected, user?.currencyLocale)}
+        />
+        <StatCard icon="clock" label="Pending" value={formatMoney(summary.pending, user?.currencyLocale)} />
+        <StatCard
+          icon="receipt"
+          label="Overdue"
+          value={String(summary.overdue)}
+          sublabel={`${summary.count} shown`}
+        />
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
       {message && <div className="alert alert-success">{message}</div>}
 
-      {showForm && (
-        <form
-          onSubmit={handleCreate}
-          className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
-        >
-          <div className="md:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Student</label>
+      <Modal open={showForm} size="md" title="Collect fee" onClose={() => setShowForm(false)}>
+        {error ? <p className="alert alert-error mb-4">{error}</p> : null}
+        <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="field-label">Student</label>
             <select
               required
               value={form.student}
@@ -456,7 +445,13 @@ export default function Payments() {
               ))}
             </select>
           </div>
-          <Field label="Amount" type="number" value={form.amount} onChange={(v) => setForm({ ...form, amount: v })} required />
+          <Field
+            label="Amount"
+            type="number"
+            value={form.amount}
+            onChange={(v) => setForm({ ...form, amount: v })}
+            required
+          />
           <Field
             label="Month"
             type="number"
@@ -472,10 +467,22 @@ export default function Payments() {
             }}
             required
           />
-          <Field label="Year" type="number" value={form.year} onChange={(v) => setForm({ ...form, year: v })} required />
-          <Field label="Due date" type="date" value={form.dueDate} onChange={(v) => setForm({ ...form, dueDate: v })} required />
+          <Field
+            label="Year"
+            type="number"
+            value={form.year}
+            onChange={(v) => setForm({ ...form, year: v })}
+            required
+          />
+          <Field
+            label="Due date"
+            type="date"
+            value={form.dueDate}
+            onChange={(v) => setForm({ ...form, dueDate: v })}
+            required
+          />
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Method</label>
+            <label className="field-label">Method</label>
             <select
               value={form.method}
               onChange={(e) => setForm({ ...form, method: e.target.value })}
@@ -489,15 +496,12 @@ export default function Payments() {
             </select>
           </div>
           <div className="col-span-full">
-            <button
-              type="submit"
-              className="btn btn-primary"
-            >
+            <button type="submit" className="btn btn-primary">
               Save fee record
             </button>
           </div>
         </form>
-      )}
+      </Modal>
 
       {view === 'list' ? (
         <>
@@ -575,23 +579,17 @@ export default function Payments() {
                           />
                         ) : null}
                       </td>
-                      <td className="px-4 py-2 font-medium text-slate-900">{p.student?.name || 'Unknown'}</td>
+                      <td className="px-4 py-2">
+                        <NameCell name={p.student?.name || 'Unknown'} />
+                      </td>
                       <td className="px-4 py-2">
                         {p.month}/{p.year}
                       </td>
-                      <td className="px-4 py-2">{formatMoney(p.amount, user?.currencyLocale)}</td>
+                      <td className="px-4 py-2 font-semibold text-slate-900">
+                        {formatMoney(p.amount, user?.currencyLocale)}
+                      </td>
                       <td className="px-4 py-2">
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-xs font-medium ${
-                            p.status === 'paid'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : p.status === 'overdue'
-                                ? 'bg-rose-50 text-rose-700'
-                                : 'bg-amber-50 text-amber-800'
-                          }`}
-                        >
-                          {p.status}
-                        </span>
+                        <StatusBadge status={p.status} />
                       </td>
                       <td className="px-4 py-2">{new Date(p.dueDate).toLocaleDateString()}</td>
                       <td className="px-4 py-2">
@@ -626,7 +624,9 @@ export default function Payments() {
                                     toastSuccess('Partial payment recorded');
                                     window.location.reload();
                                   } catch (err) {
-                                    toastError(err.response?.data?.message || 'Could not record partial payment');
+                                    toastError(
+                                      err.response?.data?.message || 'Could not record partial payment'
+                                    );
                                   }
                                 }}
                                 className="btn btn-soft-amber btn-sm"
@@ -644,10 +644,7 @@ export default function Payments() {
                             </>
                           )}
                           {p.status === 'paid' && (
-                            <button
-                              onClick={() => openReceipt(p._id)}
-                              className="btn btn-secondary btn-sm"
-                            >
+                            <button onClick={() => openReceipt(p._id)} className="btn btn-secondary btn-sm">
                               Receipt PDF
                             </button>
                           )}
@@ -694,8 +691,7 @@ export default function Payments() {
                   {families.map((f) => (
                     <tr key={f.familyKey} className="border-t border-slate-100">
                       <td className="px-4 py-2">
-                        <p className="font-medium text-slate-900">{f.label}</p>
-                        <p className="text-xs text-slate-500">{f.parentPhone || f.parentEmail || '—'}</p>
+                        <NameCell name={f.label} sub={f.parentPhone || f.parentEmail || '—'} />
                       </td>
                       <td className="px-4 py-2 text-slate-700">
                         {(f.students || []).map((s) => s.name).join(', ')}
@@ -772,16 +768,6 @@ export default function Payments() {
   );
 }
 
-function SummaryCard({ label, value, hint }) {
-  return (
-    <div className="card px-4 py-3">
-      <p className="text-xs font-semibold text-slate-500">{label}</p>
-      <p className="mt-1 font-display text-xl font-semibold text-slate-900">{value}</p>
-      {hint ? <p className="mt-0.5 text-xs text-slate-500">{hint}</p> : null}
-    </div>
-  );
-}
-
 function ReadOnly({ label, value }) {
   return (
     <div>
@@ -794,7 +780,7 @@ function ReadOnly({ label, value }) {
 function Field({ label, value, onChange, type = 'text', required = false }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
+      <label className="field-label">{label}</label>
       <input
         type={type}
         required={required}

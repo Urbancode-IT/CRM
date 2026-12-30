@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import StatCard from '../../components/StatCard';
 import { formatMoney } from '../../utils/format';
+import PageHeader from '../../components/PageHeader';
 
 function Breakdown({ title, data }) {
   const rows = Object.entries(data || {});
@@ -49,25 +50,31 @@ export default function PlatformOverview() {
 
   return (
     <div>
-      <h1 className="page-title">Overview</h1>
-      <p className="page-subtitle">Live control-plane metrics from the master database.</p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total clients" value={data.totalClients} />
-        <StatCard label="Active clients" value={data.activeClients} />
-        <StatCard label="Trial clients" value={data.trialClients} />
+      <PageHeader title="Overview" subtitle="Live control-plane metrics from the platform database." />
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard icon="building" label="Total clients" value={data.totalClients} />
+        <StatCard icon="check" label="Active clients" value={data.activeClients} />
+        <StatCard icon="clock" label="Trial clients" value={data.trialClients} />
         <StatCard
+          icon="calendar"
           label="Expired / past due"
           value={data.expiredSubscriptions}
           status={data.expiredSubscriptions > 0 ? 'warning' : 'neutral'}
         />
-        <StatCard label="Monthly recurring revenue" value={formatMoney(data.monthlyRecurringRevenue || 0)} />
-        <StatCard label="Enabled modules" value={data.enabledModules} />
         <StatCard
+          icon="chart"
+          label="Monthly recurring revenue"
+          value={formatMoney(data.monthlyRecurringRevenue || 0)}
+        />
+        <StatCard icon="grid" label="Enabled modules" value={data.enabledModules} />
+        <StatCard
+          icon="plug"
           label="Failed integrations"
           value={data.failedIntegrations}
           status={data.failedIntegrations > 0 ? 'critical' : 'neutral'}
         />
         <StatCard
+          icon="database"
           label="DB connection failures"
           value={data.databaseConnectionFailures}
           status={data.databaseConnectionFailures > 0 ? 'critical' : 'neutral'}

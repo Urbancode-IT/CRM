@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import BrandMark from '../components/BrandMark';
-import { BRAND_NAME } from '../constants/brand';
-import { useTheme } from '../context/ThemeContext';
+import AuthLayout from '../components/AuthLayout';
 import { getApiErrorMessage } from '../utils/apiError';
 
 export default function ForgotPassword() {
-  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -54,133 +51,97 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f7f9fc] px-4 py-10">
-      <div className="card w-full max-w-md p-8">
-        <div className="mb-6 flex items-center gap-2.5">
-          <BrandMark className="h-8 w-8" color={colors[600]} />
-          <span className="font-display text-lg font-semibold">{BRAND_NAME}</span>
-        </div>
-        <h1 className="page-title">Reset password</h1>
-        <p className="mt-1.5 text-sm text-slate-500">
-          We will email a one-time code so you can set a new password.
-        </p>
+    <AuthLayout
+      title="Reset password"
+      subtitle="We will email a one-time code so you can set a new password."
+      action={
+        <Link to="/login" className="btn btn-secondary">
+          Sign in
+        </Link>
+      }
+    >
+      {error ? <div className="alert alert-error mt-4">{error}</div> : null}
+      {message ? <div className="alert alert-success mt-4">{message}</div> : null}
 
-        {error ? (
-          <div className="alert alert-error mt-4">
-            {error}
-          </div>
-        ) : null}
-        {message ? (
-          <div className="alert alert-success mt-4">
-            {message}
-          </div>
-        ) : null}
+      {step === 'request' ? (
+        <form onSubmit={requestCode} className="mt-6 space-y-4">
+          <label className="field-label mb-0">
+            Email
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="input mt-1.5 w-full"
+              placeholder="you@institute.com"
+            />
+          </label>
+          <button type="submit" disabled={submitting} className="btn btn-primary w-full">
+            {submitting ? 'Sending…' : 'Send reset code'}
+          </button>
+        </form>
+      ) : null}
 
-        {step === 'request' ? (
-          <form onSubmit={requestCode} className="mt-6 space-y-4">
-            <label className="block text-xs font-semibold text-slate-600">
-              Email
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="input mt-1.5 w-full"
-                placeholder="you@institute.com"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn btn-primary w-full"
-              style={{ backgroundColor: colors[600] }}
-            >
-              {submitting ? 'Sending…' : 'Send reset code'}
-            </button>
-          </form>
-        ) : null}
+      {step === 'reset' ? (
+        <form onSubmit={reset} className="mt-6 space-y-4">
+          <label className="field-label mb-0">
+            Email
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="input mt-1.5 w-full"
+            />
+          </label>
+          <label className="field-label mb-0">
+            Reset code
+            <input
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="input mt-1.5 w-full tracking-widest"
+              placeholder="6-digit code"
+            />
+          </label>
+          <label className="field-label mb-0">
+            New password
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="input mt-1.5 w-full"
+            />
+          </label>
+          <label className="field-label mb-0">
+            Confirm password
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              className="input mt-1.5 w-full"
+            />
+          </label>
+          <button type="submit" disabled={submitting} className="btn btn-primary w-full">
+            {submitting ? 'Updating…' : 'Update password'}
+          </button>
+          <button type="button" onClick={requestCode} disabled={submitting} className="btn btn-ghost w-full">
+            Resend code
+          </button>
+        </form>
+      ) : null}
 
-        {step === 'reset' ? (
-          <form onSubmit={reset} className="mt-6 space-y-4">
-            <label className="block text-xs font-semibold text-slate-600">
-              Email
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="input mt-1.5 w-full"
-              />
-            </label>
-            <label className="block text-xs font-semibold text-slate-600">
-              Reset code
-              <input
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                className="input mt-1.5 w-full tracking-widest"
-                placeholder="6-digit code"
-              />
-            </label>
-            <label className="block text-xs font-semibold text-slate-600">
-              New password
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="input mt-1.5 w-full"
-              />
-            </label>
-            <label className="block text-xs font-semibold text-slate-600">
-              Confirm password
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                className="input mt-1.5 w-full"
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="btn btn-primary w-full"
-              style={{ backgroundColor: colors[600] }}
-            >
-              {submitting ? 'Updating…' : 'Update password'}
-            </button>
-            <button
-              type="button"
-              onClick={requestCode}
-              disabled={submitting}
-              className="w-full text-sm text-slate-500 underline"
-            >
-              Resend code
-            </button>
-          </form>
-        ) : null}
-
-        {step === 'done' ? (
-          <div className="mt-6">
-            <Link
-              to="/login"
-              className="btn btn-primary w-full"
-              style={{ backgroundColor: colors[600] }}
-            >
-              Back to sign in
-            </Link>
-          </div>
-        ) : null}
-
-        <p className="mt-6 text-center text-sm text-slate-500">
-          <Link to="/login" className="font-semibold text-slate-900 hover:underline">
-            Sign in
+      {step === 'done' ? (
+        <div className="mt-6">
+          <Link to="/login" className="btn btn-primary w-full">
+            Back to sign in
           </Link>
-        </p>
-      </div>
-    </div>
+        </div>
+      ) : null}
+    </AuthLayout>
   );
 }

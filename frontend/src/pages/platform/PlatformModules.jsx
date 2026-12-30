@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
+import PageHeader from '../../components/PageHeader';
 
 export default function PlatformModules() {
   const [modules, setModules] = useState([]);
@@ -15,8 +16,7 @@ export default function PlatformModules() {
 
   return (
     <div>
-      <h1 className="page-title">Module registry</h1>
-      <p className="page-subtitle">Turn a module off here to hide it on every plan.</p>
+      <PageHeader title="Module registry" subtitle="Turn a module off here to hide it on every plan." />
       {error ? <p className="alert alert-error mt-2">{error}</p> : null}
       <div className="card mt-4 overflow-x-auto">
         <table className="w-full text-sm">
@@ -26,9 +26,7 @@ export default function PlatformModules() {
               <th className="px-4 py-2">Key</th>
               <th className="px-4 py-2">Route</th>
               <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2">
-                Action
-              </th>
+              <th className="px-4 py-2 text-right">Action</th>
             </tr>
           </thead>
           <tbody>

@@ -30,7 +30,7 @@ export default function PlatformDatabases() {
   async function disconnect(tenantId) {
     if (
       !window.confirm(
-        'Disconnect this client database? After dedicated routing is active, CRM returns 503 instead of using the shared database.',
+        'Disconnect this client database? After dedicated routing is active, CRM returns 503 instead of using the shared database.'
       )
     )
       return;
@@ -44,6 +44,7 @@ export default function PlatformDatabases() {
       {message ? <p className="alert alert-success">{message}</p> : null}
       <PlatformTable
         title="Database connections"
+        subtitle="Dedicated databases saved for clients, with their last health check."
         actions={
           <button type="button" onClick={health} className="btn btn-primary">
             Run health checks
@@ -69,8 +70,8 @@ export default function PlatformDatabases() {
         ]}
       />
       <p className="text-xs text-slate-500">
-        Passwords are never shown. Saving credentials does not move live CRM traffic. Cutover stays blocked while shared
-        student or fee rows exist.
+        Passwords are never shown. Saving credentials does not move live CRM traffic. Cutover stays blocked
+        while shared student or fee rows exist.
       </p>
     </div>
   );

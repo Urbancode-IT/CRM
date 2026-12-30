@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import PageHeader from '../components/PageHeader';
+import StatCard from '../components/StatCard';
+import { NameCell } from '../components/Avatar';
 
-const MONTHS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export default function ReportsPage() {
   const now = new Date();
@@ -63,30 +63,27 @@ export default function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">Reports</h1>
-          <p className="mt-1 text-sm text-slate-500">
+      <PageHeader
+        title="Reports"
+        subtitle={
+          <>
             Collection, attendance, and lead conversion for {MONTHS[month - 1]} {year}.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <label className="text-sm">
-            <span className="mb-1 block text-xs text-slate-500">Year</span>
+            <span className="sr-only">Year</span>
             <input
               type="number"
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="input input-sm w-24"
+              className="input w-24"
             />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-xs text-slate-500">Month</span>
-            <select
-              value={month}
-              onChange={(e) => setMonth(Number(e.target.value))}
-              className="input input-sm"
-            >
+            <span className="sr-only">Month</span>
+            <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className="input">
               {MONTHS.map((label, i) => (
                 <option key={label} value={i + 1}>
                   {label}
@@ -94,15 +91,11 @@ export default function ReportsPage() {
               ))}
             </select>
           </label>
-          <button
-            type="button"
-            onClick={() => loadAll(year, month)}
-            className="btn btn-primary"
-          >
+          <button type="button" onClick={() => loadAll(year, month)} className="btn btn-primary">
             Refresh
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {error && <div className="alert alert-error">{error}</div>}
 
@@ -110,26 +103,30 @@ export default function ReportsPage() {
         <p className="text-sm text-slate-500">Loading dashboard…</p>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <StatCard
+              icon="card"
               label="Collected"
               value={`₹${Number(fees?.collected || 0).toLocaleString('en-IN')}`}
-              hint={`${fees?.invoiceCount || 0} invoices`}
+              sublabel={`${fees?.invoiceCount || 0} invoices`}
             />
-            <Stat
+            <StatCard
+              icon="clock"
               label="Pending"
               value={`₹${Number(fees?.pending || 0).toLocaleString('en-IN')}`}
-              hint={`${fees?.overdueCount || 0} overdue`}
+              sublabel={`${fees?.overdueCount || 0} overdue`}
             />
-            <Stat
+            <StatCard
+              icon="check"
               label="Attendance"
               value={`${att?.percent ?? 0}%`}
-              hint={`${att?.present || 0}/${att?.total || 0} present+late`}
+              sublabel={`${att?.present || 0}/${att?.total || 0} present+late`}
             />
-            <Stat
+            <StatCard
+              icon="chart"
               label="Lead conversion"
               value={`${leads?.conversionRate ?? 0}%`}
-              hint={`${leads?.converted || 0} converted · ${leads?.total || 0} leads`}
+              sublabel={`${leads?.converted || 0} converted · ${leads?.total || 0} leads`}
             />
           </div>
 
@@ -158,7 +155,9 @@ export default function ReportsPage() {
 
             <section className="card p-4">
               <h2 className="section-title">Exports</h2>
-              <p className="mt-1 text-xs text-slate-500">Download CSV, Excel, or PDF for the selected month.</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Download CSV, Excel, or PDF for the selected month.
+              </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <ExportBtn
                   onClick={() =>
@@ -180,12 +179,18 @@ export default function ReportsPage() {
                   label="Students CSV"
                 />
                 <ExportBtn
-                  onClick={() => download(`/reports/fees?year=${year}&month=${month}`, `fees-${year}-${month}.xls`, 'xlsx')}
+                  onClick={() =>
+                    download(`/reports/fees?year=${year}&month=${month}`, `fees-${year}-${month}.xls`, 'xlsx')
+                  }
                   label="Fees Excel"
                 />
                 <ExportBtn
                   onClick={() =>
-                    download(`/reports/attendance?year=${year}&month=${month}`, `attendance-${year}-${month}.pdf`, 'pdf')
+                    download(
+                      `/reports/attendance?year=${year}&month=${month}`,
+                      `attendance-${year}-${month}.pdf`,
+                      'pdf'
+                    )
                   }
                   label="Attendance PDF"
                 />
@@ -194,14 +199,13 @@ export default function ReportsPage() {
                   label="Students PDF"
                 />
                 <ExportBtn
-                  onClick={() =>
-                    download(`/reports/fees?year=${year}&gst=1`, `gst-fees-${year}.csv`)
-                  }
+                  onClick={() => download(`/reports/fees?year=${year}&gst=1`, `gst-fees-${year}.csv`)}
                   label={`Year GST fees ${year}`}
                 />
               </div>
               <p className="mt-4 text-xs text-slate-500">
-                Active students: <span className="font-medium text-slate-800">{overview?.students?.active ?? 0}</span>
+                Active students:{' '}
+                <span className="font-medium text-slate-800">{overview?.students?.active ?? 0}</span>
               </p>
             </section>
           </div>
@@ -222,7 +226,9 @@ export default function ReportsPage() {
               <tbody>
                 {(attendance?.rows || []).map((r) => (
                   <tr key={r.student} className="border-t border-slate-100">
-                    <td className="truncate px-4 py-2.5 font-medium text-slate-900">{r.student}</td>
+                    <td className="px-4 py-2.5">
+                      <NameCell name={r.student} />
+                    </td>
                     <td className="px-2 py-2.5 text-center text-emerald-700">{r.present}</td>
                     <td className="px-2 py-2.5 text-center text-rose-600">{r.absent}</td>
                     <td className="px-2 py-2.5 text-center font-semibold">{r.attendancePercent}%</td>
@@ -244,23 +250,9 @@ export default function ReportsPage() {
   );
 }
 
-function Stat({ label, value, hint }) {
-  return (
-    <div className="card px-4 py-3">
-      <p className="text-xs font-semibold text-slate-500">{label}</p>
-      <p className="mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
-      <p className="mt-1 text-xs text-slate-500">{hint}</p>
-    </div>
-  );
-}
-
 function ExportBtn({ onClick, label }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="btn btn-secondary"
-    >
+    <button type="button" onClick={onClick} className="btn btn-secondary">
       {label}
     </button>
   );

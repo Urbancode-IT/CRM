@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
+import AddDialog, { FormField } from '../components/AddDialog';
+import StatusBadge from '../components/StatusBadge';
+import StatCard from '../components/StatCard';
+import EmptyState from '../components/EmptyState';
 
 const TABS = [
   { id: 'announcements', label: 'Announcements' },
@@ -82,16 +87,16 @@ export default function CentreDeskPage() {
       api.get('/centre-desk/whatsapp-sync').then((r) => setWaSync(r.data));
     } else if (tab === 'leaves') {
       api.get('/centre-desk/leaves').then((r) => setLeaves(r.data.leaves || []));
-      api.get('/instructors', { params: { status: 'active' } }).then((r) => setInstructors(r.data.instructors || []));
+      api
+        .get('/instructors', { params: { status: 'active' } })
+        .then((r) => setInstructors(r.data.instructors || []));
     } else if (tab === 'timetable') {
       api.get('/centre-desk/timetable').then((r) => setSlots(r.data.slots || []));
     } else if (tab === 'expenses') {
-      api
-        .get('/centre-desk/expenses', { params: { month: payMonth, year: payYear } })
-        .then((r) => {
-          setExpenses(r.data.expenses || []);
-          setExpenseTotal(r.data.total || 0);
-        });
+      api.get('/centre-desk/expenses', { params: { month: payMonth, year: payYear } }).then((r) => {
+        setExpenses(r.data.expenses || []);
+        setExpenseTotal(r.data.total || 0);
+      });
     } else if (tab === 'homework') {
       api.get('/centre-desk/homework').then((r) => setHomework(r.data.homework || []));
     }
@@ -108,6 +113,7 @@ export default function CentreDeskPage() {
       load();
     } catch (err) {
       toastError(err.response?.data?.message || 'Failed');
+      return false;
     }
   }
 
@@ -148,6 +154,7 @@ export default function CentreDeskPage() {
       load();
     } catch (err) {
       toastError(err.response?.data?.message || 'Save failed');
+      return false;
     }
   }
 
@@ -169,6 +176,7 @@ export default function CentreDeskPage() {
       load();
     } catch (err) {
       toastError(err.response?.data?.message || 'Failed');
+      return false;
     }
   }
 
@@ -185,41 +193,36 @@ export default function CentreDeskPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="page-title">
-          {tabMeta?.label || 'Centre desk'}
-        </h1>
-      </div>
+      <PageHeader title={tabMeta?.label || 'Centre desk'} />
 
-      {error ? <div className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div> : null}
+      {error ? <div className="alert alert-error">{error}</div> : null}
 
       {tab === 'announcements' ? (
         <div className="space-y-4">
-          <form onSubmit={addAnnouncement} className="card grid gap-2 p-4">
-            <input
-              required
-              value={annForm.title}
-              onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })}
-              placeholder="Title"
-              className="input"
-            />
-            <textarea
-              value={annForm.body}
-              onChange={(e) => setAnnForm({ ...annForm, body: e.target.value })}
-              placeholder="Message for parents"
-              rows={3}
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Post announcement
-            </button>
-          </form>
+          <AddDialog label="New announcement" submitLabel="Post announcement" onSubmit={addAnnouncement}>
+            <FormField label="Title *">
+              <input
+                required
+                value={annForm.title}
+                onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Message for parents" wide>
+              <textarea
+                value={annForm.body}
+                onChange={(e) => setAnnForm({ ...annForm, body: e.target.value })}
+                rows={3}
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {announcements.map((a) => (
-              <li key={a.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <li key={a.id} className="list-row">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-medium text-slate-900">{a.title}</p>
+                    <p className="text-[15px] font-semibold text-slate-900">{a.title}</p>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{a.body}</p>
                     <p className="mt-2 text-xs text-slate-400">
                       {a.createdAt ? new Date(a.createdAt).toLocaleString() : ''}
@@ -231,7 +234,12 @@ export default function CentreDeskPage() {
                 </div>
               </li>
             ))}
-            {announcements.length === 0 ? <p className="text-sm text-slate-500">No announcements yet.</p> : null}
+            {announcements.length === 0 ? (
+              <EmptyState
+                title="No announcements yet"
+                description="Post an update and parents see it in their portal."
+              />
+            ) : null}
           </ul>
         </div>
       ) : null}
@@ -239,7 +247,7 @@ export default function CentreDeskPage() {
       {tab === 'trials' ? (
         <div className="space-y-4">
           {publicUrl ? (
-            <div className="rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+            <div className="card break-words px-5 py-4 text-sm text-slate-700">
               Public trial form:{' '}
               <a href={publicUrl} target="_blank" rel="noreferrer" className="font-medium underline">
                 {publicUrl}
@@ -268,12 +276,14 @@ export default function CentreDeskPage() {
                 {trials.map((t) => (
                   <tr key={t.id} className="border-t border-slate-100">
                     <td className="px-3 py-2">
-                      <p className="font-medium">{t.name}</p>
+                      <p className="text-[15px] font-semibold text-slate-900">{t.name}</p>
                       <p className="text-xs text-slate-500">{t.note || t.grade || ''}</p>
                     </td>
                     <td className="px-3 py-2">{t.phone}</td>
                     <td className="px-3 py-2 text-xs">{t.preferredDate || '—'}</td>
-                    <td className="px-3 py-2 capitalize">{t.status || 'new'}</td>
+                    <td className="px-3 py-2">
+                      <StatusBadge status={t.status || 'new'} />
+                    </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {t.status !== 'converted' ? (
@@ -309,53 +319,62 @@ export default function CentreDeskPage() {
                 ))}
               </tbody>
             </table>
-            {trials.length === 0 ? <p className="px-3 py-6 text-sm text-slate-500">No trial bookings yet.</p> : null}
+            {trials.length === 0 ? <p className="empty-row">No trial bookings yet.</p> : null}
           </div>
         </div>
       ) : null}
 
       {tab === 'classes' ? (
         <div className="space-y-4">
-          <form onSubmit={saveClass} className="card grid gap-2 p-4 md:grid-cols-2">
-            <input
-              required
-              value={classForm.title}
-              onChange={(e) => setClassForm({ ...classForm, title: e.target.value })}
-              placeholder="Class name"
-              className="input"
-            />
-            <input
-              required
-              value={classForm.link}
-              onChange={(e) => setClassForm({ ...classForm, link: e.target.value })}
-              placeholder="Zoom / Meet link"
-              className="input"
-            />
-            <input
-              value={classForm.batch}
-              onChange={(e) => setClassForm({ ...classForm, batch: e.target.value })}
-              placeholder="Batch (optional)"
-              className="input"
-            />
-            <input
-              value={classForm.schedule}
-              onChange={(e) => setClassForm({ ...classForm, schedule: e.target.value })}
-              placeholder="Schedule e.g. Mon 6pm"
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Save link
-            </button>
-          </form>
+          <AddDialog label="Add online class" submitLabel="Save link" onSubmit={saveClass}>
+            <FormField label="Class name *">
+              <input
+                required
+                value={classForm.title}
+                onChange={(e) => setClassForm({ ...classForm, title: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Meeting link *">
+              <input
+                required
+                value={classForm.link}
+                onChange={(e) => setClassForm({ ...classForm, link: e.target.value })}
+                placeholder="Zoom / Meet link"
+                className="input"
+              />
+            </FormField>
+            <FormField label="Batch">
+              <input
+                value={classForm.batch}
+                onChange={(e) => setClassForm({ ...classForm, batch: e.target.value })}
+                placeholder="Batch (optional)"
+                className="input"
+              />
+            </FormField>
+            <FormField label="Schedule">
+              <input
+                value={classForm.schedule}
+                onChange={(e) => setClassForm({ ...classForm, schedule: e.target.value })}
+                placeholder="Schedule e.g. Mon 6pm"
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {classes.map((c) => (
-              <li key={c.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <li key={c.id} className="flex items-center justify-between list-row">
                 <div>
-                  <p className="font-medium">{c.title}</p>
+                  <p className="text-[15px] font-semibold text-slate-900">{c.title}</p>
                   <p className="text-xs text-slate-500">
                     {c.batch || 'All'} · {c.schedule || '—'}
                   </p>
-                  <a href={c.link} target="_blank" rel="noreferrer" className="text-xs text-brand-700 underline">
+                  <a
+                    href={c.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-brand-700 underline"
+                  >
                     Open meeting
                   </a>
                 </div>
@@ -364,48 +383,58 @@ export default function CentreDeskPage() {
                 </button>
               </li>
             ))}
+            {classes.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No online classes yet"
+                  description="Save a Zoom or Meet link so staff and parents can open it."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}
 
       {tab === 'referrals' ? (
         <div className="space-y-4">
-          <form onSubmit={addReferral} className="card grid gap-2 p-4 md:grid-cols-2">
-            <input
-              required
-              value={refForm.referrerName}
-              onChange={(e) => setRefForm({ ...refForm, referrerName: e.target.value })}
-              placeholder="Referrer name"
-              className="input"
-            />
-            <input
-              required
-              value={refForm.referredName}
-              onChange={(e) => setRefForm({ ...refForm, referredName: e.target.value })}
-              placeholder="New student / lead"
-              className="input"
-            />
-            <input
-              value={refForm.phone}
-              onChange={(e) => setRefForm({ ...refForm, phone: e.target.value })}
-              placeholder="Phone"
-              className="input"
-            />
-            <input
-              value={refForm.reward}
-              onChange={(e) => setRefForm({ ...refForm, reward: e.target.value })}
-              placeholder="Reward e.g. ₹500 off"
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Log referral
-            </button>
-          </form>
+          <AddDialog label="Log referral" submitLabel="Log referral" onSubmit={addReferral}>
+            <FormField label="Referrer name *">
+              <input
+                required
+                value={refForm.referrerName}
+                onChange={(e) => setRefForm({ ...refForm, referrerName: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="New student / lead *">
+              <input
+                required
+                value={refForm.referredName}
+                onChange={(e) => setRefForm({ ...refForm, referredName: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Phone">
+              <input
+                value={refForm.phone}
+                onChange={(e) => setRefForm({ ...refForm, phone: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Reward">
+              <input
+                value={refForm.reward}
+                onChange={(e) => setRefForm({ ...refForm, reward: e.target.value })}
+                placeholder="Reward e.g. ₹500 off"
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {referrals.map((r) => (
-              <li key={r.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+              <li key={r.id} className="flex items-center justify-between list-row text-sm">
                 <div>
-                  <p className="font-medium">
+                  <p className="text-[15px] font-semibold text-slate-900">
                     {r.referrerName} → {r.referredName}
                   </p>
                   <p className="text-xs text-slate-500">
@@ -423,6 +452,14 @@ export default function CentreDeskPage() {
                 ) : null}
               </li>
             ))}
+            {referrals.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No referrals yet"
+                  description="Log who referred a new student and the reward you promised."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}
@@ -438,7 +475,7 @@ export default function CentreDeskPage() {
                 max="12"
                 value={payMonth}
                 onChange={(e) => setPayMonth(e.target.value)}
-                className="input input-sm mt-1 w-20"
+                className="input mt-1 block w-20"
               />
             </label>
             <label className="text-xs text-slate-600">
@@ -447,7 +484,7 @@ export default function CentreDeskPage() {
                 type="number"
                 value={payYear}
                 onChange={(e) => setPayYear(e.target.value)}
-                className="input input-sm mt-1 w-24"
+                className="input mt-1 block w-24"
               />
             </label>
             <button
@@ -488,7 +525,9 @@ export default function CentreDeskPage() {
                     <td className="px-3 py-2">{p.daysPresent}</td>
                     <td className="px-3 py-2">₹{Number(p.gross || 0).toLocaleString('en-IN')}</td>
                     <td className="px-3 py-2">₹{Number(p.net || 0).toLocaleString('en-IN')}</td>
-                    <td className="px-3 py-2 capitalize">{p.status}</td>
+                    <td className="px-3 py-2">
+                      <StatusBadge status={p.status} />
+                    </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
                         {p.status !== 'paid' ? (
@@ -523,9 +562,7 @@ export default function CentreDeskPage() {
                 ))}
               </tbody>
             </table>
-            {payroll.length === 0 ? (
-              <p className="px-3 py-6 text-sm text-slate-500">No payroll runs for this month yet.</p>
-            ) : null}
+            {payroll.length === 0 ? <p className="empty-row">No payroll runs for this month yet.</p> : null}
           </div>
         </div>
       ) : null}
@@ -534,8 +571,7 @@ export default function CentreDeskPage() {
         <div className="space-y-4">
           <div className="card p-4">
             <p className="text-sm text-slate-600">
-              Sync approved templates from Meta (needs <code className="text-xs">WHATSAPP_BUSINESS_ACCOUNT_ID</code> in
-              backend env). Map them to fee / absent / announcement codes.
+              Bring in approved WhatsApp templates, then map them to fee, absent and announcement messages. The platform team connects the WhatsApp account.
             </p>
             <p className="mt-1 text-xs text-slate-400">
               Last sync: {waSync.sync?.syncedAt ? new Date(waSync.sync.syncedAt).toLocaleString() : 'never'}
@@ -573,7 +609,7 @@ export default function CentreDeskPage() {
                   .map((t) => (
                     <tr key={t.code} className="border-t border-slate-100">
                       <td className="px-3 py-2">
-                        <p className="font-medium">{t.code}</p>
+                        <p className="text-[15px] font-semibold text-slate-900">{t.code}</p>
                         <p className="text-xs text-slate-500">{t.name}</p>
                       </td>
                       <td className="px-3 py-2 text-xs">{t.metaName || '—'}</td>
@@ -615,7 +651,9 @@ export default function CentreDeskPage() {
 
       {tab === 'leaves' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="Request leave"
+            submitLabel="Submit leave"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -625,55 +663,56 @@ export default function CentreDeskPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4 md:grid-cols-2"
           >
-            <select
-              required
-              value={leaveForm.instructorId}
-              onChange={(e) => setLeaveForm({ ...leaveForm, instructorId: e.target.value })}
-              className="input"
-            >
-              <option value="">Select staff</option>
-              {instructors.map((i) => (
-                <option key={i._id} value={i._id}>
-                  {i.name}
-                </option>
-              ))}
-            </select>
-            <input
-              type="date"
-              required
-              value={leaveForm.fromDate}
-              onChange={(e) => setLeaveForm({ ...leaveForm, fromDate: e.target.value })}
-              className="input"
-            />
-            <input
-              type="date"
-              required
-              value={leaveForm.toDate}
-              onChange={(e) => setLeaveForm({ ...leaveForm, toDate: e.target.value })}
-              className="input"
-            />
-            <input
-              value={leaveForm.reason}
-              onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
-              placeholder="Reason"
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Submit leave
-            </button>
-          </form>
+            <FormField label="Staff member *">
+              <select
+                required
+                value={leaveForm.instructorId}
+                onChange={(e) => setLeaveForm({ ...leaveForm, instructorId: e.target.value })}
+                className="input"
+              >
+                <option value="">Select staff</option>
+                {instructors.map((i) => (
+                  <option key={i._id} value={i._id}>
+                    {i.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label="From *">
+              <input
+                type="date"
+                required
+                value={leaveForm.fromDate}
+                onChange={(e) => setLeaveForm({ ...leaveForm, fromDate: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="To *">
+              <input
+                type="date"
+                required
+                value={leaveForm.toDate}
+                onChange={(e) => setLeaveForm({ ...leaveForm, toDate: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Reason">
+              <input
+                value={leaveForm.reason}
+                onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {leaves.map((l) => (
-              <li
-                key={l.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
-              >
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 list-row text-sm">
                 <div>
-                  <p className="font-medium">{l.staffName}</p>
+                  <p className="text-[15px] font-semibold text-slate-900">{l.staffName}</p>
                   <p className="text-xs text-slate-500">
                     {l.fromDate} → {l.toDate} · {l.reason || '—'} · {l.status}
                   </p>
@@ -704,13 +743,24 @@ export default function CentreDeskPage() {
                 ) : null}
               </li>
             ))}
+            {leaves.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No leave requests"
+                  description="Requests from staff appear here for approval."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}
 
       {tab === 'timetable' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="Add slot"
+            title="Add timetable slot"
+            submitLabel="Add slot"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -728,74 +778,82 @@ export default function CentreDeskPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4 md:grid-cols-3"
           >
-            <select
-              value={slotForm.day}
-              onChange={(e) => setSlotForm({ ...slotForm, day: e.target.value })}
-              className="input"
-            >
-              {WEEKDAYS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-            <input
-              type="time"
-              value={slotForm.startTime}
-              onChange={(e) => setSlotForm({ ...slotForm, startTime: e.target.value })}
-              className="input"
-            />
-            <input
-              type="time"
-              value={slotForm.endTime}
-              onChange={(e) => setSlotForm({ ...slotForm, endTime: e.target.value })}
-              className="input"
-            />
-            <input
-              required
-              value={slotForm.title}
-              onChange={(e) => setSlotForm({ ...slotForm, title: e.target.value })}
-              placeholder="Class title"
-              className="input md:col-span-2"
-            />
-            <input
-              value={slotForm.batch}
-              onChange={(e) => setSlotForm({ ...slotForm, batch: e.target.value })}
-              placeholder="Batch"
-              className="input"
-            />
-            <input
-              value={slotForm.instructorName}
-              onChange={(e) => setSlotForm({ ...slotForm, instructorName: e.target.value })}
-              placeholder="Instructor"
-              className="input"
-            />
-            <input
-              value={slotForm.room}
-              onChange={(e) => setSlotForm({ ...slotForm, room: e.target.value })}
-              placeholder="Room"
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Add slot
-            </button>
-          </form>
+            <FormField label="Day">
+              <select
+                value={slotForm.day}
+                onChange={(e) => setSlotForm({ ...slotForm, day: e.target.value })}
+                className="input"
+              >
+                {WEEKDAYS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label="Start time">
+              <input
+                type="time"
+                value={slotForm.startTime}
+                onChange={(e) => setSlotForm({ ...slotForm, startTime: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="End time">
+              <input
+                type="time"
+                value={slotForm.endTime}
+                onChange={(e) => setSlotForm({ ...slotForm, endTime: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Class title *" wide>
+              <input
+                required
+                value={slotForm.title}
+                onChange={(e) => setSlotForm({ ...slotForm, title: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Batch">
+              <input
+                value={slotForm.batch}
+                onChange={(e) => setSlotForm({ ...slotForm, batch: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Instructor">
+              <input
+                value={slotForm.instructorName}
+                onChange={(e) => setSlotForm({ ...slotForm, instructorName: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Room">
+              <input
+                value={slotForm.room}
+                onChange={(e) => setSlotForm({ ...slotForm, room: e.target.value })}
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {WEEKDAYS.map((day) => (
               <div key={day} className="card p-3">
-                <p className="text-xs font-semibold uppercase text-slate-400">{day}</p>
+                <p className="section-title">{day}</p>
+                {!slots.some((s) => s.day === day) ? <p className="mt-1 text-sm text-slate-500">No classes</p> : null}
                 <ul className="mt-2 space-y-2">
                   {slots
                     .filter((s) => s.day === day)
                     .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)))
                     .map((s) => (
-                      <li key={s.id} className="rounded-lg bg-slate-50 px-2 py-1.5 text-sm">
+                      <li key={s.id} className="rounded-xl bg-brand-50 px-3 py-2 text-sm">
                         <div className="flex justify-between gap-2">
-                          <span className="font-medium">{s.title}</span>
+                          <span className="text-[15px] font-semibold text-slate-900">{s.title}</span>
                           <button
                             type="button"
                             className="link-danger"
@@ -821,7 +879,9 @@ export default function CentreDeskPage() {
 
       {tab === 'expenses' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="Add expense"
+            submitLabel="Add expense"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -839,58 +899,64 @@ export default function CentreDeskPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4 md:grid-cols-4"
           >
-            <input
-              required
-              value={expenseForm.title}
-              onChange={(e) => setExpenseForm({ ...expenseForm, title: e.target.value })}
-              placeholder="Expense title"
-              className="input"
+            <FormField label="Expense title *">
+              <input
+                required
+                value={expenseForm.title}
+                onChange={(e) => setExpenseForm({ ...expenseForm, title: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Amount (₹) *">
+              <input
+                required
+                type="number"
+                value={expenseForm.amount}
+                onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })}
+                placeholder="Amount"
+                className="input"
+              />
+            </FormField>
+            <FormField label="Category">
+              <input
+                value={expenseForm.category}
+                onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Date">
+              <input
+                type="date"
+                value={expenseForm.date}
+                onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })}
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
+          <div className="max-w-xs">
+            <StatCard
+              icon="receipt"
+              label="Spent this month"
+              value={<>₹{Number(expenseTotal || 0).toLocaleString('en-IN')}</>}
             />
-            <input
-              required
-              type="number"
-              value={expenseForm.amount}
-              onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })}
-              placeholder="Amount"
-              className="input"
-            />
-            <input
-              value={expenseForm.category}
-              onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
-              placeholder="Category"
-              className="input"
-            />
-            <input
-              type="date"
-              value={expenseForm.date}
-              onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })}
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Add expense
-            </button>
-          </form>
-          <p className="text-sm text-slate-600">
-            Month total: <span className="font-semibold">₹{Number(expenseTotal || 0).toLocaleString('en-IN')}</span>
-          </p>
+          </div>
           <ul className="space-y-2">
             {expenses.map((e) => (
-              <li
-                key={e.id}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
-              >
+              <li key={e.id} className="flex items-center justify-between list-row text-sm">
                 <div>
-                  <p className="font-medium">{e.title}</p>
+                  <p className="text-[15px] font-semibold text-slate-900">{e.title}</p>
                   <p className="text-xs text-slate-500">
                     {e.date} · {e.category}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-medium">₹{Number(e.amount || 0).toLocaleString('en-IN')}</span>
+                  <span className="text-[15px] font-semibold text-slate-900">
+                    ₹{Number(e.amount || 0).toLocaleString('en-IN')}
+                  </span>
                   <button
                     type="button"
                     className="link-danger"
@@ -904,13 +970,23 @@ export default function CentreDeskPage() {
                 </div>
               </li>
             ))}
+            {expenses.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No expenses this month"
+                  description="Add rent, salaries or supplies to see the monthly total."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}
 
       {tab === 'homework' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="Add homework"
+            submitLabel="Add homework"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -920,48 +996,49 @@ export default function CentreDeskPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4"
           >
-            <input
-              required
-              value={hwForm.title}
-              onChange={(e) => setHwForm({ ...hwForm, title: e.target.value })}
-              placeholder="Homework title"
-              className="input"
-            />
-            <textarea
-              value={hwForm.body}
-              onChange={(e) => setHwForm({ ...hwForm, body: e.target.value })}
-              placeholder="Instructions"
-              rows={3}
-              className="input"
-            />
-            <div className="grid gap-2 md:grid-cols-2">
+            <FormField label="Homework title *">
+              <input
+                required
+                value={hwForm.title}
+                onChange={(e) => setHwForm({ ...hwForm, title: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Instructions" wide>
+              <textarea
+                value={hwForm.body}
+                onChange={(e) => setHwForm({ ...hwForm, body: e.target.value })}
+                rows={3}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Batch">
               <input
                 value={hwForm.batch}
                 onChange={(e) => setHwForm({ ...hwForm, batch: e.target.value })}
                 placeholder="Batch (optional)"
                 className="input"
               />
+            </FormField>
+            <FormField label="Due date">
               <input
                 type="date"
                 value={hwForm.dueDate}
                 onChange={(e) => setHwForm({ ...hwForm, dueDate: e.target.value })}
                 className="input"
               />
-            </div>
-            <button type="submit" className="btn btn-primary w-fit">
-              Post homework
-            </button>
-          </form>
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {homework.map((h) => (
-              <li key={h.id} className="rounded-xl border border-slate-200 bg-white p-4">
+              <li key={h.id} className="list-row">
                 <div className="flex justify-between gap-2">
                   <div>
-                    <p className="font-medium">{h.title}</p>
+                    <p className="text-[15px] font-semibold text-slate-900">{h.title}</p>
                     <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{h.body}</p>
                     <p className="mt-2 text-xs text-slate-400">
                       {h.batch || 'All batches'} · due {h.dueDate || '—'}
@@ -980,6 +1057,14 @@ export default function CentreDeskPage() {
                 </div>
               </li>
             ))}
+            {homework.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No homework yet"
+                  description="Post homework for a batch with a due date."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}

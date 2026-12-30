@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import BrandMark from '../components/BrandMark';
-import { BRAND_NAME, verticalLabel } from '../constants/brand';
+import AuthLayout from '../components/AuthLayout';
+import { verticalLabel } from '../constants/brand';
 import { postAuthPath } from '../utils/postAuthPath';
 
 function featureList(category) {
@@ -49,50 +49,32 @@ export default function FeatureIntro() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
-      <div className="card w-full max-w-lg p-8 sm:p-10">
-        <div className="mb-6 flex items-center gap-2.5">
-          <BrandMark className="h-8 w-8" />
-          <span className="font-display text-base font-semibold text-slate-700">{BRAND_NAME}</span>
-        </div>
+    <AuthLayout
+      wide
+      title={`Your ${verticalLabel(user?.tenant?.businessCategory || user?.businessCategory)} dashboard is ready`}
+      subtitle={
+        user.instituteName
+          ? `Setup saved for ${user.instituteName}. Here is what you can manage next.`
+          : 'Here is what you can manage next.'
+      }
+    >
+      <ul className="divide-y divide-slate-100 border-y border-slate-100">
+        {featureList(user?.tenant?.businessCategory || user?.businessCategory).map((item) => (
+          <li key={item.title} className="py-4">
+            <div className="font-semibold text-slate-900">{item.title}</div>
+            <p className="mt-1 text-sm text-slate-500">{item.body}</p>
+          </li>
+        ))}
+      </ul>
 
-        <h1 className="page-title">
-          Your {verticalLabel(user?.tenant?.businessCategory || user?.businessCategory)} dashboard is ready
-        </h1>
-        <p className="mt-2 text-sm text-slate-500">
-          {user.instituteName
-            ? `Setup saved for ${user.instituteName}. Here is what you can manage next.`
-            : 'Here is what you can manage next.'}
-        </p>
-
-        <ul className="mt-8 space-y-4">
-          {featureList(user?.tenant?.businessCategory || user?.businessCategory).map((item) => (
-            <li key={item.title} className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-              <div className="text-sm font-semibold text-slate-800">{item.title}</div>
-              <p className="mt-1 text-sm text-slate-500">{item.body}</p>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-8 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={finish}
-            disabled={submitting}
-            className="btn btn-ghost"
-          >
-            Skip
-          </button>
-          <button
-            type="button"
-            onClick={finish}
-            disabled={submitting}
-            className="btn btn-primary"
-          >
-            {submitting ? 'Opening...' : 'Open dashboard'}
-          </button>
-        </div>
+      <div className="mt-8 flex items-center justify-end gap-3">
+        <button type="button" onClick={finish} disabled={submitting} className="btn btn-ghost">
+          Skip
+        </button>
+        <button type="button" onClick={finish} disabled={submitting} className="btn btn-primary">
+          {submitting ? 'Opening...' : 'Open dashboard'}
+        </button>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

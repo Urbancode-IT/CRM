@@ -64,7 +64,7 @@ export default function PhoneInput({
   return (
     <div className={`min-w-0 ${className || ''}`}>
       {label ? (
-        <label className="mb-1 block text-xs font-medium text-slate-600">
+        <label className="field-label">
           {label}
           {required ? ' *' : ''}
         </label>

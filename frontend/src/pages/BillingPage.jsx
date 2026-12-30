@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { getApiErrorMessage } from '../utils/apiError';
 import { openCashfreeCheckout, openRazorpayCheckout } from '../utils/paymentCheckout';
+import PageHeader from '../components/PageHeader';
+import StatusBadge from '../components/StatusBadge';
 
 export default function BillingPage() {
   const { user } = useAuth();
@@ -154,48 +156,48 @@ export default function BillingPage() {
     }
   }
 
+  const isCurrent = (plan) => Boolean(plan.code) && plan.code === subscription?.plan?.code;
+
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="page-title">Billing</h1>
-        <p className="text-sm text-slate-500">Manage your {user?.tenant?.name || 'workspace'} subscription.</p>
-      </div>
+      <PageHeader
+        title="Billing"
+        subtitle={<>Manage your {user?.tenant?.name || 'workspace'} subscription.</>}
+      />
 
       {error && <div className="alert alert-error">{error}</div>}
       {message && <div className="alert alert-success">{message}</div>}
 
       <section className="card p-4">
         <h2 className="section-title">Current plan</h2>
-        <p className="mt-2 text-sm text-slate-600">
-          {subscription?.plan?.name || 'Free Trial'} · {subscription?.status || 'trialing'}
-          {subscription?.currentPeriodEnd
-            ? ` · renews/ends ${formatDate(subscription.currentPeriodEnd, user?.timeZone)}`
-            : ''}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <span className="font-display text-2xl font-bold text-slate-900">
+            {subscription?.plan?.name || 'Free Trial'}
+          </span>
+          <StatusBadge status={subscription?.status || 'trialing'} />
+          <span className="text-sm text-slate-500">
+            {subscription?.currentPeriodEnd
+              ? `Renews or ends ${formatDate(subscription.currentPeriodEnd, user?.timeZone)}`
+              : ''}
+          </span>
+        </div>
         {cancelled ? (
           <p className="mt-2 text-sm font-medium text-amber-800">
-            Cancelled. You can use the workspace until {periodEndText}. To continue after that, choose a plan below.
+            Cancelled. You can use the workspace until {periodEndText}. To continue after that, choose a plan
+            below.
           </p>
         ) : null}
-        <div className="mt-3 flex flex-wrap items-center gap-4">
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="mr-2 text-xs text-slate-500">Billing cycle</label>
-            <select
-              value={cycle}
-              onChange={(e) => setCycle(e.target.value)}
-              className="input input-sm"
-            >
+            <label className="field-label">Billing cycle</label>
+            <select value={cycle} onChange={(e) => setCycle(e.target.value)} className="input w-full">
               <option value="monthly">Monthly</option>
               <option value="yearly">Yearly</option>
             </select>
           </div>
           <div>
-            <label className="mr-2 text-xs text-slate-500">Pay with</label>
-            <select
-              value={provider}
-              onChange={(e) => setProvider(e.target.value)}
-              className="input input-sm"
-            >
+            <label className="field-label">Pay with</label>
+            <select value={provider} onChange={(e) => setProvider(e.target.value)} className="input w-full">
               {providers.length === 0 && <option value="dev">Simulated (dev)</option>}
               {providers.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -205,12 +207,12 @@ export default function BillingPage() {
             </select>
           </div>
           <div>
-            <label className="mr-2 text-xs text-slate-500">Coupon</label>
+            <label className="field-label">Coupon</label>
             <input
               value={couponCode}
               onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
               placeholder="WELCOME20"
-              className="input input-sm uppercase"
+              className="input w-full uppercase"
             />
           </div>
         </div>
@@ -231,26 +233,39 @@ export default function BillingPage() {
         ) : null}
       </section>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {plans.map((plan) => (
-          <div key={plan._id} className="card p-4">
-            <h3 className="font-semibold text-slate-900">{plan.name}</h3>
+          <div
+            key={plan._id}
+            className={`card flex flex-col p-6 ${isCurrent(plan) ? 'ring-2 ring-brand-600' : ''}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-slate-900">{plan.name}</h3>
+              {isCurrent(plan) ? <span className="badge badge-good">Current plan</span> : null}
+            </div>
             <p className="mt-1 text-sm text-slate-500">{plan.description}</p>
-            <p className="mt-3 font-display text-2xl text-slate-700">
+            <p className="mt-4 text-3xl font-bold tracking-tight text-slate-900">
               {formatMoney(cycle === 'yearly' ? plan.priceYearly : plan.priceMonthly)}
-              <span className="text-sm font-sans text-slate-400">/{cycle === 'yearly' ? 'yr' : 'mo'}</span>
+              <span className="text-sm font-medium text-slate-500">/{cycle === 'yearly' ? 'yr' : 'mo'}</span>
             </p>
-            <ul className="mt-3 space-y-1 text-xs text-slate-500">
-              <li>Users: {plan.limits?.users}</li>
-              <li>Modules: {plan.limits?.modules}</li>
-              <li>Records: {plan.limits?.records}</li>
-              <li>Workflows: {plan.limits?.workflows}</li>
+            <ul className="mb-5 mt-4 flex-1 space-y-2 text-sm text-slate-600">
+              {[
+                ['Users', plan.limits?.users],
+                ['Modules', plan.limits?.modules],
+                ['Records', plan.limits?.records],
+                ['Workflows', plan.limits?.workflows],
+              ].map(([label, limit]) => (
+                <li key={label} className="flex justify-between gap-3">
+                  <span>{label}</span>
+                  <span className="font-semibold text-slate-900">{limit ?? '—'}</span>
+                </li>
+              ))}
             </ul>
             <button
               type="button"
               disabled={busy}
               onClick={() => checkout(plan.code)}
-              className="btn btn-primary mt-4 w-full"
+              className={`btn w-full ${isCurrent(plan) ? 'btn-secondary' : 'btn-primary'}`}
             >
               {busy ? 'Processing…' : `Choose ${plan.name}`}
             </button>
@@ -276,7 +291,9 @@ export default function BillingPage() {
                 <td className="px-4 py-2">{inv.description}</td>
                 <td className="px-4 py-2">{formatMoney(inv.amount)}</td>
                 <td className="px-4 py-2 capitalize">{inv.provider || '—'}</td>
-                <td className="px-4 py-2">{inv.status}</td>
+                <td className="px-4 py-2">
+                  <StatusBadge status={inv.status} />
+                </td>
                 <td className="px-4 py-2">{formatDate(inv.paidAt || inv.createdAt, user?.timeZone)}</td>
               </tr>
             ))}

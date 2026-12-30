@@ -4,21 +4,23 @@
 
 :root {
   /* RGB channels so Tailwind opacity modifiers (e.g. bg-brand-50/70) work */
-  --brand-50: 238 244 255;
-  --brand-100: 220 232 255;
-  --brand-200: 184 208 255;
-  --brand-300: 138 176 255;
-  --brand-400: 92 139 255;
-  --brand-500: 55 102 245;
-  --brand-600: 37 73 209;
-  --brand-700: 30 58 168;
-  --brand-800: 28 50 134;
-  --brand-900: 27 44 107;
-  --brand-sidebar: #0b1c2e;
-  --brand-sidebar-active: #2549d1;
-  --brand-sidebar-hover: rgba(255, 255, 255, 0.06);
-  --brand-sidebar-text: #e8f0f8;
-  --brand-sidebar-muted: #8aa8c4;
+  --brand-50: 236 244 243;
+  --brand-100: 217 234 233;
+  --brand-200: 178 213 210;
+  --brand-300: 130 185 181;
+  --brand-400: 82 158 152;
+  --brand-500: 44 136 129;
+  --brand-600: 15 118 110;
+  --brand-700: 13 101 95;
+  --brand-800: 11 85 79;
+  --brand-900: 9 68 64;
+  --brand-sidebar: #e6f5f3;
+  --brand-sidebar-active: #0f766e;
+  --brand-sidebar-active-bg: #ffffff;
+  --brand-sidebar-active-text: #0d655f;
+  --brand-sidebar-hover: rgba(255, 255, 255, 0.6);
+  --brand-sidebar-text: #334155;
+  --brand-sidebar-muted: #64748b;
   --app-font-scale: 1;
 }
 
@@ -27,7 +29,7 @@ html {
 }
 
 body {
-  @apply bg-slate-50 font-sans text-slate-800 antialiased;
+  @apply bg-[#f8fafa] font-sans text-slate-800 antialiased;
 }
 
 /* Thin neutral scrollbars */
@@ -80,88 +82,172 @@ body {
 }
 
 @layer components {
+  /* Portal frame: menu on a tinted canvas, page in a rounded panel */
+  .app-shell {
+    @apply flex h-dvh overflow-hidden;
+    background-color: var(--brand-sidebar);
+  }
+  .app-sidebar {
+    @apply fixed inset-y-0 left-0 z-50 flex w-[17rem] shrink-0 flex-col;
+    background-color: var(--brand-sidebar);
+    color: var(--brand-sidebar-text);
+  }
+  .app-panel {
+    @apply flex min-w-0 flex-1 flex-col overflow-hidden bg-[#f8fafa] lg:my-2.5 lg:mr-2.5 lg:rounded-3xl lg:shadow-[0_1px_3px_rgb(15_23_42/0.10)];
+  }
+  .app-topbar {
+    @apply flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/70 px-4 sm:px-6 lg:px-8;
+  }
+  .side-heading {
+    @apply px-3 text-xs font-semibold;
+    color: var(--brand-sidebar-muted);
+  }
+  .side-link {
+    @apply flex w-full min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors lg:py-2;
+    color: var(--brand-sidebar-text);
+  }
+  .side-link svg {
+    @apply h-[18px] w-[18px] shrink-0;
+    color: var(--brand-sidebar-muted);
+  }
+  .side-link:hover {
+    background-color: var(--brand-sidebar-hover);
+  }
+  .side-link.is-active {
+    @apply font-bold shadow-sm;
+    background-color: var(--brand-sidebar-active-bg);
+    color: var(--brand-sidebar-active-text);
+  }
+  .side-link.is-active svg {
+    color: inherit;
+  }
+  .side-tool {
+    @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors;
+    color: var(--brand-sidebar-muted);
+  }
+  .side-tool:hover {
+    background-color: var(--brand-sidebar-hover);
+  }
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900;
+  }
+  .icon-tile {
+    @apply inline-flex shrink-0 items-center justify-center bg-brand-100 text-brand-700;
+  }
+
+  /* Page header */
+  .page-header {
+    @apply mb-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-4;
+  }
+  .page-actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .page-actions:not(:has(> :not(#page-actions), #page-actions > *)) {
+    display: none;
+  }
+
   /* Buttons */
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-3.5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[2.5rem] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-sm {
-    @apply rounded-md px-2.5 py-1 text-xs;
+    @apply min-h-[2rem] rounded-lg px-3 py-1 text-[13px];
   }
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+    @apply bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-secondary {
-    @apply border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900;
+    @apply border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900;
   }
   .btn-ghost {
     @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
   }
   .btn-danger {
-    @apply bg-red-600 text-white shadow-sm hover:bg-red-700;
+    @apply bg-red-600 text-white hover:bg-red-700;
   }
   .btn-success {
-    @apply bg-emerald-600 text-white shadow-sm hover:bg-emerald-700;
+    @apply bg-emerald-600 text-white hover:bg-emerald-700;
   }
   .btn-soft-red {
-    @apply border-red-200 bg-red-50 text-red-700 hover:bg-red-100;
+    @apply bg-red-50 text-red-700 hover:bg-red-100;
   }
   .btn-soft-green {
-    @apply border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100;
+    @apply bg-emerald-50 text-emerald-700 hover:bg-emerald-100;
   }
   .btn-soft-amber {
-    @apply border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100;
+    @apply bg-amber-50 text-amber-800 hover:bg-amber-100;
   }
   .btn-soft-indigo {
-    @apply border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100;
+    @apply bg-indigo-50 text-indigo-700 hover:bg-indigo-100;
   }
   .btn-soft-sky {
-    @apply border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100;
+    @apply bg-sky-50 text-sky-800 hover:bg-sky-100;
   }
   .link-action {
-    @apply text-xs font-semibold text-brand-600 underline-offset-2 hover:underline;
+    @apply text-[13px] font-semibold text-brand-600 underline-offset-2 hover:underline;
   }
   .link-danger {
-    @apply text-xs font-semibold text-red-600 underline-offset-2 hover:underline;
+    @apply text-[13px] font-semibold text-red-600 underline-offset-2 hover:underline;
   }
 
   /* Form fields */
   .input {
-    @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
+    @apply min-h-[2.5rem] rounded-xl border border-slate-300/80 bg-white px-3.5 py-2 text-sm font-normal text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
   }
   .input-sm {
-    @apply rounded-md px-2 py-1 text-xs;
+    @apply min-h-[2rem] rounded-lg px-2.5 py-1 text-[13px];
   }
   select.input {
-    @apply appearance-none pr-8;
+    @apply appearance-none pr-9;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-position: right 0.55rem center;
+    background-position: right 0.7rem center;
     background-repeat: no-repeat;
     background-size: 1rem;
   }
   select.input-sm {
-    @apply pr-6;
-    background-position: right 0.3rem center;
-    background-size: 0.85rem;
+    @apply pr-7;
+    background-position: right 0.45rem center;
+    background-size: 0.9rem;
   }
   .field-label {
-    @apply mb-1 block text-xs font-semibold text-slate-600;
+    @apply mb-1.5 block text-[13px] font-semibold text-slate-700;
+  }
+  .form-field {
+    @apply block min-w-0;
+  }
+  .form-field > .input {
+    @apply w-full;
+  }
+
+  /* Tabs */
+  .tabs {
+    @apply inline-flex max-w-full gap-1 self-start overflow-x-auto rounded-2xl bg-slate-100 p-1;
+  }
+  .tab {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:text-slate-900;
+  }
+  .tab.is-active {
+    @apply bg-white text-brand-700 shadow-sm;
   }
 
   /* Surfaces and text */
   .card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm;
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)];
+  }
+  .list-row {
+    @apply rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] transition-colors hover:border-slate-300;
   }
   .page-title {
-    @apply text-xl font-bold tracking-tight text-slate-900;
+    @apply font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-[1.75rem] sm:leading-9;
   }
   .page-subtitle {
-    @apply mt-1 text-sm text-slate-500;
+    @apply mt-0.5 max-w-2xl text-sm text-slate-500;
   }
   .section-title {
-    @apply text-sm font-semibold text-slate-900;
+    @apply text-base font-bold text-slate-900;
   }
   .alert {
-    @apply rounded-lg border px-3.5 py-2.5 text-sm font-medium;
+    @apply rounded-xl border px-4 py-3 text-sm font-medium;
   }
   .alert-error {
     @apply border-red-200 bg-red-50 text-red-700;
@@ -169,10 +255,13 @@ body {
   .alert-success {
     @apply border-emerald-200 bg-emerald-50 text-emerald-700;
   }
+  .empty-row {
+    @apply px-6 py-12 text-center text-sm text-slate-500;
+  }
 
   /* Tables */
   .table-head {
-    @apply border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500;
+    @apply border-b border-slate-200 text-left text-[13px] text-slate-500;
   }
   .table-head th {
     @apply whitespace-nowrap font-semibold;
@@ -183,23 +272,35 @@ body {
 
   /* Status badges */
   .badge {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold;
   }
   .badge-neutral {
-    @apply bg-slate-100 text-slate-600 ring-slate-200;
+    @apply bg-slate-100 text-slate-600;
   }
   .badge-good {
-    @apply bg-emerald-50 text-emerald-700 ring-emerald-200;
+    @apply bg-emerald-50 text-emerald-700;
   }
   .badge-info {
-    @apply bg-sky-50 text-sky-700 ring-sky-200;
+    @apply bg-sky-50 text-sky-700;
   }
   .badge-warning {
-    @apply bg-amber-50 text-amber-800 ring-amber-200;
+    @apply bg-amber-50 text-amber-800;
   }
   .badge-critical {
-    @apply bg-red-50 text-red-700 ring-red-200;
+    @apply bg-red-50 text-red-700;
   }
+}
+
+/* Row height for every data table. Outside the layers so it wins over per-cell padding utilities. */
+.table-head > tr > th {
+  padding-block: 0.8rem;
+}
+.table-head ~ tbody > tr > td {
+  padding-block: 0.85rem;
+}
+.table-head > tr > th:first-child,
+.table-head ~ tbody > tr > td:first-child {
+  padding-left: 1.25rem;
 }
 
 /* Device tuning */
@@ -222,10 +323,10 @@ body {
   }
   @media (pointer: coarse) {
     .btn {
-      min-height: 2.5rem;
+      min-height: 2.75rem;
     }
     .btn-sm {
-      min-height: 2.125rem;
+      min-height: 2.25rem;
     }
     .link-action,
     .link-danger {
@@ -239,46 +340,63 @@ body {
    those utilities are remapped to dark values here. !important is needed
    because ThemeContext injects !important rules for the brand utilities.
 --------------------------------------------------------------------------- */
-[data-mode='night'] .app-surface.bg-slate-50 {
-  background-color: #0b1422;
+[data-mode='night'] .app-surface.bg-slate-50,
+[data-mode='night'] .app-panel {
+  background-color: #0d1523;
+}
+[data-mode='night'] .app-topbar {
+  border-color: #1e2c42;
+}
+[data-mode='night'] .app-surface .icon-tile {
+  background-color: rgb(var(--brand-400) / 0.18) !important;
+  color: rgb(var(--brand-300)) !important;
+}
+[data-mode='night'] .app-surface .tab.is-active {
+  background-color: #2b3d59 !important;
+  color: #f1f5f9 !important;
 }
 [data-mode='night'] .app-surface {
   color: #e2e8f0;
   color-scheme: dark;
 }
-[data-mode='night'] .app-surface :is(.card, .bg-white, .btn-secondary, .input) {
+[data-mode='night'] .app-surface :is(.card, .list-row, .bg-white, .btn-secondary, .input) {
   background-color: #111c2e !important;
 }
 [data-mode='night'] .app-surface .input {
   border-color: #334155 !important;
   color: #f1f5f9 !important;
 }
-[data-mode='night'] .app-surface :is(.bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/60, .bg-slate-50\/80, .bg-brand-50, .bg-brand-50\/40, .bg-brand-50\/70, .table-head),
-[data-mode='night'] .app-surface :is(.hover\:bg-slate-50, .hover\:bg-brand-50, .btn-secondary, .btn-ghost):hover,
+[data-mode='night'] .app-surface :is(.bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/60, .bg-slate-50\/80, .bg-brand-50, .bg-brand-50\/40, .bg-brand-50\/70),
+[data-mode='night'] .app-surface :is(.hover\:bg-slate-50, .hover\:bg-brand-50, .btn-secondary, .btn-ghost, .icon-btn):hover,
 [data-mode='night'] .app-surface .table-head ~ tbody > tr:hover {
   background-color: #18263b !important;
 }
-[data-mode='night'] .app-surface :is(.bg-slate-100, .bg-slate-200, .bg-slate-200\/80, .bg-brand-100, .badge-neutral),
+[data-mode='night'] .app-surface :is(.bg-slate-100, .bg-slate-200, .bg-slate-200\/80, .bg-brand-100, .badge-neutral, .tabs),
 [data-mode='night'] .app-surface :is(.hover\:bg-slate-100, .hover\:bg-brand-100):hover {
   background-color: #22324a !important;
 }
 [data-mode='night'] .app-surface :is(.text-slate-900, .text-slate-800, .text-slate-950, .page-title, .section-title) {
   color: #f1f5f9 !important;
 }
-[data-mode='night'] .app-surface :is(.text-slate-700, .text-slate-600, .field-label, .btn-secondary, .btn-ghost, .badge-neutral) {
+[data-mode='night'] .app-surface :is(.text-slate-700, .text-slate-600, .field-label, .btn-secondary, .btn-ghost, .badge-neutral, .tab) {
   color: #cbd5e1 !important;
 }
-[data-mode='night'] .app-surface :is(.text-slate-500, .text-slate-400, .page-subtitle, .table-head) {
+[data-mode='night'] .app-surface :is(.text-slate-500, .text-slate-400, .page-subtitle, .table-head, .icon-btn) {
   color: #94a3b8 !important;
 }
 [data-mode='night'] .app-surface :is(.text-brand-600, .text-brand-700, .link-action) {
   color: rgb(var(--brand-300)) !important;
 }
-[data-mode='night'] .app-surface :is(.card, .btn-secondary, .table-head, .border-slate-50, .border-slate-100, .border-slate-200, .border-slate-300, .border-brand-50, .border-brand-100, .border-brand-200, .divide-slate-100 > *) {
+[data-mode='night'] .app-surface :is(.card, .list-row, .btn-secondary, .table-head, .border-slate-50, .border-slate-100, .border-slate-200, .border-slate-300, .border-brand-50, .border-brand-100, .border-brand-200, .divide-slate-100 > *) {
   border-color: #263750 !important;
 }
 [data-mode='night'] .app-surface :is(.ring-slate-200, .ring-brand-200, .badge-neutral) {
   --tw-ring-color: #334155 !important;
+}
+/* Avatar tones */
+[data-mode='night'] .app-surface :is(.bg-teal-100, .bg-amber-100, .bg-sky-100, .bg-rose-100, .bg-lime-100, .bg-orange-100) {
+  background-color: #24344d !important;
+  color: #e2e8f0 !important;
 }
 /* Tinted status surfaces */
 [data-mode='night'] .app-surface :is(.bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/40, .btn-soft-green, .alert-success, .badge-good) {

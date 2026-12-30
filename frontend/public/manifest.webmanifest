@@ -4,8 +4,8 @@
   "description": "Tuition class workspace — students, fees, attendance",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1c2e",
-  "theme_color": "#2549d1",
+  "background_color": "#f8fafa",
+  "theme_color": "#0f766e",
   "icons": [
     {
       "src": "/pwa-icon.svg",

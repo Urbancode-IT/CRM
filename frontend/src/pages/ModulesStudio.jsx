@@ -7,6 +7,9 @@ import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage } from '../utils/apiError';
 import { isWorkspaceStaff } from '../utils/roles';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
+import AddDialog from '../components/AddDialog';
+import EmptyState from '../components/EmptyState';
 
 const FIELD_TYPES = [
   'text',
@@ -70,8 +73,7 @@ export default function ModulesStudio() {
     setFields(f.data.fields || []);
     setRecords(r.data.items || []);
     setRecordValues({});
-    const isLeads =
-      mod.slug === 'leads' || String(mod.systemKey || '').includes('leads');
+    const isLeads = mod.slug === 'leads' || String(mod.systemKey || '').includes('leads');
     setRecordView(isLeads ? 'board' : 'table');
   }
 
@@ -146,7 +148,10 @@ export default function ModulesStudio() {
         type: fieldForm.type,
         required: fieldForm.required,
         options: fieldForm.options
-          ? fieldForm.options.split(',').map((s) => s.trim()).filter(Boolean)
+          ? fieldForm.options
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
           : [],
       });
       setFieldForm({ name: '', type: 'text', required: false, options: '' });
@@ -242,9 +247,7 @@ export default function ModulesStudio() {
     setError('');
     setMessage('');
     try {
-      const res = await api.post(
-        `/custom-modules/${selected._id}/records/${record._id}/convert-student`
-      );
+      const res = await api.post(`/custom-modules/${selected._id}/records/${record._id}/convert-student`);
       setMessage(`Student created: ${res.data.student?.name || 'OK'}`);
       await selectModule(selected);
     } catch (err) {
@@ -271,35 +274,32 @@ export default function ModulesStudio() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="page-title">Modules</h1>
-          <p className="text-sm text-slate-500">
+      <PageHeader
+        title="Modules"
+        subtitle={
+          <>
             Ready modules like Zoho — unlock by plan, enable only what you need.
             <span className="ml-1 text-slate-400">· {usageLabel}</span>
-          </p>
-        </div>
-        <div className="flex gap-2">
+          </>
+        }
+      >
+        <div className="tabs">
           <button
             type="button"
             onClick={() => setTab('catalog')}
-            className={`rounded-md px-3 py-2 text-sm ${
-              tab === 'catalog' ? 'bg-brand-600 text-white' : 'border border-brand-200 text-slate-700'
-            }`}
+            className={`tab ${tab === 'catalog' ? 'is-active' : ''}`}
           >
             Available modules
           </button>
           <button
             type="button"
             onClick={() => setTab('installed')}
-            className={`rounded-md px-3 py-2 text-sm ${
-              tab === 'installed' ? 'bg-brand-600 text-white' : 'border border-brand-200 text-slate-700'
-            }`}
+            className={`tab ${tab === 'installed' ? 'is-active' : ''}`}
           >
             My modules ({installedCustom.length})
           </button>
         </div>
-      </div>
+      </PageHeader>
 
       {error && <div className="alert alert-error">{error}</div>}
       {message && <div className="alert alert-success">{message}</div>}
@@ -310,27 +310,20 @@ export default function ModulesStudio() {
             const locked = !item.unlocked;
             const busy = installing === item.id;
             return (
-              <div
-                key={item.id}
-                className={`rounded-xl border p-4 shadow-sm ${
-                  locked ? 'border-slate-200 bg-slate-50' : 'border-brand-100 bg-white'
-                }`}
-              >
+              <div key={item.id} className={`card flex flex-col p-5 ${locked ? 'bg-slate-50' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{item.name}</p>
-                    <p className="mt-1 text-xs text-slate-500">{item.description}</p>
+                    <p className="text-base font-bold text-slate-900">{item.name}</p>
+                    <p className="mt-1 text-sm text-slate-500">{item.description}</p>
                   </div>
-                  <span className="shrink-0 rounded bg-brand-50 px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-500">
-                    {item.minPlan}+
-                  </span>
+                  <span className="badge badge-neutral shrink-0 capitalize">{item.minPlan}+</span>
                 </div>
-                <p className="mt-3 text-[11px] text-slate-400">
+                <p className="mt-3 text-[13px] text-slate-500">
                   {item.fieldCount ? `${item.fieldCount} ready fields` : 'Blank — add your fields'}
                   {item.installed ? ' · Installed' : ''}
                   {locked ? ` · ${item.lockedReason}` : ''}
                 </p>
-                <div className="mt-4">
+                <div className="mt-auto pt-4">
                   {item.installed ? (
                     <button
                       type="button"
@@ -343,10 +336,7 @@ export default function ModulesStudio() {
                       Open
                     </button>
                   ) : locked ? (
-                    <Link
-                      to="/app/billing"
-                      className="btn btn-secondary btn-sm"
-                    >
+                    <Link to="/app/billing" className="btn btn-secondary btn-sm">
                       Upgrade to unlock
                     </Link>
                   ) : !canManageModules ? (
@@ -375,18 +365,18 @@ export default function ModulesStudio() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <aside className="rounded-xl border border-brand-100 bg-white p-3 shadow-sm">
-            <p className="mb-2 px-1 text-xs font-semibold text-slate-500">
-              Enabled
-            </p>
+          <aside className="card self-start p-3">
+            <p className="mb-2 px-1 text-xs font-semibold text-slate-500">Enabled</p>
             <ul className="space-y-1">
               {installedCustom.map((m) => (
                 <li key={m._id} className="group flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => selectModule(m)}
-                    className={`min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-sm ${
-                      selected?._id === m._id ? 'bg-brand-50 text-slate-700' : 'hover:bg-brand-50'
+                    className={`min-w-0 flex-1 rounded-xl px-3 py-2 text-left text-sm font-medium ${
+                      selected?._id === m._id
+                        ? 'bg-brand-50 font-semibold text-brand-700'
+                        : 'hover:bg-brand-50'
                     }`}
                   >
                     {m.name}
@@ -407,184 +397,109 @@ export default function ModulesStudio() {
                 </li>
               )}
             </ul>
-            <button
-              type="button"
-              onClick={() => setTab('catalog')}
-              className="mt-3 w-full rounded-md border border-dashed border-brand-200 px-2 py-2 text-xs font-medium text-slate-600 hover:bg-brand-50"
-            >
+            <button type="button" onClick={() => setTab('catalog')} className="btn btn-secondary mt-3 w-full">
               + Add from catalog
             </button>
           </aside>
 
           <div className="space-y-4">
             {!selected || selected.isSystem ? (
-              <div className="rounded-xl border border-dashed border-brand-200 bg-white p-8 text-center text-sm text-slate-500">
-                Select an enabled module, or enable one from the catalog.
-              </div>
+              <EmptyState
+                title="Select a module"
+                description="Pick an enabled module on the left, or enable one from Available modules."
+              />
             ) : (
               <>
-                <div className="card flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <div className="card flex flex-wrap items-center justify-between gap-2 px-5 py-4">
                   <div>
-                    <p className="text-sm font-semibold text-slate-900">{selected.name}</p>
+                    <p className="text-base font-bold text-slate-900">{selected.name}</p>
                     <p className="text-xs text-slate-500">{selected.description || 'Custom module'}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {canBoard ? (
-                      <div className="flex rounded-lg border border-slate-200 p-0.5">
+                      <div className="tabs">
                         <button
                           type="button"
                           onClick={() => setRecordView('table')}
-                          className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-                            recordView === 'table' ? 'bg-brand-600 text-white' : 'text-slate-600'
-                          }`}
+                          className={`tab py-1 ${recordView === 'table' ? 'is-active' : ''}`}
                         >
                           Table
                         </button>
                         <button
                           type="button"
                           onClick={() => setRecordView('board')}
-                          className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-                            recordView === 'board' ? 'bg-brand-600 text-white' : 'text-slate-600'
-                          }`}
+                          className={`tab py-1 ${recordView === 'board' ? 'is-active' : ''}`}
                         >
                           Pipeline
                         </button>
                       </div>
                     ) : null}
-                    <button
-                      type="button"
-                      onClick={exportCsv}
-                      className="btn btn-secondary btn-sm"
-                    >
+                    <button type="button" onClick={exportCsv} className="btn btn-secondary btn-sm">
                       Export CSV
                     </button>
+                    {fields.length ? (
+                      <AddDialog
+                        inline
+                        label="Add record"
+                        submitLabel="Save record"
+                        error={error}
+                        onSubmit={createRecord}
+                      >
+                        {fields.map((f) => (
+                          <div key={f._id}>
+                            <label className="field-label">
+                              {f.name}
+                              {f.required ? ' *' : ''}
+                            </label>
+                            {f.type === 'textarea' ? (
+                              <textarea
+                                required={f.required}
+                                value={recordValues[f.key] || ''}
+                                onChange={(e) =>
+                                  setRecordValues({ ...recordValues, [f.key]: e.target.value })
+                                }
+                                className="input w-full"
+                              />
+                            ) : f.type === 'dropdown' || f.type === 'radio' ? (
+                              <select
+                                required={f.required}
+                                value={recordValues[f.key] || ''}
+                                onChange={(e) =>
+                                  setRecordValues({ ...recordValues, [f.key]: e.target.value })
+                                }
+                                className="input w-full"
+                              >
+                                <option value="">Select</option>
+                                {(f.options || []).map((o) => (
+                                  <option key={o} value={o}>
+                                    {o}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input
+                                type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
+                                required={f.required}
+                                value={recordValues[f.key] || ''}
+                                onChange={(e) =>
+                                  setRecordValues({ ...recordValues, [f.key]: e.target.value })
+                                }
+                                className="input w-full"
+                              />
+                            )}
+                          </div>
+                        ))}
+                      </AddDialog>
+                    ) : null}
                     <IconButton
                       label="Delete module"
                       tone="danger"
                       onClick={(e) => askDeleteModule(selected, e)}
-                      className="border border-red-600/30"
                     >
                       <TrashIcon />
                     </IconButton>
                   </div>
                 </div>
-
-                <section className="card p-4">
-                  <h2 className="section-title mb-3">Fields</h2>
-                  <form onSubmit={addField} className="mb-4 grid gap-2 md:grid-cols-4">
-                    <input
-                      required
-                      placeholder="Field name"
-                      value={fieldForm.name}
-                      onChange={(e) => setFieldForm({ ...fieldForm, name: e.target.value })}
-                      className="input input-sm"
-                    />
-                    <select
-                      value={fieldForm.type}
-                      onChange={(e) => setFieldForm({ ...fieldForm, type: e.target.value })}
-                      className="input input-sm"
-                    >
-                      {FIELD_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      placeholder="Options (comma)"
-                      value={fieldForm.options}
-                      onChange={(e) => setFieldForm({ ...fieldForm, options: e.target.value })}
-                      className="input input-sm"
-                    />
-                    <button type="submit" className="btn btn-primary btn-sm">
-                      Add field
-                    </button>
-                  </form>
-                  <ul className="space-y-2">
-                    {fields.map((f, idx) => (
-                      <li
-                        key={f._id}
-                        draggable
-                        onDragStart={(e) => e.dataTransfer.setData('text/plain', String(idx))}
-                        onDragOver={(e) => e.preventDefault()}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          const from = Number(e.dataTransfer.getData('text/plain'));
-                          reorder(from, idx);
-                        }}
-                        className="flex cursor-move items-center justify-between rounded-md border border-slate-100 px-3 py-2 text-sm"
-                      >
-                        <span>
-                          {f.name} <span className="text-slate-400">({f.type})</span>
-                          {f.required ? ' *' : ''}
-                        </span>
-                        <span className="text-xs text-slate-400">drag to reorder</span>
-                      </li>
-                    ))}
-                    {fields.length === 0 && (
-                      <li className="py-4 text-center text-sm text-slate-400">No fields yet</li>
-                    )}
-                  </ul>
-                </section>
-
-                <section className="card p-4">
-                  <h2 className="section-title mb-3">Add record</h2>
-                  {fields.length === 0 ? (
-                    <p className="text-sm text-slate-500">Add fields first, then create records.</p>
-                  ) : (
-                    <form onSubmit={createRecord} className="grid gap-3 md:grid-cols-2">
-                      {fields.map((f) => (
-                        <div key={f._id}>
-                          <label className="mb-1 block text-xs text-slate-600">
-                            {f.name}
-                            {f.required ? ' *' : ''}
-                          </label>
-                          {f.type === 'textarea' ? (
-                            <textarea
-                              required={f.required}
-                              value={recordValues[f.key] || ''}
-                              onChange={(e) =>
-                                setRecordValues({ ...recordValues, [f.key]: e.target.value })
-                              }
-                              className="input input-sm w-full"
-                            />
-                          ) : f.type === 'dropdown' || f.type === 'radio' ? (
-                            <select
-                              required={f.required}
-                              value={recordValues[f.key] || ''}
-                              onChange={(e) =>
-                                setRecordValues({ ...recordValues, [f.key]: e.target.value })
-                              }
-                              className="input input-sm w-full"
-                            >
-                              <option value="">Select</option>
-                              {(f.options || []).map((o) => (
-                                <option key={o} value={o}>
-                                  {o}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
-                              required={f.required}
-                              value={recordValues[f.key] || ''}
-                              onChange={(e) =>
-                                setRecordValues({ ...recordValues, [f.key]: e.target.value })
-                              }
-                              className="input input-sm w-full"
-                            />
-                          )}
-                        </div>
-                      ))}
-                      <div className="md:col-span-2">
-                        <button type="submit" className="btn btn-primary">
-                          Save record
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </section>
 
                 {canBoard && recordView === 'board' ? (
                   <section className="overflow-x-auto pb-2">
@@ -597,7 +512,7 @@ export default function ModulesStudio() {
                         return (
                           <div
                             key={col}
-                            className="flex w-64 flex-col rounded-xl border border-slate-200 bg-slate-50"
+                            className="flex w-72 flex-col rounded-2xl bg-slate-100"
                             onDragOver={(e) => e.preventDefault()}
                             onDrop={(e) => {
                               e.preventDefault();
@@ -606,8 +521,8 @@ export default function ModulesStudio() {
                               if (rec) moveRecordStatus(rec, col);
                             }}
                           >
-                            <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-                              <span className="text-xs font-semibold text-slate-700">{col}</span>
+                            <div className="flex items-center justify-between px-4 pb-1 pt-3">
+                              <span className="text-sm font-semibold text-slate-700">{col}</span>
                               <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] text-slate-500">
                                 {colRecords.length}
                               </span>
@@ -681,9 +596,7 @@ export default function ModulesStudio() {
                               {f.name}
                             </th>
                           ))}
-                          {canConvertToStudent ? (
-                            <th className="px-3 py-2 text-center">Convert</th>
-                          ) : null}
+                          {canConvertToStudent ? <th className="px-3 py-2 text-center">Convert</th> : null}
                           {canDeleteRecords ? <th className="px-3 py-2 text-right">Delete</th> : null}
                         </tr>
                       </thead>
@@ -727,7 +640,9 @@ export default function ModulesStudio() {
                         {records.length === 0 && (
                           <tr>
                             <td
-                              colSpan={fields.length + 1 + (canConvertToStudent ? 1 : 0) + (canDeleteRecords ? 1 : 0)}
+                              colSpan={
+                                fields.length + 1 + (canConvertToStudent ? 1 : 0) + (canDeleteRecords ? 1 : 0)
+                              }
                               className="px-3 py-6 text-center text-slate-500"
                             >
                               No records yet
@@ -738,6 +653,64 @@ export default function ModulesStudio() {
                     </table>
                   </section>
                 )}
+
+                <section className="card p-4">
+                  <h2 className="section-title mb-3">Fields</h2>
+                  <form onSubmit={addField} className="mb-4 grid gap-2 md:grid-cols-4">
+                    <input
+                      required
+                      placeholder="Field name"
+                      value={fieldForm.name}
+                      onChange={(e) => setFieldForm({ ...fieldForm, name: e.target.value })}
+                      className="input input-sm"
+                    />
+                    <select
+                      value={fieldForm.type}
+                      onChange={(e) => setFieldForm({ ...fieldForm, type: e.target.value })}
+                      className="input input-sm"
+                    >
+                      {FIELD_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      placeholder="Options (comma)"
+                      value={fieldForm.options}
+                      onChange={(e) => setFieldForm({ ...fieldForm, options: e.target.value })}
+                      className="input input-sm"
+                    />
+                    <button type="submit" className="btn btn-primary btn-sm">
+                      Add field
+                    </button>
+                  </form>
+                  <ul className="space-y-2">
+                    {fields.map((f, idx) => (
+                      <li
+                        key={f._id}
+                        draggable
+                        onDragStart={(e) => e.dataTransfer.setData('text/plain', String(idx))}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          const from = Number(e.dataTransfer.getData('text/plain'));
+                          reorder(from, idx);
+                        }}
+                        className="flex cursor-move items-center justify-between rounded-md border border-slate-100 px-3 py-2 text-sm"
+                      >
+                        <span>
+                          {f.name} <span className="text-slate-400">({f.type})</span>
+                          {f.required ? ' *' : ''}
+                        </span>
+                        <span className="text-xs text-slate-400">drag to reorder</span>
+                      </li>
+                    ))}
+                    {fields.length === 0 && (
+                      <li className="py-4 text-center text-sm text-slate-400">No fields yet</li>
+                    )}
+                  </ul>
+                </section>
               </>
             )}
           </div>
