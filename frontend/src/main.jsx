@@ -9,6 +9,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { I18nProvider } from './context/I18nContext';
 import ThemeCustomize from './components/ThemeCustomize';
+import ActionDialogs from './components/confirmAction';
 import './index.css';
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -36,6 +37,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <I18nProvider>
             <App />
             <ThemeCustomize />
+            <ActionDialogs />
             <Toaster
               position="top-right"
               toastOptions={{

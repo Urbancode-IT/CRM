@@ -9,6 +9,7 @@ import DatabaseConfigPanel from './DatabaseConfigPanel';
 import IntegrationConfigPanel from './IntegrationConfigPanel';
 import Avatar from '../../components/Avatar';
 import { NavIcon } from '../../components/icons';
+import { confirmAction } from '../../components/confirmAction';
 
 const CLIENT_FIELDS = [
   { key: 'name', label: 'Business name', required: true, wide: true },
@@ -50,14 +51,29 @@ export default function PlatformClientDetail() {
   }
 
   async function setSubscription(status) {
-    if (!window.confirm(`Set subscription to ${status}? Client CRM data will not be deleted.`)) return;
+    const ok = await confirmAction({
+      title: 'Change subscription',
+      message: `Set subscription to ${status}? Client CRM data will not be deleted.`,
+      confirmLabel: 'Change',
+      danger: false,
+    });
+    if (!ok) return;
     await api.patch(`/platform/clients/${id}/subscription`, { status });
     setMessage('Subscription updated. Client data was not deleted.');
     await load();
   }
 
   async function setClientStatus(status) {
-    if (!window.confirm(`${status === 'suspended' ? 'Suspend' : 'Activate'} this client?`)) return;
+    const suspend = status === 'suspended';
+    const ok = await confirmAction({
+      title: suspend ? 'Suspend client' : 'Activate client',
+      message: suspend
+        ? 'Its users cannot use the CRM until you activate it again.'
+        : 'Its users can use the CRM again.',
+      confirmLabel: suspend ? 'Suspend' : 'Activate',
+      danger: suspend,
+    });
+    if (!ok) return;
     await api.patch(`/platform/clients/${id}/status`, { status });
     setMessage(`Client marked ${status}.`);
     await load();

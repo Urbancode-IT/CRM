@@ -128,6 +128,9 @@ body {
   .side-tool:hover {
     background-color: var(--brand-sidebar-hover);
   }
+  .side-link.has-tool {
+    @apply pr-10;
+  }
   .icon-btn {
     @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900;
   }
@@ -439,4 +442,55 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Narrow desktop menu: icons only. Names stay in the page for screen readers. */
+@media (min-width: 1024px) {
+  .app-sidebar.is-rail {
+    width: 5rem;
+  }
+  .is-rail .rail-hide {
+    display: none !important;
+  }
+  .is-rail :is(.side-brand, .side-user) {
+    justify-content: center;
+    padding-inline: 0;
+  }
+  .is-rail .side-link {
+    justify-content: center;
+    gap: 0;
+    padding: 0.625rem 0;
+    font-size: 0;
+  }
+  .is-rail .side-link > span,
+  .is-rail .side-heading > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .is-rail .side-link > span ~ svg {
+    display: none;
+  }
+  .is-rail button.side-heading {
+    justify-content: center;
+    font-size: 0;
+  }
+  .is-rail p.side-heading {
+    height: 1px;
+    margin: 0 0.75rem;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    background-color: rgb(100 116 139 / 0.25);
+  }
+}
+
+/* A long phone number or email wraps inside its own column. */
+.app-surface td {
+  overflow-wrap: break-word;
+}
+.app-surface .table-fixed td {
+  overflow-wrap: anywhere;
 }

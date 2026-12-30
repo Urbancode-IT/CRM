@@ -8,6 +8,7 @@ import { toastError, toastSuccess } from '../utils/toast';
 import PageHeader from '../components/PageHeader';
 import AddDialog, { FormField } from '../components/AddDialog';
 import { NameCell } from '../components/Avatar';
+import { IconButton, PencilIcon } from '../components/icons';
 
 const PARENT_FIELDS = [
   { key: 'name', label: 'Parent name', required: true, wide: true },
@@ -150,14 +151,9 @@ export default function ParentsPage() {
                   </td>
                   {canEdit ? (
                     <td className="px-4 py-2 text-right">
-                      <button
-                        type="button"
-                        aria-label={`Edit ${parent.name}`}
-                        onClick={() => setEditing(parent)}
-                        className="btn btn-secondary btn-sm"
-                      >
-                        Edit
-                      </button>
+                      <IconButton label={`Edit ${parent.name}`} onClick={() => setEditing(parent)}>
+                        <PencilIcon />
+                      </IconButton>
                     </td>
                   ) : null}
                 </tr>

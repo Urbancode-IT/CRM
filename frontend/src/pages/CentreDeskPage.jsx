@@ -7,6 +7,8 @@ import AddDialog, { FormField } from '../components/AddDialog';
 import StatusBadge from '../components/StatusBadge';
 import StatCard from '../components/StatCard';
 import EmptyState from '../components/EmptyState';
+import { confirmAction } from '../components/confirmAction';
+import { IconButton, TrashIcon } from '../components/icons';
 
 const TABS = [
   { id: 'announcements', label: 'Announcements' },
@@ -118,6 +120,7 @@ export default function CentreDeskPage() {
   }
 
   async function removeAnnouncement(id) {
+    if (!(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' }))) return;
     try {
       await api.delete(`/centre-desk/announcements/${id}`);
       load();
@@ -159,6 +162,7 @@ export default function CentreDeskPage() {
   }
 
   async function removeClass(id) {
+    if (!(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' }))) return;
     try {
       await api.delete(`/centre-desk/online-classes/${id}`);
       load();
@@ -228,9 +232,9 @@ export default function CentreDeskPage() {
                       {a.createdAt ? new Date(a.createdAt).toLocaleString() : ''}
                     </p>
                   </div>
-                  <button type="button" onClick={() => removeAnnouncement(a.id)} className="link-danger">
-                    Delete
-                  </button>
+                  <IconButton label="Delete" tone="danger" onClick={() => removeAnnouncement(a.id)}>
+                    <TrashIcon />
+                  </IconButton>
                 </div>
               </li>
             ))}
@@ -378,9 +382,9 @@ export default function CentreDeskPage() {
                     Open meeting
                   </a>
                 </div>
-                <button type="button" onClick={() => removeClass(c.id)} className="link-danger">
-                  Delete
-                </button>
+                <IconButton label="Delete" tone="danger" onClick={() => removeClass(c.id)}>
+                  <TrashIcon />
+                </IconButton>
               </li>
             ))}
             {classes.length === 0 ? (
@@ -571,7 +575,8 @@ export default function CentreDeskPage() {
         <div className="space-y-4">
           <div className="card p-4">
             <p className="text-sm text-slate-600">
-              Bring in approved WhatsApp templates, then map them to fee, absent and announcement messages. The platform team connects the WhatsApp account.
+              Bring in approved WhatsApp templates, then map them to fee, absent and announcement messages.
+              The platform team connects the WhatsApp account.
             </p>
             <p className="mt-1 text-xs text-slate-400">
               Last sync: {waSync.sync?.syncedAt ? new Date(waSync.sync.syncedAt).toLocaleString() : 'never'}
@@ -845,7 +850,9 @@ export default function CentreDeskPage() {
             {WEEKDAYS.map((day) => (
               <div key={day} className="card p-3">
                 <p className="section-title">{day}</p>
-                {!slots.some((s) => s.day === day) ? <p className="mt-1 text-sm text-slate-500">No classes</p> : null}
+                {!slots.some((s) => s.day === day) ? (
+                  <p className="mt-1 text-sm text-slate-500">No classes</p>
+                ) : null}
                 <ul className="mt-2 space-y-2">
                   {slots
                     .filter((s) => s.day === day)
@@ -854,16 +861,21 @@ export default function CentreDeskPage() {
                       <li key={s.id} className="rounded-xl bg-brand-50 px-3 py-2 text-sm">
                         <div className="flex justify-between gap-2">
                           <span className="text-[15px] font-semibold text-slate-900">{s.title}</span>
-                          <button
-                            type="button"
-                            className="link-danger"
+                          <IconButton
+                            label="Delete class"
+                            tone="danger"
+                            className="-my-1.5 -mr-2"
                             onClick={async () => {
+                              if (
+                                !(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' }))
+                              )
+                                return;
                               await api.delete(`/centre-desk/timetable/${s.id}`);
                               load();
                             }}
                           >
-                            ×
-                          </button>
+                            <TrashIcon />
+                          </IconButton>
                         </div>
                         <p className="text-xs text-slate-500">
                           {s.startTime}–{s.endTime || '—'} · {s.batch || 'All'} · {s.room || '—'}
@@ -957,16 +969,19 @@ export default function CentreDeskPage() {
                   <span className="text-[15px] font-semibold text-slate-900">
                     ₹{Number(e.amount || 0).toLocaleString('en-IN')}
                   </span>
-                  <button
-                    type="button"
-                    className="link-danger"
+                  <IconButton
+                    label="Delete"
+                    tone="danger"
+
                     onClick={async () => {
+                      if (!(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' })))
+                        return;
                       await api.delete(`/centre-desk/expenses/${e.id}`);
                       load();
                     }}
                   >
-                    Delete
-                  </button>
+                    <TrashIcon />
+                  </IconButton>
                 </div>
               </li>
             ))}
@@ -1044,16 +1059,19 @@ export default function CentreDeskPage() {
                       {h.batch || 'All batches'} · due {h.dueDate || '—'}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="link-danger"
+                  <IconButton
+                    label="Delete"
+                    tone="danger"
+
                     onClick={async () => {
+                      if (!(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' })))
+                        return;
                       await api.delete(`/centre-desk/homework/${h.id}`);
                       load();
                     }}
                   >
-                    Delete
-                  </button>
+                    <TrashIcon />
+                  </IconButton>
                 </div>
               </li>
             ))}

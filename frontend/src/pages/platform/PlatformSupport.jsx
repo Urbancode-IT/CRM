@@ -4,6 +4,7 @@ import StatusBadge from '../../components/StatusBadge';
 import PageHeader from '../../components/PageHeader';
 import AddDialog from '../../components/AddDialog';
 import EmptyState from '../../components/EmptyState';
+import { confirmAction } from '../../components/confirmAction';
 
 export default function PlatformSupport() {
   const [tickets, setTickets] = useState([]);
@@ -85,8 +86,14 @@ export default function PlatformSupport() {
           <button
             type="button"
             className="link-action mt-2"
-            onClick={() => {
-              if (window.confirm('Close this ticket?')) setStatus(ticket.id, 'closed');
+            onClick={async () => {
+              const ok = await confirmAction({
+                title: 'Close ticket',
+                message: `Close “${ticket.subject}”?`,
+                confirmLabel: 'Close ticket',
+                danger: false,
+              });
+              if (ok) setStatus(ticket.id, 'closed');
             }}
           >
             Close

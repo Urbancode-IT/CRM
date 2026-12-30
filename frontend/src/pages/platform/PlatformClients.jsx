@@ -5,6 +5,7 @@ import StatusBadge from '../../components/StatusBadge';
 import PageHeader from '../../components/PageHeader';
 import AddDialog from '../../components/AddDialog';
 import { NameCell } from '../../components/Avatar';
+import { confirmAction } from '../../components/confirmAction';
 
 const CLIENT_FIELDS = [
   { key: 'name', label: 'Business name', required: true },
@@ -66,7 +67,16 @@ export default function PlatformClients() {
 
   async function setStatus(id, status, e) {
     e?.stopPropagation();
-    if (!window.confirm(`${status === 'suspended' ? 'Suspend' : 'Activate'} this client?`)) return;
+    const suspend = status === 'suspended';
+    const ok = await confirmAction({
+      title: suspend ? 'Suspend client' : 'Activate client',
+      message: suspend
+        ? 'Its users cannot use the CRM until you activate it again.'
+        : 'Its users can use the CRM again.',
+      confirmLabel: suspend ? 'Suspend' : 'Activate',
+      danger: suspend,
+    });
+    if (!ok) return;
     await api.patch(`/platform/clients/${id}/status`, { status });
     await load();
   }

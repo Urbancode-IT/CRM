@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import api from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
+import { confirmAction } from '../../components/confirmAction';
 
 export default function DatabaseConfigPanel({ tenantId, database, sharedRecordCounts, onChanged }) {
   const [connectionUrl, setConnectionUrl] = useState('');
@@ -49,9 +50,9 @@ export default function DatabaseConfigPanel({ tenantId, database, sharedRecordCo
       </dl>
       {sharedRecordCounts ? (
         <p className="text-xs text-slate-500">
-          Shared records kept in place: students {sharedRecordCounts.students}, parents {sharedRecordCounts.parents},
-          payments {sharedRecordCounts.payments}, attendance {sharedRecordCounts.attendance}, tasks{' '}
-          {sharedRecordCounts.tasks}.
+          Shared records kept in place: students {sharedRecordCounts.students}, parents{' '}
+          {sharedRecordCounts.parents}, payments {sharedRecordCounts.payments}, attendance{' '}
+          {sharedRecordCounts.attendance}, tasks {sharedRecordCounts.tasks}.
         </p>
       ) : null}
       {error ? <p className="alert alert-error">{error}</p> : null}
@@ -91,7 +92,7 @@ export default function DatabaseConfigPanel({ tenantId, database, sharedRecordCo
                 await api.put(`/platform/clients/${tenantId}/database`, { connectionUrl });
                 setMessage('Connection URL saved encrypted. The original URL is not shown again.');
               },
-              { clearUrl: true },
+              { clearUrl: true }
             )
           }
         >
@@ -116,9 +117,11 @@ export default function DatabaseConfigPanel({ tenantId, database, sharedRecordCo
           className="btn btn-secondary"
           onClick={() =>
             run(async () => {
-              const res = await api.post(`/platform/clients/${tenantId}/database/migrate`, { execute: false });
+              const res = await api.post(`/platform/clients/${tenantId}/database/migrate`, {
+                execute: false,
+              });
               setMessage(
-                `Migration dry-run only. Shared students ${res.data.counts?.students ?? 0}, payments ${res.data.counts?.payments ?? 0}.`,
+                `Migration dry-run only. Shared students ${res.data.counts?.students ?? 0}, payments ${res.data.counts?.payments ?? 0}.`
               );
             })
           }
@@ -129,9 +132,13 @@ export default function DatabaseConfigPanel({ tenantId, database, sharedRecordCo
           type="button"
           disabled={busy}
           className="btn btn-secondary"
-          onClick={() => {
-            if (!window.confirm('Activate dedicated routing? Existing shared records will block this if present.'))
-              return;
+          onClick={async () => {
+            const ok = await confirmAction({
+              title: 'Activate dedicated routing',
+              message: 'Existing shared records will block this if present.',
+              confirmLabel: 'Activate',
+            });
+            if (!ok) return;
             return run(async () => {
               await api.post(`/platform/clients/${tenantId}/database/activate`, { confirmCutover: true });
               setMessage('Dedicated routing activated.');
@@ -142,7 +149,8 @@ export default function DatabaseConfigPanel({ tenantId, database, sharedRecordCo
         </button>
       </div>
       <p className="text-xs text-slate-500">
-        The connection URL is encrypted and never returned. Existing shared records are not migrated from this screen.
+        The connection URL is encrypted and never returned. Existing shared records are not migrated from this
+        screen.
       </p>
     </div>
   );

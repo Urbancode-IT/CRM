@@ -4,6 +4,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import { toastError, toastSuccess } from '../utils/toast';
 import PageHeader from '../components/PageHeader';
 import AddDialog, { FormField } from '../components/AddDialog';
+import { IconButton, TrashIcon } from '../components/icons';
 
 const DAYS = [
   { id: 'mon', label: 'Mon' },
@@ -208,9 +209,9 @@ export default function BatchesPage() {
                     ))}
                   </select>
                 </div>
-                <button type="button" onClick={() => setConfirmDelete(b)} className="link-danger">
-                  Delete
-                </button>
+                <IconButton label="Delete" tone="danger" onClick={() => setConfirmDelete(b)}>
+                  <TrashIcon />
+                </IconButton>
               </li>
             ))}
             {batches.length === 0 && (

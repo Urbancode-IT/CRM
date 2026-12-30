@@ -5,6 +5,8 @@ import { toastError, toastSuccess } from '../utils/toast';
 import PageHeader from '../components/PageHeader';
 import AddDialog, { FormField } from '../components/AddDialog';
 import EmptyState from '../components/EmptyState';
+import { confirmAction } from '../components/confirmAction';
+import { IconButton, TrashIcon } from '../components/icons';
 
 const TABS = [
   { id: 'consent', label: 'Consent forms' },
@@ -120,16 +122,19 @@ export default function OpsExtrasPage() {
                       {f.publicUrl}
                     </a>
                   </div>
-                  <button
-                    type="button"
-                    className="link-danger"
+                  <IconButton
+                    label="Delete"
+                    tone="danger"
+
                     onClick={async () => {
+                      if (!(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' })))
+                        return;
                       await api.delete(`/ops/consent-forms/${f.id}`);
                       load();
                     }}
                   >
-                    Delete
-                  </button>
+                    <TrashIcon />
+                  </IconButton>
                 </div>
               </li>
             ))}
@@ -144,7 +149,7 @@ export default function OpsExtrasPage() {
           </ul>
           {signatures.length > 0 ? (
             <div className="card p-4">
-              <p className="text-xs font-semibold uppercase text-slate-400">Recent signatures</p>
+              <p className="section-title">Recent signatures</p>
               <ul className="mt-2 space-y-1 text-sm">
                 {signatures.slice(0, 15).map((s) => (
                   <li key={s.id} className="flex justify-between border-b border-slate-50 py-1">
@@ -228,16 +233,19 @@ export default function OpsExtrasPage() {
                       {n.createdAt ? new Date(n.createdAt).toLocaleString() : ''}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="link-danger"
+                  <IconButton
+                    label="Delete"
+                    tone="danger"
+
                     onClick={async () => {
+                      if (!(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' })))
+                        return;
                       await api.delete(`/ops/progress-notes/${n.id}`);
                       load();
                     }}
                   >
-                    Delete
-                  </button>
+                    <TrashIcon />
+                  </IconButton>
                 </div>
               </li>
             ))}
@@ -327,16 +335,19 @@ export default function OpsExtrasPage() {
                   </p>
                   <p className="text-xs text-slate-400">{r.stops}</p>
                 </div>
-                <button
-                  type="button"
-                  className="link-danger"
+                <IconButton
+                  label="Delete"
+                  tone="danger"
+
                   onClick={async () => {
+                    if (!(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' })))
+                      return;
                     await api.delete(`/ops/transport/${r.id}`);
                     load();
                   }}
                 >
-                  Delete
-                </button>
+                  <TrashIcon />
+                </IconButton>
               </li>
             ))}
             {routes.length === 0 ? (
@@ -431,16 +442,19 @@ export default function OpsExtrasPage() {
                     {i.reorderAt ? ` · reorder ≤ ${i.reorderAt}` : ''}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="link-danger"
+                <IconButton
+                  label="Delete"
+                  tone="danger"
+
                   onClick={async () => {
+                    if (!(await confirmAction({ title: 'Delete', message: 'This cannot be undone.' })))
+                      return;
                     await api.delete(`/ops/inventory/${i.id}`);
                     load();
                   }}
                 >
-                  Delete
-                </button>
+                  <TrashIcon />
+                </IconButton>
               </li>
             ))}
             {inventory.length === 0 ? (

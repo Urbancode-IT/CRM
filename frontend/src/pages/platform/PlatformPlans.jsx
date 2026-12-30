@@ -3,6 +3,7 @@ import api from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
 import PageHeader from '../../components/PageHeader';
 import AddDialog from '../../components/AddDialog';
+import { confirmAction } from '../../components/confirmAction';
 
 export default function PlatformPlans() {
   const [plans, setPlans] = useState([]);
@@ -26,7 +27,14 @@ export default function PlatformPlans() {
   }
 
   async function toggleActive(plan) {
-    if (!window.confirm(`${plan.isActive ? 'Disable' : 'Enable'} ${plan.name}?`)) return;
+    const verb = plan.isActive ? 'Disable' : 'Enable';
+    const ok = await confirmAction({
+      title: `${verb} plan`,
+      message: `${verb} ${plan.name}?`,
+      confirmLabel: verb,
+      danger: plan.isActive,
+    });
+    if (!ok) return;
     await api.patch(`/platform/plans/${plan.id}`, { isActive: !plan.isActive });
     await load();
   }
