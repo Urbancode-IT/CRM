@@ -89,14 +89,7 @@ describe('API flows', { skip: !local && 'TEST_DATABASE_URL (localhost) is not se
 
   const smsCode = () => /code: (\d{6})/.exec(new URLSearchParams(outbound.at(-1).body).get('Body'))[1];
   const setSettings = (tenantId, settings) => db.tenant.update({ where: { id: tenantId }, data: { settings } });
-  const totp = (secret) => {
-    const { verifyTotp } = require('../src/utils/totp');
-    for (let i = 0; i < 1e6; i += 1) {
-      const code = String(i).padStart(6, '0');
-      if (verifyTotp(secret, code)) return code;
-    }
-    throw new Error('no code');
-  };
+  const totp = (secret) => require('../src/utils/totp').totp(secret);
 
   async function onServer(sql) {
     const { PrismaClient } = require('@prisma/client');
