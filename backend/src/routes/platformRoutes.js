@@ -33,6 +33,12 @@ router.post('/clients/:id/integrations/smtp/disconnect', integrations.disconnect
 router.put('/clients/:id/integrations/gemini', integrations.saveClientGemini);
 router.post('/clients/:id/integrations/gemini/test', integrations.testClientGemini);
 router.post('/clients/:id/integrations/gemini/disconnect', integrations.disconnectClientGemini);
+router.put('/clients/:id/integrations/payment', integrations.saveClientFeeAccount);
+router.put('/clients/:id/integrations/gateway', integrations.saveClientGateway);
+router.post('/clients/:id/integrations/gateway/test', integrations.testClientGateway);
+router.post('/clients/:id/integrations/gateway/disconnect', integrations.disconnectClientGateway);
+router.put('/clients/:id/integrations/webhook', integrations.saveClientWebhook);
+router.put('/clients/:id/integrations/workspace', integrations.saveClientWorkspace);
 
 router.get('/plans', ctrl.listPlans);
 router.post('/plans', ctrl.createPlan);

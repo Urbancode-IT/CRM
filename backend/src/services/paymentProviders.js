@@ -255,7 +255,25 @@ async function verifyCashfreePaid(orderId) {
   return { paid: true, order, paymentId };
 }
 
+/** Read-only call that succeeds only with valid keys of a client's own gateway account. */
+async function verifyGatewayKeys(provider, { keyId, keySecret, mode }) {
+  if (provider === 'razorpay') {
+    const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+    const res = await fetch('https://api.razorpay.com/v1/payments?count=1', {
+      headers: { Authorization: `Basic ${auth}` },
+    });
+    return res.ok;
+  }
+  const host = mode === 'production' ? 'https://api.cashfree.com' : 'https://sandbox.cashfree.com';
+  const res = await fetch(`${host}/pg/orders/connection-test`, {
+    headers: { 'x-api-version': '2023-08-01', 'x-client-id': keyId, 'x-client-secret': keySecret },
+  });
+  // The order does not exist, so accepted keys give "not found" and refused keys give 401 or 403.
+  return res.ok || res.status === 404;
+}
+
 module.exports = {
+  verifyGatewayKeys,
   listProviders,
   resolveProvider,
   razorpayConfigured,

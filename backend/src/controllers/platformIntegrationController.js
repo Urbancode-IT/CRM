@@ -11,7 +11,29 @@ const {
   markIntegrationTest,
 } = require('../integrations/tenantIntegrations');
 const { publicMessagingApis, mergeMessagingApis } = require('../services/messagingService');
+const { verifyGatewayKeys } = require('../services/paymentProviders');
+const { feeCollectionFromTenant, sanitizeVpa } = require('../utils/upiLink');
+const { DEFAULT_CUSTOM_DOMAIN, DEFAULT_STORAGE } = require('../constants/systemExtras');
 const nodemailer = require('nodemailer');
+
+const DOMAIN_STATUSES = ['not_configured', 'pending_dns', 'active'];
+
+function badRequest(message) {
+  const err = new Error(message);
+  err.statusCode = 400;
+  return err;
+}
+
+function audit(req, action, meta) {
+  return writeAudit({
+    tenantId: req.params.id,
+    userId: req.user.id,
+    action: `platform.integrations.${action}`,
+    entityType: 'Tenant',
+    entityId: req.params.id,
+    meta,
+  });
+}
 
 async function loadTenant(tenantId) {
   const tenant = await prisma.tenant.findUnique({ where: { id: String(tenantId) } });
@@ -24,9 +46,20 @@ async function loadTenant(tenantId) {
 }
 
 function publicConfig(tenant, integrations) {
+  const settings = tenant.settings || {};
+  const { upiId, payeeName } = feeCollectionFromTenant(tenant);
   return {
-    messagingApis: publicMessagingApis(tenant.settings || {}),
+    messagingApis: publicMessagingApis(settings),
     integrations,
+    feeCollection: { upiId, payeeName },
+    webhook: {
+      webhookUrl: settings.api?.webhookUrl || '',
+      webhooksEnabled: settings.api?.webhooksEnabled === true,
+    },
+    workspace: {
+      customDomain: { ...DEFAULT_CUSTOM_DOMAIN, ...(settings.customDomain || {}) },
+      storage: { provider: settings.storage?.provider || DEFAULT_STORAGE.provider },
+    },
   };
 }
 
@@ -67,7 +100,12 @@ const saveClientSmtp = asyncHandler(async (req, res) => {
   await loadTenant(req.params.id);
   const host = String(req.body.host || '').trim();
   const user = String(req.body.user || '').trim();
-  const pass = String(req.body.pass || '');
+  let pass = String(req.body.pass || '');
+  if (!pass) {
+    // Same mailbox: keep the saved password, so the sender name can be edited without retyping it.
+    const saved = await readSecretJson(await loadTenantIntegration(req.params.id, 'email', 'smtp'));
+    if (saved?.host === host && saved?.user === user) pass = saved.pass || '';
+  }
   if (!host || !user || !pass) {
     res.status(400);
     throw new Error('SMTP host, user, and password are required');
@@ -126,7 +164,9 @@ const testClientSmtp = asyncHandler(async (req, res) => {
 });
 
 const disconnectClientSmtp = asyncHandler(async (req, res) => {
-  res.json({ integration: await disconnectTenantIntegration(req.params.id, 'email', 'smtp') });
+  const integration = await disconnectTenantIntegration(req.params.id, 'email', 'smtp');
+  await audit(req, 'smtp.disconnect');
+  res.json({ integration });
 });
 
 const saveClientGemini = asyncHandler(async (req, res) => {
@@ -174,10 +214,119 @@ const testClientGemini = asyncHandler(async (req, res) => {
 });
 
 const disconnectClientGemini = asyncHandler(async (req, res) => {
-  res.json({ integration: await disconnectTenantIntegration(req.params.id, 'ai', 'gemini') });
+  const integration = await disconnectTenantIntegration(req.params.id, 'ai', 'gemini');
+  await audit(req, 'gemini.disconnect');
+  res.json({ integration });
+});
+
+/** Where parents pay this client's fees by UPI. GST details stay with the client. */
+const saveClientFeeAccount = asyncHandler(async (req, res) => {
+  const tenant = await loadTenant(req.params.id);
+  const upiId = sanitizeVpa(req.body.upiId);
+  if (upiId && !/^[a-z0-9._-]{2,}@[a-z0-9.-]{2,}$/.test(upiId)) throw badRequest('Enter a valid UPI ID, such as centre@bank');
+  const payeeName = String(req.body.payeeName || tenant.name || 'Centre').trim().slice(0, 50);
+  const { settings } = await readTenantSettings(prisma, tenant.id);
+  const { upiVpa: _old, ...rest } = settings.feeCollection || {};
+  settings.feeCollection = { ...rest, upiId, payeeName };
+  await writeTenantSettings(prisma, tenant.id, settings);
+  await audit(req, 'payment.save', { upiId });
+  res.json({ feeCollection: { upiId, payeeName } });
+});
+
+function gatewayProvider(value) {
+  const provider = String(value || '').toLowerCase();
+  if (!['razorpay', 'cashfree'].includes(provider)) throw badRequest('Provider must be razorpay or cashfree');
+  return provider;
+}
+
+const saveClientGateway = asyncHandler(async (req, res) => {
+  await loadTenant(req.params.id);
+  const provider = gatewayProvider(req.body.provider);
+  const saved = (await readSecretJson(await loadTenantIntegration(req.params.id, 'payment', provider))) || {};
+  const keyId = String(req.body.keyId || '').trim();
+  if (!keyId) throw badRequest('Key ID is required');
+  if (provider === 'razorpay' && !/^rzp_(test|live)_\w+$/.test(keyId)) {
+    throw badRequest('A Razorpay key ID starts with rzp_test_ or rzp_live_');
+  }
+  // Blank secrets keep the saved ones, but never across two different accounts.
+  const sameAccount = saved.keyId === keyId;
+  const keySecret = String(req.body.keySecret || '').trim() || (sameAccount ? saved.keySecret : '');
+  const webhookSecret = String(req.body.webhookSecret || '').trim() || (sameAccount ? saved.webhookSecret || '' : '');
+  if (!keySecret) throw badRequest('Key secret is required');
+
+  let mode = req.body.mode === 'production' ? 'production' : 'sandbox';
+  if (provider === 'razorpay') mode = keyId.startsWith('rzp_live_') ? 'production' : 'sandbox';
+  const integration = await saveTenantIntegration(req.params.id, {
+    type: 'payment',
+    provider,
+    configMeta: { keyId, mode, hasWebhookSecret: Boolean(webhookSecret) },
+    secret: { keyId, keySecret, webhookSecret, mode },
+  });
+  await audit(req, `${provider}.save`, { mode });
+  res.json({ integration });
+});
+
+const testClientGateway = asyncHandler(async (req, res) => {
+  const provider = gatewayProvider(req.body.provider);
+  const secret = await readSecretJson(await loadTenantIntegration(req.params.id, 'payment', provider));
+  if (!secret?.keySecret) throw badRequest('Save the gateway keys first');
+  const ok = await verifyGatewayKeys(provider, secret).catch(() => false);
+  const error = ok ? '' : 'The gateway did not accept these keys';
+  await markIntegrationTest(req.params.id, 'payment', provider, { ok, error });
+  if (!ok) throw badRequest(error);
+  res.json({ ok: true });
+});
+
+const disconnectClientGateway = asyncHandler(async (req, res) => {
+  const provider = gatewayProvider(req.body.provider);
+  const integration = await disconnectTenantIntegration(req.params.id, 'payment', provider);
+  await audit(req, `${provider}.disconnect`);
+  res.json({ integration });
+});
+
+const saveClientWebhook = asyncHandler(async (req, res) => {
+  const tenant = await loadTenant(req.params.id);
+  const webhookUrl = String(req.body.webhookUrl || '').trim();
+  const webhooksEnabled = req.body.webhooksEnabled === true;
+  if (webhookUrl && !/^https:\/\/[^\s/]+/.test(webhookUrl)) throw badRequest('The webhook URL must start with https://');
+  if (webhooksEnabled && !webhookUrl) throw badRequest('Enter a webhook URL first');
+  const { settings } = await readTenantSettings(prisma, tenant.id);
+  settings.api = { ...(settings.api || {}), webhookUrl, webhooksEnabled };
+  await writeTenantSettings(prisma, tenant.id, settings);
+  await audit(req, 'webhook.save', { webhooksEnabled });
+  res.json({ webhook: { webhookUrl, webhooksEnabled } });
+});
+
+const saveClientWorkspace = asyncHandler(async (req, res) => {
+  const tenant = await loadTenant(req.params.id);
+  const { customDomain, storage } = req.body;
+  const { settings } = await readTenantSettings(prisma, tenant.id);
+  if (customDomain && typeof customDomain === 'object') {
+    const current = { ...DEFAULT_CUSTOM_DOMAIN, ...(settings.customDomain || {}) };
+    const domain = customDomain.domain != null ? String(customDomain.domain).trim().toLowerCase() : current.domain;
+    const wanted = customDomain.status || (domain === current.domain ? current.status : 'pending_dns');
+    if (!DOMAIN_STATUSES.includes(wanted)) throw badRequest('Unknown domain status');
+    settings.customDomain = {
+      domain,
+      status: domain ? wanted : 'not_configured',
+      parentPortalPath: String(customDomain.parentPortalPath ?? current.parentPortalPath).trim() || '/parent',
+    };
+  }
+  if (storage?.provider) {
+    settings.storage = { ...DEFAULT_STORAGE, ...(settings.storage || {}), provider: String(storage.provider).trim() };
+  }
+  const updated = await writeTenantSettings(prisma, tenant.id, settings);
+  await audit(req, 'workspace.save');
+  res.json({ workspace: publicConfig(updated, []).workspace });
 });
 
 module.exports = {
+  saveClientFeeAccount,
+  saveClientGateway,
+  testClientGateway,
+  disconnectClientGateway,
+  saveClientWebhook,
+  saveClientWorkspace,
   getClientIntegrations,
   saveClientMessaging,
   saveClientSmtp,
