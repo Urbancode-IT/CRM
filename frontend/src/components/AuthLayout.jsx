@@ -6,14 +6,18 @@ import { NavIcon } from './icons';
 const POINTS = [
   {
     icon: 'check',
-    title: 'Mark attendance in one tap',
-    body: 'Present, late, absent or holiday for a whole batch.',
+    title: 'Attendance management',
+    body: 'Record daily attendance for students and staff, batch by batch.',
   },
-  { icon: 'card', title: 'Collect fees on time', body: 'See who has paid, who is due, and send a UPI link.' },
+  {
+    icon: 'card',
+    title: 'Fee management',
+    body: 'Track paid, pending and overdue fees, and issue receipts.',
+  },
   {
     icon: 'heart',
-    title: 'Keep parents informed',
-    body: 'Fees, attendance and homework in their own portal.',
+    title: 'Parent communication',
+    body: 'Give parents secure access to fees, attendance and homework.',
   },
 ];
 
@@ -43,23 +47,27 @@ export default function AuthLayout({ title, subtitle, action, children, wide = f
           </div>
         </main>
       </div>
-      <aside className="m-3 hidden w-[44%] max-w-2xl flex-col justify-between rounded-3xl bg-brand-800 p-12 text-white lg:flex">
-        <p className="font-display text-4xl font-bold leading-[1.15] tracking-tight xl:text-5xl">
-          Students, attendance and fees, all in one place.
-        </p>
-        <ul className="space-y-7">
-          {POINTS.map((point) => (
-            <li key={point.title} className="flex gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10">
-                <NavIcon name={point.icon} className="h-[22px] w-[22px]" />
-              </span>
-              <span>
-                <span className="block text-lg font-semibold">{point.title}</span>
-                <span className="mt-0.5 block text-[15px] text-white/75">{point.body}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+      <aside className="sticky top-3 m-3 hidden h-[calc(100dvh-1.5rem)] w-[44%] max-w-2xl flex-col overflow-y-auto rounded-3xl bg-brand-800 px-12 py-8 text-white lg:flex xl:px-16">
+        <div className="my-auto max-w-lg">
+          <p className="font-display text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
+            One workspace to manage your institute.
+          </p>
+          <p className="mt-4 text-base leading-relaxed text-white/80">
+            Student records, attendance, fees and parent communication, organised in one system for your whole
+            team.
+          </p>
+          <ul className="mt-8 border-t border-white/15">
+            {POINTS.map((point) => (
+              <li key={point.title} className="flex items-start gap-4 border-b border-white/15 py-4">
+                <NavIcon name={point.icon} className="mt-0.5 h-[22px] w-[22px] shrink-0 text-white/80" />
+                <span>
+                  <span className="block text-base font-semibold">{point.title}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-white/75">{point.body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </aside>
     </div>
   );
