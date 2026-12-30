@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../services/api';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { IconButton, TrashIcon } from '../components/icons';
+import { useAuth } from '../context/AuthContext';
+import { getApiErrorMessage } from '../utils/apiError';
+import { isWorkspaceStaff } from '../utils/roles';
+import { toastError, toastSuccess } from '../utils/toast';
 
 function newLocalId() {
   return `local_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -9,6 +14,10 @@ function newLocalId() {
 
 export default function CustomSection() {
   const { moduleId, sectionId } = useParams();
+  const { user } = useAuth();
+  const canDeleteRecords = isWorkspaceStaff(user);
+  const [deletingRecord, setDeletingRecord] = useState(null);
+  const [deletingRecordBusy, setDeletingRecordBusy] = useState(false);
   const [section, setSection] = useState(null);
   const [moduleName, setModuleName] = useState('');
   const [title, setTitle] = useState('');
@@ -95,6 +104,20 @@ export default function CustomSection() {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
   }, [moduleId, sectionId]);
+
+  async function deleteRecord() {
+    setDeletingRecordBusy(true);
+    try {
+      await api.delete(`/custom-modules/${linkedModule._id}/records/${deletingRecord._id}`);
+      setRecords((prev) => prev.filter((r) => r._id !== deletingRecord._id));
+      toastSuccess('Record deleted');
+    } catch (err) {
+      toastError(getApiErrorMessage(err, 'Could not delete record'));
+    } finally {
+      setDeletingRecordBusy(false);
+      setDeletingRecord(null);
+    }
+  }
 
   async function save(overrides = {}) {
     const nextTitle = overrides.title !== undefined ? overrides.title : title;
@@ -390,6 +413,7 @@ export default function CustomSection() {
                       </th>
                     ))}
                     {fields.length === 0 && <th className="px-3 py-2">Columns</th>}
+                    {canDeleteRecords ? <th className="px-3 py-2 text-right">Delete</th> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -403,11 +427,19 @@ export default function CustomSection() {
                           </td>
                         );
                       })}
+                      {fields.length === 0 ? <td className="px-3 py-2 text-slate-400">—</td> : null}
+                      {canDeleteRecords ? (
+                        <td className="px-3 py-2 text-right">
+                          <IconButton label="Delete row" tone="danger" onClick={() => setDeletingRecord(row)}>
+                            <TrashIcon className="h-4 w-4" />
+                          </IconButton>
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                   {records.length === 0 && (
                     <tr>
-                      <td colSpan={Math.max(fields.length, 1)} className="px-3 py-8 text-center text-slate-400">
+                      <td colSpan={Math.max(fields.length, 1) + (canDeleteRecords ? 1 : 0)} className="px-3 py-8 text-center text-slate-400">
                         {fields.length ? 'No rows yet — add one above.' : 'Add a field first, then add rows.'}
                       </td>
                     </tr>
@@ -418,6 +450,16 @@ export default function CustomSection() {
           </div>
         )}
       </section>
+      <ConfirmDialog
+        open={Boolean(deletingRecord)}
+        title="Delete record?"
+        message={`“${String(
+          deletingRecord?.values?.[fields[0]?.key || fields[0]?.name] || 'This row'
+        )}” will be deleted permanently.`}
+        busy={deletingRecordBusy}
+        onClose={() => setDeletingRecord(null)}
+        onConfirm={deleteRecord}
+      />
     </div>
   );
 }

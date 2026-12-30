@@ -10,13 +10,16 @@ export default function Modal({
 }) {
   const panelRef = useRef(null);
   const previouslyFocused = useRef(null);
+  // Callers pass inline handlers; a ref keeps re-renders from moving focus while someone types.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = useId();
 
   useEffect(() => {
     if (!open) return undefined;
     previouslyFocused.current = document.activeElement;
     function onKey(e) {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') onCloseRef.current?.();
       if (e.key !== 'Tab' || !panelRef.current) return;
       const focusable = panelRef.current.querySelectorAll(
         'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
@@ -39,7 +42,7 @@ export default function Modal({
         previouslyFocused.current.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   useEffect(() => {
     if (open) panelRef.current?.querySelector('input,button,textarea,select')?.focus();

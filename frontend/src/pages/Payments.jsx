@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import { formatMoney } from '../utils/format';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
+import { IconButton, TrashIcon } from '../components/icons';
+import { getApiErrorMessage } from '../utils/apiError';
+import { isWorkspaceAdmin } from '../utils/roles';
 import { toastError, toastSuccess } from '../utils/toast';
 
 const METHODS = ['Cash', 'UPI', 'Bank', 'Card', 'Other'];
@@ -43,6 +46,23 @@ export default function Payments() {
   const [families, setFamilies] = useState([]);
   const [familyLoading, setFamilyLoading] = useState(false);
   const [linkBusy, setLinkBusy] = useState('');
+  const [deleting, setDeleting] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+
+  async function deletePayment() {
+    setDeleteBusy(true);
+    try {
+      await api.delete(`/payments/${deleting._id}`);
+      setSelected((prev) => prev.filter((id) => id !== deleting._id));
+      toastSuccess('Fee record deleted');
+      load();
+    } catch (err) {
+      toastError(getApiErrorMessage(err, 'Could not delete fee record'));
+    } finally {
+      setDeleteBusy(false);
+      setDeleting(null);
+    }
+  }
 
   function load() {
     setLoading(true);
@@ -67,6 +87,7 @@ export default function Payments() {
           payeeName: res.data.payeeName || '',
           gstin: res.data.gstin || '',
           gstRate: res.data.gstRate != null ? String(res.data.gstRate) : '',
+          managed: res.data.managedByPlatform === true,
         })
       )
       .catch(() => {});
@@ -149,10 +170,13 @@ export default function Payments() {
     setError('');
     try {
       const res = await api.put('/payments/fee-collection', {
-        ...feeSettings,
+        // The platform sets the UPI account; the centre keeps its own tax details.
+        ...(feeSettings.managed ? {} : { upiId: feeSettings.upiId, payeeName: feeSettings.payeeName }),
+        gstin: feeSettings.gstin,
         gstRate: Number(feeSettings.gstRate) || 0,
       });
       setFeeSettings({
+        managed: feeSettings.managed,
         upiId: res.data.upiId || '',
         payeeName: res.data.payeeName || '',
         gstin: res.data.gstin || '',
@@ -313,7 +337,7 @@ export default function Payments() {
             onClick={() => setShowUpiSettings((v) => !v)}
             className="btn btn-secondary"
           >
-            {feeSettings.upiId ? 'Edit UPI' : 'Set UPI ID'}
+            {feeSettings.managed ? 'UPI & GST' : feeSettings.upiId ? 'Edit UPI' : 'Set UPI ID'}
           </button>
           <button
             onClick={() => setShowForm((v) => !v)}
@@ -329,17 +353,26 @@ export default function Payments() {
           onSubmit={saveUpiSettings}
           className="card grid gap-3 p-4 sm:grid-cols-3"
         >
-          <Field
-            label="Centre UPI ID"
-            value={feeSettings.upiId}
-            onChange={(v) => setFeeSettings({ ...feeSettings, upiId: v })}
-            required
-          />
-          <Field
-            label="Payee name"
-            value={feeSettings.payeeName}
-            onChange={(v) => setFeeSettings({ ...feeSettings, payeeName: v })}
-          />
+          {feeSettings.managed ? (
+            <>
+              <ReadOnly label="Centre UPI ID" value={feeSettings.upiId || 'Not set up yet'} />
+              <ReadOnly label="Payee name" value={feeSettings.payeeName || '—'} />
+            </>
+          ) : (
+            <>
+              <Field
+                label="Centre UPI ID"
+                value={feeSettings.upiId}
+                onChange={(v) => setFeeSettings({ ...feeSettings, upiId: v })}
+                required
+              />
+              <Field
+                label="Payee name"
+                value={feeSettings.payeeName}
+                onChange={(v) => setFeeSettings({ ...feeSettings, payeeName: v })}
+              />
+            </>
+          )}
           <Field
             label="GSTIN (optional)"
             value={feeSettings.gstin}
@@ -364,7 +397,9 @@ export default function Payments() {
             </button>
           </div>
           <p className="col-span-full text-xs text-slate-500">
-            Example: centre@oksbi — used in WhatsApp/SMS UPI deep-links for parents.
+            {feeSettings.managed
+              ? 'The UPI account is set up by UrbanCode. Contact support to change it.'
+              : 'Example: centre@oksbi — used in WhatsApp/SMS UPI deep-links for parents.'}
           </p>
         </form>
       ) : null}
@@ -616,6 +651,15 @@ export default function Payments() {
                               Receipt PDF
                             </button>
                           )}
+                          {isWorkspaceAdmin(user) ? (
+                            <IconButton
+                              label={`Delete fee record of ${p.student?.name || 'student'}`}
+                              tone="danger"
+                              onClick={() => setDeleting(p)}
+                            >
+                              <TrashIcon className="h-4 w-4" />
+                            </IconButton>
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -705,6 +749,25 @@ export default function Payments() {
         onClose={() => (!bulkBusy ? setBulkConfirm(null) : null)}
         onConfirm={runBulk}
       />
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title="Delete fee record?"
+        message={
+          deleting
+            ? `${deleting.student?.name || 'Student'} · ${deleting.month}/${deleting.year} · ${formatMoney(
+                deleting.amount,
+                user?.currencyLocale
+              )} (${deleting.status}) will be deleted permanently.${
+                deleting.status === 'paid' || deleting.paidAmount > 0
+                  ? ' Money was already recorded on it, so your collected total will go down.'
+                  : ''
+              }`
+            : ''
+        }
+        busy={deleteBusy}
+        onClose={() => setDeleting(null)}
+        onConfirm={deletePayment}
+      />
     </div>
   );
 }
@@ -715,6 +778,15 @@ function SummaryCard({ label, value, hint }) {
       <p className="text-xs font-semibold text-slate-500">{label}</p>
       <p className="mt-1 font-display text-xl font-semibold text-slate-900">{value}</p>
       {hint ? <p className="mt-0.5 text-xs text-slate-500">{hint}</p> : null}
+    </div>
+  );
+}
+
+function ReadOnly({ label, value }) {
+  return (
+    <div>
+      <p className="mb-1 text-xs font-medium text-slate-600">{label}</p>
+      <p className="break-words py-2 text-sm font-semibold text-slate-900">{value}</p>
     </div>
   );
 }

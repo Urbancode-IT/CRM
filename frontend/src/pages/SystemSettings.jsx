@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { BRAND_NAME } from '../constants/brand';
 import Modal from '../components/Modal';
+import StatusBadge from '../components/StatusBadge';
 import {
   RolesPanel,
   BranchesPanel,
@@ -1501,7 +1502,25 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
           </Panel>
         ) : null}
 
-        {tab === 'api' && apiForm ? (
+        {tab === 'api' && apiForm && overview?.api?.managedByPlatform ? (
+          <Panel
+            title="API & webhooks"
+            subtitle="UrbanCode sets up webhooks on the platform. This page shows the status only."
+            night={night}
+          >
+            <CardShell night={night}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className={`text-sm font-semibold ${text}`}>Webhook</p>
+                  <p className={`mt-1 break-all text-xs ${muted}`}>{apiForm.webhookUrl || 'No URL set'}</p>
+                </div>
+                <StatusBadge status={apiForm.webhooksEnabled && apiForm.webhookUrl ? 'enabled' : 'off'} />
+              </div>
+            </CardShell>
+          </Panel>
+        ) : null}
+
+        {tab === 'api' && apiForm && !overview?.api?.managedByPlatform ? (
           <Panel
             title="API & webhooks"
             subtitle="Outbound hooks for fee paid, lead created, and attendance events. Secrets stay on the server."
