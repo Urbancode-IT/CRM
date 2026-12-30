@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { IconButton, TrashIcon } from '../components/icons';
+import { useAuth } from '../context/AuthContext';
+import { getApiErrorMessage } from '../utils/apiError';
+import { isWorkspaceStaff } from '../utils/roles';
+import { toastError, toastSuccess } from '../utils/toast';
 
 const emptyForm = {
   title: '',
@@ -15,6 +21,10 @@ const emptyForm = {
 };
 
 export default function Tasks() {
+  const { user } = useAuth();
+  const canDelete = isWorkspaceStaff(user);
+  const [deleting, setDeleting] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [students, setStudents] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
@@ -118,6 +128,20 @@ export default function Tasks() {
       setError(err.response?.data?.message || 'Failed to create task');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function deleteTask() {
+    setDeleteBusy(true);
+    try {
+      await api.delete(`/tasks/${deleting._id}`);
+      setTasks((prev) => prev.filter((t) => t._id !== deleting._id));
+      toastSuccess('Task deleted');
+    } catch (err) {
+      toastError(getApiErrorMessage(err, 'Could not delete task'));
+    } finally {
+      setDeleteBusy(false);
+      setDeleting(null);
     }
   }
 
@@ -377,9 +401,9 @@ export default function Tasks() {
         {visibleTasks.map((t) => (
           <div
             key={t._id}
-            className="card flex items-center justify-between p-4"
+            className="card flex items-center justify-between gap-3 p-4"
           >
-            <div>
+            <div className="min-w-0 break-words">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-slate-900">{t.title}</span>
                 {t.recurring && (
@@ -414,6 +438,7 @@ export default function Tasks() {
               </p>
               {t.description && <p className="mt-1 text-sm text-slate-600">{t.description}</p>}
             </div>
+            <div className="flex shrink-0 items-center gap-1">
             <select
               value={t.status}
               onChange={(e) => updateStatus(t._id, e.target.value)}
@@ -429,6 +454,12 @@ export default function Tasks() {
               <option value="in_progress">In progress</option>
               <option value="completed">Completed</option>
             </select>
+            {canDelete ? (
+              <IconButton label={`Delete ${t.title}`} tone="danger" onClick={() => setDeleting(t)}>
+                <TrashIcon className="h-4 w-4" />
+              </IconButton>
+            ) : null}
+            </div>
           </div>
         ))}
         {visibleTasks.length === 0 && (
@@ -437,6 +468,16 @@ export default function Tasks() {
           </p>
         )}
       </div>
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title="Delete task?"
+        message={`“${deleting?.title || ''}” will be deleted permanently.${
+          deleting?.recurring ? ' It repeats, so no new copies will be created either.' : ''
+        }`}
+        busy={deleteBusy}
+        onClose={() => setDeleting(null)}
+        onConfirm={deleteTask}
+      />
     </div>
   );
 }

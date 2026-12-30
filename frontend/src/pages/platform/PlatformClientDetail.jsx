@@ -3,14 +3,25 @@ import { Link, useParams } from 'react-router-dom';
 import api from '../../services/api';
 import { formatMoney } from '../../utils/format';
 import StatusBadge from '../../components/StatusBadge';
+import EditDialog from '../../components/EditDialog';
+import ClientModulesPanel from './ClientModulesPanel';
 import DatabaseConfigPanel from './DatabaseConfigPanel';
 import IntegrationConfigPanel from './IntegrationConfigPanel';
+
+const CLIENT_FIELDS = [
+  { key: 'name', label: 'Business name', required: true, wide: true },
+  { key: 'ownerName', label: 'Owner name', required: true },
+  { key: 'ownerEmail', label: 'Owner email', type: 'email', required: true },
+  { key: 'phone', label: 'Phone', type: 'tel' },
+  { key: 'address', label: 'Address' },
+];
 
 export default function PlatformClientDetail() {
   const { id } = useParams();
   const [client, setClient] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [editing, setEditing] = useState(false);
 
   async function load() {
     const res = await api.get(`/platform/clients/${id}`);
@@ -20,6 +31,21 @@ export default function PlatformClientDetail() {
   useEffect(() => {
     load().catch((err) => setError(err.response?.data?.message || 'Failed to load client'));
   }, [id]);
+
+  async function saveClient(values) {
+    await api.patch(`/platform/clients/${id}`, {
+      name: values.name.trim(),
+      owner: {
+        name: values.ownerName.trim(),
+        email: values.ownerEmail.trim(),
+        phone: values.phone.trim(),
+        address: values.address.trim(),
+      },
+    });
+    setEditing(false);
+    setMessage('Client details updated.');
+    await load();
+  }
 
   async function setSubscription(status) {
     if (!window.confirm(`Set subscription to ${status}? Client CRM data will not be deleted.`)) return;
@@ -38,7 +64,6 @@ export default function PlatformClientDetail() {
   if (error) return <p className="alert alert-error">{error}</p>;
   if (!client) return <p className="text-sm text-slate-500">Loading client...</p>;
 
-  const enabledModules = (client.modules || []).filter((mod) => mod.enabled);
   const integrationRows = client.integrations || [];
 
   return (
@@ -57,6 +82,9 @@ export default function PlatformClientDetail() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+            Edit details
+          </button>
           <button type="button" className="btn btn-secondary" onClick={() => setClientStatus('active')}>
             Activate client
           </button>
@@ -75,7 +103,9 @@ export default function PlatformClientDetail() {
           <Info label="Plan" value={client.subscription?.plan?.name || '—'} />
           <Info label="Subscription" value={<StatusBadge status={client.subscription?.status} />} />
           <Info label="Database" value={<StatusBadge status={client.database?.statusLabel || 'Not Configured'} />} />
-          <Info label="Owner" value={client.owner?.email || '—'} />
+          <Info label="Owner" value={[client.owner?.name, client.owner?.email].filter(Boolean).join(' · ') || '—'} />
+          <Info label="Phone" value={client.owner?.phone || '—'} />
+          <Info label="Address" value={client.owner?.address || '—'} />
           <Info label="Slug" value={client.slug || '—'} />
         </div>
       </section>
@@ -115,17 +145,7 @@ export default function PlatformClientDetail() {
 
       <section className="space-y-3">
         <h2 className="text-base font-bold text-slate-900">Modules and billing</h2>
-        <div className="card p-4">
-          <h3 className="text-sm font-semibold">Enabled modules</h3>
-          <p className="mt-2 text-sm text-slate-600">{enabledModules.length ? null : 'None'}</p>
-          <div className="flex flex-wrap gap-2">
-            {enabledModules.map((mod) => (
-              <span key={mod.key || mod.name} className="badge badge-neutral">
-                {mod.name}
-              </span>
-            ))}
-          </div>
-        </div>
+        <ClientModulesPanel tenantId={client.id} current={client.modules || []} onChanged={load} />
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-secondary" onClick={() => setSubscription('active')}>
             Reactivate subscription
@@ -153,6 +173,21 @@ export default function PlatformClientDetail() {
       <p className="text-xs text-slate-500">
         Student and fee rows are never shown here. Configure database and integrations only as Super Admin.
       </p>
+      <EditDialog
+        open={editing}
+        title="Edit client details"
+        fields={CLIENT_FIELDS}
+        initial={{
+          name: client.name,
+          ownerName: client.owner?.name,
+          ownerEmail: client.owner?.email,
+          phone: client.owner?.phone,
+          address: client.owner?.address,
+        }}
+        note="This changes the contact details only. The owner still signs in with the same login email."
+        onSave={saveClient}
+        onClose={() => setEditing(false)}
+      />
     </div>
   );
 }
