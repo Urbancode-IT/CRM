@@ -44,33 +44,33 @@ export default function InviteAccept() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <form onSubmit={accept} className="w-full max-w-md rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
+      <form onSubmit={accept} className="card w-full max-w-md p-6">
         <div className="mb-4 flex items-center gap-2">
           <BrandMark className="h-8 w-8" />
           <span className="font-display text-lg font-semibold">{BRAND_NAME}</span>
         </div>
-        <h1 className="text-lg font-semibold">Accept invite</h1>
+        <h1 className="page-title">Accept invite</h1>
         {preview && (
           <p className="mt-1 text-sm text-slate-500">
             Join <strong>{preview.workspaceName}</strong> as {preview.role} ({preview.email})
           </p>
         )}
-        {error && <div className="mt-3 rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
+        {error && <div className="alert alert-error mt-3">{error}</div>}
         <div className="mt-4 space-y-3">
           <input
             placeholder="Your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+            className="input w-full"
           />
           <input
             type="password"
             placeholder="Set password (min 6)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+            className="input w-full"
           />
-          <button type="submit" className="w-full rounded-md bg-brand-600 px-3 py-2 text-sm text-white">
+          <button type="submit" className="btn btn-primary w-full">
             Join workspace
           </button>
           <Link to="/login" className="block text-center text-xs text-slate-500 underline">

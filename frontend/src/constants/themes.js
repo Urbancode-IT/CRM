@@ -187,7 +187,7 @@ export function resolveThemeColors(theme, appearance = DEFAULT_APPEARANCE_ID) {
     sidebar,
     sidebarActive,
     sidebarHover: isLite ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.06)',
-    sidebarText: isLite ? '#1e293b' : '#f0e8ec',
-    sidebarMuted: isLite ? '#64748b' : '#b89aa3',
+    sidebarText: isLite ? '#1e293b' : '#e2e8f0',
+    sidebarMuted: isLite ? '#64748b' : '#8fa3ba',
   };
 }

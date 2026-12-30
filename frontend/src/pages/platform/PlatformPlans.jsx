@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
+import StatusBadge from '../../components/StatusBadge';
 
 export default function PlatformPlans() {
   const [plans, setPlans] = useState([]);
@@ -48,32 +49,50 @@ export default function PlatformPlans() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold">Plans</h1>
-      {error ? <p className="mt-2 text-sm text-rose-600">{error}</p> : null}
-      <form onSubmit={createPlan} className="mt-4 grid gap-2 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-5">
-        <input name="code" required placeholder="code" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-        <input name="name" required placeholder="name" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-        <input name="priceMonthly" type="number" placeholder="monthly" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-        <input name="priceYearly" type="number" placeholder="yearly" className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-        <button type="submit" className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+      <h1 className="page-title">Plans</h1>
+      <p className="page-subtitle">
+        Set prices and choose which modules each plan includes. Prices save when you leave the field.
+      </p>
+      {error ? <p className="alert alert-error mt-2">{error}</p> : null}
+      <form onSubmit={createPlan} className="card mt-6 grid items-end gap-4 p-5 sm:grid-cols-2 lg:grid-cols-5">
+        <label className="field-label mb-0">
+          Plan code
+          <input name="code" required placeholder="growth" className="input mt-1 w-full font-normal" />
+        </label>
+        <label className="field-label mb-0">
+          Plan name
+          <input name="name" required placeholder="Growth" className="input mt-1 w-full font-normal" />
+        </label>
+        <label className="field-label mb-0">
+          Monthly price
+          <input name="priceMonthly" type="number" placeholder="0" className="input mt-1 w-full font-normal" />
+        </label>
+        <label className="field-label mb-0">
+          Yearly price
+          <input name="priceYearly" type="number" placeholder="0" className="input mt-1 w-full font-normal" />
+        </label>
+        <button type="submit" className="btn btn-primary">
           Create plan
         </button>
       </form>
       <div className="mt-4 space-y-4">
         {plans.map((plan) => (
-          <div key={plan.id} className="rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center justify-between">
+          <div key={plan.id} className="card p-5">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="font-semibold">{plan.name}</div>
-                <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-500">
-                  <span>{plan.code}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-bold text-slate-900">{plan.name}</span>
+                  <span className="badge badge-neutral">{plan.code}</span>
+                  <StatusBadge status={plan.isActive ? 'active' : 'inactive'} />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-4 text-xs font-semibold text-slate-600">
                   <label>
                     Monthly
                     <input
                       type="number"
                       defaultValue={plan.priceMonthly}
                       onBlur={(e) => savePricing(plan, 'priceMonthly', e.target.value)}
-                      className="ml-1 w-20 rounded border border-slate-200 px-1 py-0.5"
+                      className="input input-sm ml-2 w-24 font-normal"
                     />
                   </label>
                   <label>
@@ -82,16 +101,16 @@ export default function PlatformPlans() {
                       type="number"
                       defaultValue={plan.priceYearly}
                       onBlur={(e) => savePricing(plan, 'priceYearly', e.target.value)}
-                      className="ml-1 w-20 rounded border border-slate-200 px-1 py-0.5"
+                      className="input input-sm ml-2 w-24 font-normal"
                     />
                   </label>
                 </div>
               </div>
-              <button type="button" className="text-xs underline" onClick={() => toggleActive(plan)}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => toggleActive(plan)}>
                 {plan.isActive ? 'Disable' : 'Enable'}
               </button>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
               {modules.map((mod) => {
                 const on = (plan.modules || []).includes(mod.key);
                 return (
@@ -99,7 +118,12 @@ export default function PlatformPlans() {
                     key={mod.key}
                     type="button"
                     onClick={() => toggleModule(plan, mod.key)}
-                    className={`rounded-full px-2.5 py-1 text-xs ${on ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}
+                    aria-pressed={on}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition ${
+                      on
+                        ? 'border-brand-600 bg-brand-600 text-white'
+                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                    }`}
                   >
                     {mod.name}
                   </button>

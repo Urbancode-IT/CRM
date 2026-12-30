@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import BrandMark from './BrandMark';
 import Modal from './Modal';
+import { NavIcon } from './icons';
 import { BRAND_NAME } from '../constants/brand';
 import { useTheme } from '../context/ThemeContext';
 
@@ -26,14 +27,6 @@ function folderContainsLocation(folder, location) {
     const base = String(item.path).split('?')[0];
     return location.pathname === base;
   });
-}
-
-function FolderIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-      <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
-    </svg>
-  );
 }
 
 function PlusIcon({ className = 'h-3.5 w-3.5' }) {
@@ -67,131 +60,41 @@ function TrashIcon({ className = 'h-3.5 w-3.5' }) {
   );
 }
 
-function HomeIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
-    </svg>
-  );
-}
-
-function UsersIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="3" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a3 3 0 0 1 0 5.74" />
-    </svg>
-  );
-}
-
-function CalendarIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path strokeLinecap="round" d="M3 10h18M8 3v4M16 3v4" />
-    </svg>
-  );
-}
-
-function WalletIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9z" />
-      <path strokeLinecap="round" d="M3 10h18" />
-      <circle cx="16.5" cy="14.5" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-function CheckListIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 6h11M9 12h11M9 18h11M4.5 6.5l1 1 2-2M4.5 12.5l1 1 2-2M4.5 18.5l1 1 2-2" />
-    </svg>
-  );
-}
-
-function GridIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-      <rect x="3" y="14" width="7" height="7" rx="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" />
-    </svg>
-  );
-}
-
-function FormIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M8 6h8M8 10h8M8 14h5" />
-      <rect x="4" y="3" width="16" height="18" rx="2" />
-    </svg>
-  );
-}
-
-function FlowIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <circle cx="6" cy="6" r="2.5" />
-      <circle cx="18" cy="12" r="2.5" />
-      <circle cx="6" cy="18" r="2.5" />
-      <path strokeLinecap="round" d="M8.5 7.5 15.5 11M8.5 16.5 15.5 13" />
-    </svg>
-  );
-}
-
-function CardIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <rect x="3" y="6" width="18" height="12" rx="2" />
-      <path strokeLinecap="round" d="M3 10h18" />
-    </svg>
-  );
-}
-
-function PageIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
-      <path strokeLinecap="round" d="M14 3v5h5" />
-    </svg>
-  );
-}
-
-function GearIcon({ className = 'h-4 w-4' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <circle cx="12" cy="12" r="3" />
-      <path
-        strokeLinecap="round"
-        d="M12 3v2M12 19v2M4.2 6.5l1.8 1M18 16.5l1.8 1M3 12h2M19 12h2M4.2 17.5l1.8-1M18 7.5l1.8-1"
-      />
-    </svg>
-  );
-}
-
-const SECTION_ICON_META = {
-  '/app': { color: '#e4cdcb', Icon: HomeIcon },
-  '/app/students': { color: '#cda09d', Icon: UsersIcon },
-  '/app/batches': { color: '#b8c4a8', Icon: CalendarIcon },
-  '/app/instructors': { color: '#a8b0c9', Icon: UsersIcon },
-  '/app/attendance': { color: '#e8c9a0', Icon: CalendarIcon },
-  '/app/payments': { color: '#d4a09c', Icon: WalletIcon },
-  '/app/tasks': { color: '#c9b0a8', Icon: CheckListIcon },
-  '/app/modules': { color: '#b89a98', Icon: GridIcon },
-  '/app/forms': { color: '#d4b0a8', Icon: FormIcon },
-  '/app/workflows': { color: '#c4a5a0', Icon: FlowIcon },
-  '/app/reports': { color: '#a8b8c9', Icon: PageIcon },
-  '/app/messages': { color: '#a8c4b8', Icon: PageIcon },
-  '/app/centre-desk': { color: '#b8a8c9', Icon: GridIcon },
-  '/app/ops': { color: '#a8c0b8', Icon: CheckListIcon },
-  '/app/recycle-bin': { color: '#c9a8a8', Icon: TrashIcon },
-  '/app/settings': { color: '#a8b0c0', Icon: GearIcon },
-  '/account?section=settings': { color: '#a8b0c0', Icon: GearIcon },
-  '/app/billing': { color: '#e0b89a', Icon: CardIcon },
+const ICON_BY_PATH = {
+  '/app': 'home',
+  '/app/students': 'users',
+  '/app/parents': 'heart',
+  '/app/courses': 'book',
+  '/app/batches': 'layers',
+  '/app/instructors': 'user',
+  '/app/attendance': 'check',
+  '/app/centre-desk?tab=timetable': 'calendar',
+  '/app/tasks': 'list',
+  '/app/centre-desk?tab=homework': 'edit',
+  '/app/payments': 'card',
+  '/app/centre-desk?tab=expenses': 'receipt',
+  '/app/messages': 'message',
+  '/app/reports': 'chart',
+  '/app/ai': 'spark',
+  '/app/centre-desk?tab=payroll': 'receipt',
+  '/app/centre-desk?tab=leaves': 'clock',
+  '/app/centre-desk?tab=whatsapp': 'sync',
+  '/app/centre-desk?tab=announcements': 'megaphone',
+  '/app/centre-desk?tab=trials': 'calendar',
+  '/app/centre-desk?tab=classes': 'video',
+  '/app/centre-desk?tab=referrals': 'share',
+  '/app/ops?tab=consent': 'page',
+  '/app/ops?tab=notes': 'edit',
+  '/app/ops?tab=transport': 'truck',
+  '/app/ops?tab=inventory': 'box',
+  '/app/ops?tab=lost': 'search',
+  '/app/modules': 'grid',
+  '/app/forms': 'page',
+  '/app/workflows': 'flow',
+  '/app/recycle-bin': 'trash',
+  '/account?section=settings': 'settings',
+  '/app/settings': 'settings',
+  '/app/billing': 'card',
 };
 
 /** Foldable sidebar — one link per feature (not mega Centre desk / Ops only). */
@@ -280,29 +183,8 @@ const NAV_FOLDERS = [
   },
 ];
 
-function sectionVisual(section, fallbackColor) {
-  if (section.path && SECTION_ICON_META[section.path]) {
-    return SECTION_ICON_META[section.path];
-  }
-  if (section.linkedModuleId) {
-    return { color: '#b89a98', Icon: GridIcon };
-  }
-  return { color: fallbackColor, Icon: PageIcon };
-}
-
-function PaletteIcon({ className = 'h-3.5 w-3.5' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M12 3a9 9 0 0 0 0 18h1.5a2.5 2.5 0 0 0 0-5H13a1 1 0 0 1 0-2h3.5A9 9 0 0 0 12 3z"
-      />
-      <circle cx="7.5" cy="10" r="1" fill="currentColor" stroke="none" />
-      <circle cx="10.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
-      <circle cx="14.5" cy="8" r="1" fill="currentColor" stroke="none" />
-    </svg>
-  );
+function sectionIcon(section) {
+  return ICON_BY_PATH[section.path] || (section.linkedModuleId ? 'grid' : 'page');
 }
 
 export default function Sidebar({ user, logout, open, onClose }) {
@@ -310,7 +192,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
   const location = useLocation();
   const { colors: BRAND_COLOR, appearanceId, openCustomize } = useTheme();
   const sidebarLite = appearanceId === 'lite';
-  const iconTone = sidebarLite ? BRAND_COLOR[600] : BRAND_COLOR[300];
+  const iconTone = BRAND_COLOR.sidebarMuted;
   const borderSubtle = sidebarLite ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)';
   const hoverBg = BRAND_COLOR.sidebarHover;
   const [modules, setModules] = useState([]);
@@ -520,8 +402,8 @@ export default function Sidebar({ user, logout, open, onClose }) {
         onClick={onClose}
       />
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col transition-transform lg:static lg:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col transition lg:visible lg:static lg:translate-x-0 ${
+          open ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
         style={{ backgroundColor: BRAND_COLOR.sidebar, color: BRAND_COLOR.sidebarText }}
       >
@@ -554,7 +436,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
 
         <div className="flex items-center justify-between px-4 pb-1 pt-4">
           <span
-            className="text-[10px] font-semibold uppercase tracking-[0.14em]"
+            className="text-xs font-semibold"
             style={{ color: BRAND_COLOR.sidebarMuted }}
           >
             Menu
@@ -637,11 +519,8 @@ export default function Sidebar({ user, logout, open, onClose }) {
                     <span style={{ color: BRAND_COLOR.sidebarMuted }}>
                       <ChevronIcon open={isOpen} className="h-3.5 w-3.5 shrink-0" />
                     </span>
-                    <span style={{ color: iconTone }}>
-                      <FolderIcon className="h-3.5 w-3.5 shrink-0" />
-                    </span>
                     <span
-                      className="min-w-0 flex-1 truncate text-[12px] font-semibold uppercase tracking-wide"
+                      className="min-w-0 flex-1 truncate text-xs font-semibold"
                       style={{ color: BRAND_COLOR.sidebarMuted }}
                     >
                       {folder.name}
@@ -651,14 +530,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
                     <div className="mt-0.5 space-y-0.5">
                       {visibleItems.map((item) => {
                         const basePath = String(item.path).split('?')[0];
-                        const { color, Icon } = sectionVisual(
-                          {
-                            path: SECTION_ICON_META[item.path] ? item.path : basePath,
-                            name: item.name,
-                          },
-                          iconTone
-                        );
-                        const linkIconColor = sidebarLite ? BRAND_COLOR[700] : color;
+                        const iconName = sectionIcon(item);
                         const active = pathIsActive(item.path, location);
                         return (
                           <NavLink
@@ -666,7 +538,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
                             to={item.path}
                             end={basePath === '/app'}
                             onClick={onClose}
-                            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition"
+                            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 lg:py-1.5 text-[13px] font-medium transition"
                             style={{
                               backgroundColor: active ? BRAND_COLOR.sidebarActive : undefined,
                               color: active ? '#ffffff' : BRAND_COLOR.sidebarText,
@@ -674,9 +546,9 @@ export default function Sidebar({ user, logout, open, onClose }) {
                           >
                             <span
                               className="shrink-0"
-                              style={{ color: active ? '#ffffff' : linkIconColor }}
+                              style={{ color: active ? '#ffffff' : iconTone }}
                             >
-                              <Icon className="h-[18px] w-[18px]" />
+                              <NavIcon name={iconName} />
                             </span>
                             <span className="truncate">{item.name}</span>
                           </NavLink>
@@ -717,11 +589,8 @@ export default function Sidebar({ user, logout, open, onClose }) {
                     <span style={{ color: BRAND_COLOR.sidebarMuted }}>
                       <ChevronIcon open={isOpen} className="h-3.5 w-3.5 shrink-0" />
                     </span>
-                    <span style={{ color: iconTone }}>
-                      <FolderIcon className="h-3.5 w-3.5 shrink-0" />
-                    </span>
                     <span
-                      className="min-w-0 flex-1 truncate text-[12px] font-semibold uppercase tracking-wide"
+                      className="min-w-0 flex-1 truncate text-xs font-semibold"
                       style={{ color: BRAND_COLOR.sidebarMuted }}
                     >
                       {mod.name}
@@ -762,8 +631,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
                         </button>
                       ) : (
                         mod.sections.map((section) => {
-                          const { color, Icon } = sectionVisual(section, iconTone);
-                          const linkIconColor = sidebarLite ? BRAND_COLOR[700] : color;
+                          const iconName = sectionIcon(section);
                           return (
                             <div
                               key={section.id}
@@ -773,7 +641,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
                                 to={sectionTo(mod.id, section)}
                                 end={section.path === '/app'}
                                 onClick={onClose}
-                                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition"
+                                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 lg:py-1.5 text-[13px] font-medium transition"
                                 style={({ isActive }) => ({
                                   backgroundColor: isActive ? BRAND_COLOR.sidebarActive : undefined,
                                   color: isActive ? '#ffffff' : BRAND_COLOR.sidebarText,
@@ -783,9 +651,9 @@ export default function Sidebar({ user, logout, open, onClose }) {
                                   <>
                                     <span
                                       className="shrink-0"
-                                      style={{ color: isActive ? '#ffffff' : linkIconColor }}
+                                      style={{ color: isActive ? '#ffffff' : iconTone }}
                                     >
-                                      <Icon className="h-[18px] w-[18px]" />
+                                      <NavIcon name={iconName} />
                                     </span>
                                     <span className="truncate">{section.name}</span>
                                   </>
@@ -841,7 +709,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
                 {user?.membershipRole ? ` · ${user.membershipRole}` : ''}
               </span>
               <span className="mt-0.5 flex items-center gap-1 text-[10px]" style={{ color: BRAND_COLOR.sidebarMuted }}>
-                <PaletteIcon />
+                <NavIcon name="palette" className="h-3.5 w-3.5" />
                 Customize theme
               </span>
             </span>
@@ -883,7 +751,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
                 setNameDialog(null);
                 setNotice('');
               }}
-              className="rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="btn btn-secondary"
             >
               Cancel
             </button>
@@ -891,7 +759,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
               type="submit"
               form="sidebar-name-form"
               disabled={submitting}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+              className="btn btn-primary"
             >
               {submitting ? 'Saving...' : 'Save'}
             </button>
@@ -904,10 +772,10 @@ export default function Sidebar({ user, logout, open, onClose }) {
             value={nameDialog?.value || ''}
             onChange={(e) => setNameDialog((d) => ({ ...d, value: e.target.value }))}
             placeholder={nameDialog?.mode === 'module' ? 'e.g. Support' : 'e.g. Tickets'}
-            className="w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+            className="input w-full"
           />
           {notice && nameDialog ? (
-            <p className="mt-2 text-xs text-[#d03b3b]">{notice}</p>
+            <p className="mt-2 text-xs text-red-600">{notice}</p>
           ) : null}
         </form>
       </Modal>
@@ -930,7 +798,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
                 setConfirmDialog(null);
                 setNotice('');
               }}
-              className="rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="btn btn-secondary"
             >
               Cancel
             </button>
@@ -938,7 +806,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
               type="button"
               disabled={submitting}
               onClick={confirmDelete}
-              className="rounded-md bg-[#d03b3b] px-4 py-2 text-sm font-medium text-white hover:bg-[#b83333] disabled:opacity-60"
+              className="btn btn-danger"
             >
               {submitting ? 'Deleting...' : 'Delete'}
             </button>
@@ -946,7 +814,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
         }
       >
         <p className="text-sm text-slate-600">{confirmDialog?.message}</p>
-        {notice && confirmDialog ? <p className="mt-2 text-xs text-[#d03b3b]">{notice}</p> : null}
+        {notice && confirmDialog ? <p className="mt-2 text-xs text-red-600">{notice}</p> : null}
       </Modal>
     </>
   );

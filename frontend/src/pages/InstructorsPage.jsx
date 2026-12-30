@@ -10,10 +10,10 @@ import { isValidNationalNumber, parseStoredPhone } from '../utils/phone';
 const FIELD_TYPES = ['text', 'number', 'email', 'phone', 'date', 'dropdown', 'textarea'];
 
 const ATT_STATUS = [
-  { id: 'present', label: 'Present', active: 'bg-[#0ca30c] text-white', idle: 'bg-slate-100 text-slate-800' },
-  { id: 'late', label: 'Late', active: 'bg-[#b8790f] text-white', idle: 'bg-slate-100 text-slate-800' },
-  { id: 'absent', label: 'Absent', active: 'bg-[#d03b3b] text-white', idle: 'bg-slate-100 text-slate-800' },
-  { id: 'holiday', label: 'Holiday', active: 'bg-[#4338ca] text-white', idle: 'bg-slate-100 text-slate-800' },
+  { id: 'present', label: 'Present', active: 'bg-emerald-700 text-white', idle: 'bg-slate-100 text-slate-800' },
+  { id: 'late', label: 'Late', active: 'bg-amber-700 text-white', idle: 'bg-slate-100 text-slate-800' },
+  { id: 'absent', label: 'Absent', active: 'bg-red-600 text-white', idle: 'bg-slate-100 text-slate-800' },
+  { id: 'holiday', label: 'Holiday', active: 'bg-indigo-700 text-white', idle: 'bg-slate-100 text-slate-800' },
 ];
 
 const emptyForm = {
@@ -336,7 +336,7 @@ export default function InstructorsPage() {
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">Instructors</h1>
+            <h1 className="page-title">Instructors</h1>
             <p className="text-sm text-slate-500">
               Add coaches, assign batches, mark attendance. For login access: set the same email here,
               then invite them as role <span className="font-medium text-slate-700">Instructor</span> from Account → Team.
@@ -345,19 +345,19 @@ export default function InstructorsPage() {
           <button
             type="button"
             onClick={() => (showForm ? (setShowForm(false), setEditingId(null)) : openCreate())}
-            className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+            className="btn btn-primary"
           >
             {showForm ? 'Cancel' : 'Add instructor'}
           </button>
         </div>
 
-        {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
         {message && <div className="text-sm text-slate-600">{message}</div>}
 
         {showForm && (
           <form
             onSubmit={handleSubmit}
-            className="grid gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm md:grid-cols-2"
+            className="card grid gap-3 p-4 md:grid-cols-2"
           >
             <Field label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
             <PhoneInput
@@ -399,7 +399,7 @@ export default function InstructorsPage() {
                     customValues: { ...form.customValues, branchId: e.target.value },
                   })
                 }
-                className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                className="input w-full"
               >
                 <option value="">No branch</option>
                 {branches.map((b) => (
@@ -414,7 +414,7 @@ export default function InstructorsPage() {
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                className="input w-full"
               >
                 <option value="active">active</option>
                 <option value="inactive">inactive</option>
@@ -440,12 +440,12 @@ export default function InstructorsPage() {
                 rows={2}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                className="input w-full"
               />
             </div>
 
             <div className="md:col-span-2 rounded-lg border border-brand-100 bg-brand-50/40 p-3">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p className="mb-2 text-xs font-semibold text-slate-500">
                 Assign batches
               </p>
               {batches.length === 0 ? (
@@ -491,7 +491,7 @@ export default function InstructorsPage() {
                   <button
                     type="button"
                     onClick={() => setShowAddField(true)}
-                    className="rounded-md border border-brand-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50"
+                    className="btn btn-secondary"
                   >
                     + Add field
                   </button>
@@ -502,12 +502,12 @@ export default function InstructorsPage() {
                       placeholder="Field name"
                       value={fieldForm.name}
                       onChange={(e) => setFieldForm({ ...fieldForm, name: e.target.value })}
-                      className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+                      className="input"
                     />
                     <select
                       value={fieldForm.type}
                       onChange={(e) => setFieldForm({ ...fieldForm, type: e.target.value })}
-                      className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+                      className="input"
                     >
                       {FIELD_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -520,7 +520,7 @@ export default function InstructorsPage() {
                         placeholder="Options (comma separated)"
                         value={fieldForm.options}
                         onChange={(e) => setFieldForm({ ...fieldForm, options: e.target.value })}
-                        className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+                        className="input"
                       />
                     ) : (
                       <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -537,7 +537,7 @@ export default function InstructorsPage() {
                         type="button"
                         disabled={fieldBusy}
                         onClick={handleAddField}
-                        className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+                        className="btn btn-primary"
                       >
                         {fieldBusy ? 'Saving...' : 'Save field'}
                       </button>
@@ -547,7 +547,7 @@ export default function InstructorsPage() {
                           setShowAddField(false);
                           setFieldForm(emptyFieldForm);
                         }}
-                        className="rounded-md border border-brand-200 px-3 py-2 text-sm text-slate-600"
+                        className="btn btn-secondary"
                       >
                         Cancel
                       </button>
@@ -561,7 +561,7 @@ export default function InstructorsPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {saving ? 'Saving...' : editingId ? 'Update instructor' : 'Save instructor'}
               </button>
@@ -576,7 +576,7 @@ export default function InstructorsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name..."
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+              className="input w-full"
             />
           </div>
           <div>
@@ -584,7 +584,7 @@ export default function InstructorsPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+              className="input"
             >
               <option value="">All</option>
               <option value="active">Active</option>
@@ -597,7 +597,7 @@ export default function InstructorsPage() {
               <select
                 value={branchFilter}
                 onChange={(e) => setBranchFilter(e.target.value)}
-                className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+                className="input"
               >
                 <option value="">All branches</option>
                 {branches.map((b) => (
@@ -611,7 +611,7 @@ export default function InstructorsPage() {
           ) : null}
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
+        <div className="card overflow-x-auto">
           <table className="w-full min-w-[720px] table-fixed text-sm">
             <colgroup>
               <col className="w-[22%]" />
@@ -621,14 +621,14 @@ export default function InstructorsPage() {
               <col className="w-[10%]" />
               <col className="w-[12%]" />
             </colgroup>
-            <thead className="bg-brand-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="table-head">
               <tr>
-                <th className="px-4 py-2.5 text-left font-medium">Name</th>
-                <th className="px-4 py-2.5 text-left font-medium">Contact</th>
-                <th className="px-4 py-2.5 text-left font-medium">Specialties</th>
-                <th className="px-4 py-2.5 text-left font-medium">Batches</th>
-                <th className="px-2 py-2.5 text-center font-medium">Status</th>
-                <th className="px-2 py-2.5 text-center font-medium">Actions</th>
+                <th className="px-4 py-2.5 text-left">Name</th>
+                <th className="px-4 py-2.5 text-left">Contact</th>
+                <th className="px-4 py-2.5 text-left">Specialties</th>
+                <th className="px-4 py-2.5 text-left">Batches</th>
+                <th className="px-2 py-2.5 text-center">Status</th>
+                <th className="px-2 py-2.5 text-center">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -654,7 +654,7 @@ export default function InstructorsPage() {
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs ${
                         i.status === 'active'
-                          ? 'bg-[#eaf7ea] text-[#0ca30c]'
+                          ? 'bg-emerald-50 text-emerald-700'
                           : 'bg-slate-100 text-slate-500'
                       }`}
                     >
@@ -673,7 +673,7 @@ export default function InstructorsPage() {
                       <button
                         type="button"
                         onClick={() => setConfirmDelete({ id: i._id, name: i.name })}
-                        className="text-xs font-medium text-[#d03b3b] hover:underline"
+                        className="link-danger"
                       >
                         Delete
                       </button>
@@ -703,7 +703,7 @@ export default function InstructorsPage() {
             type="date"
             value={attDate}
             onChange={(e) => setAttDate(e.target.value)}
-            className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+            className="input"
           />
         </div>
 
@@ -712,7 +712,7 @@ export default function InstructorsPage() {
             type="button"
             onClick={() => markAllAtt('present')}
             disabled={!activeInstructors.length}
-            className="rounded-md border border-[#0ca30c]/30 bg-[#eaf7ea] px-3 py-1.5 text-xs font-medium text-[#0ca30c] disabled:opacity-50"
+            className="btn btn-soft-green btn-sm"
           >
             Mark all Present
           </button>
@@ -720,22 +720,22 @@ export default function InstructorsPage() {
             type="button"
             onClick={() => markAllAtt('holiday')}
             disabled={!activeInstructors.length}
-            className="rounded-md border border-[#4338ca]/30 bg-[#eef2ff] px-3 py-1.5 text-xs font-medium text-[#4338ca] disabled:opacity-50"
+            className="btn btn-soft-indigo btn-sm"
           >
             Mark day Holiday
           </button>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
+        <div className="card overflow-x-auto">
           <table className="w-full min-w-[520px] table-fixed text-sm">
             <colgroup>
               <col className="w-[35%]" />
               <col className="w-[65%]" />
             </colgroup>
-            <thead className="bg-brand-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="table-head">
               <tr>
-                <th className="px-4 py-2.5 text-left font-medium">Instructor</th>
-                <th className="px-4 py-2.5 text-left font-medium">Status</th>
+                <th className="px-4 py-2.5 text-left">Instructor</th>
+                <th className="px-4 py-2.5 text-left">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -779,7 +779,7 @@ export default function InstructorsPage() {
             type="button"
             onClick={saveAttendance}
             disabled={attSaving || !activeInstructors.length}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="btn btn-primary"
           >
             {attSaving ? 'Saving...' : 'Save instructor attendance'}
           </button>
@@ -813,15 +813,14 @@ function Field({ label, value, onChange, type = 'text', required = false, maxLen
         maxLength={maxLength}
         inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+        className="input w-full"
       />
     </div>
   );
 }
 
 function CustomFieldInput({ field, value, onChange, onDelete, busy }) {
-  const inputClass =
-    'w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none';
+  const inputClass = 'input w-full';
 
   return (
     <div>

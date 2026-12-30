@@ -15,25 +15,25 @@ const STATUS_OPTIONS = [
   {
     id: 'present',
     label: 'Present',
-    active: 'bg-[#0ca30c] text-white ring-2 ring-[#0ca30c]/30',
+    active: 'bg-emerald-700 text-white ring-2 ring-emerald-700/30',
     idle: 'bg-slate-100 text-slate-800 hover:bg-slate-200',
   },
   {
     id: 'late',
     label: 'Late',
-    active: 'bg-[#b8790f] text-white ring-2 ring-[#b8790f]/30',
+    active: 'bg-amber-700 text-white ring-2 ring-amber-700/30',
     idle: 'bg-slate-100 text-slate-800 hover:bg-slate-200',
   },
   {
     id: 'absent',
     label: 'Absent',
-    active: 'bg-[#d03b3b] text-white ring-2 ring-[#d03b3b]/30',
+    active: 'bg-red-600 text-white ring-2 ring-red-600/30',
     idle: 'bg-slate-100 text-slate-800 hover:bg-slate-200',
   },
   {
     id: 'holiday',
     label: 'Holiday',
-    active: 'bg-[#4338ca] text-white ring-2 ring-[#4338ca]/30',
+    active: 'bg-indigo-700 text-white ring-2 ring-indigo-700/30',
     idle: 'bg-slate-100 text-slate-800 hover:bg-slate-200',
   },
 ];
@@ -245,7 +245,7 @@ export default function Attendance() {
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">Attendance</h1>
+            <h1 className="page-title">Attendance</h1>
             <p className="mt-0.5 text-xs text-slate-500">
               Mark students and instructors for the same date. Switch tabs below.
             </p>
@@ -255,7 +255,7 @@ export default function Attendance() {
               type="button"
               onClick={loadCheckInQr}
               disabled={qrBusy}
-              className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+              className="btn btn-secondary"
             >
               {qrBusy ? 'QR…' : showQr ? 'Refresh QR' : 'Show check-in QR'}
             </button>
@@ -263,13 +263,13 @@ export default function Attendance() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+              className="input"
             />
           </div>
         </div>
 
         {showQr && qr ? (
-          <div className="flex flex-wrap items-start gap-4 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="card flex flex-wrap items-start gap-4 p-4">
             <img
               src={qr.qrImageUrl}
               alt="Attendance check-in QR"
@@ -292,14 +292,14 @@ export default function Attendance() {
                 <button
                   type="button"
                   onClick={() => navigator.clipboard?.writeText(qr.checkInUrl)}
-                  className="rounded-md border border-slate-200 px-2 py-1 text-xs"
+                  className="btn btn-secondary btn-sm"
                 >
                   Copy link
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowQr(false)}
-                  className="rounded-md border border-slate-200 px-2 py-1 text-xs"
+                  className="btn btn-secondary btn-sm"
                 >
                   Hide
                 </button>
@@ -338,7 +338,7 @@ export default function Attendance() {
                 type="button"
                 onClick={() => markAllInstructors('present')}
                 disabled={!instructors.length}
-                className="rounded-md border border-[#0ca30c]/30 bg-[#eaf7ea] px-3 py-1.5 text-xs font-medium text-[#0ca30c] disabled:opacity-50"
+                className="btn btn-soft-green btn-sm"
               >
                 Mark all Present
               </button>
@@ -346,7 +346,7 @@ export default function Attendance() {
                 type="button"
                 onClick={() => markAllInstructors('absent')}
                 disabled={!instructors.length}
-                className="rounded-md border border-[#d03b3b]/30 bg-[#fdeaea] px-3 py-1.5 text-xs font-medium text-[#d03b3b] disabled:opacity-50"
+                className="btn btn-soft-red btn-sm"
               >
                 Mark all Absent
               </button>
@@ -354,22 +354,22 @@ export default function Attendance() {
                 type="button"
                 onClick={() => markAllInstructors('holiday')}
                 disabled={!instructors.length}
-                className="rounded-md border border-[#4338ca]/30 bg-[#eef2ff] px-3 py-1.5 text-xs font-medium text-[#4338ca] disabled:opacity-50"
+                className="btn btn-soft-indigo btn-sm"
               >
                 Mark day Holiday
               </button>
             </div>
 
-            <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
-              <table className="w-full min-w-[520px] table-fixed text-sm">
+            <div className="card overflow-x-auto">
+              <table className="w-full table-fixed sm:min-w-[520px] text-sm">
                 <colgroup>
                   <col className="w-[35%]" />
                   <col className="w-[65%]" />
                 </colgroup>
-                <thead className="bg-brand-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead className="table-head">
                   <tr>
-                    <th className="px-4 py-2.5 text-left font-medium">Instructor</th>
-                    <th className="px-4 py-2.5 text-left font-medium">Status</th>
+                    <th className="px-4 py-2.5 text-left">Instructor</th>
+                    <th className="px-4 py-2.5 text-left">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -385,7 +385,7 @@ export default function Attendance() {
                                 key={opt.id}
                                 type="button"
                                 onClick={() => setInstMark(i._id, opt.id)}
-                                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                                className={`rounded-full px-3 py-1.5 text-xs font-medium transition sm:py-1 ${
                                   current === opt.id ? opt.active : opt.idle
                                 }`}
                               >
@@ -413,7 +413,7 @@ export default function Attendance() {
                 type="button"
                 onClick={saveInstructorAttendance}
                 disabled={instSaving || !instructors.length}
-                className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {instSaving ? 'Saving...' : `Save ${instructors.length} instructor${instructors.length === 1 ? '' : 's'}`}
               </button>
@@ -430,7 +430,7 @@ export default function Attendance() {
             <select
               value={batchFilter}
               onChange={(e) => setBatchFilter(e.target.value)}
-              className="rounded-md border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+              className="input"
             >
               <option value="all">All batches ({students.length})</option>
               {batches.map((b) => (
@@ -447,19 +447,19 @@ export default function Attendance() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name..."
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+              className="input w-full"
             />
           </div>
           <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
             Showing <span className="font-semibold text-slate-900">{visibleStudents.length}</span>
             {' · '}
-            <span className="text-[#0ca30c]">{counts.present} P</span>
+            <span className="text-emerald-700">{counts.present} P</span>
             {' · '}
-            <span className="text-[#b8790f]">{counts.late} L</span>
+            <span className="text-amber-700">{counts.late} L</span>
             {' · '}
-            <span className="text-[#d03b3b]">{counts.absent} A</span>
+            <span className="text-red-600">{counts.absent} A</span>
             {' · '}
-            <span className="text-[#4338ca]">{counts.holiday} H</span>
+            <span className="text-indigo-700">{counts.holiday} H</span>
           </div>
         </div>
 
@@ -468,7 +468,7 @@ export default function Attendance() {
             type="button"
             onClick={() => markVisible('present')}
             disabled={visibleStudents.length === 0}
-            className="rounded-md border border-[#0ca30c]/30 bg-[#eaf7ea] px-3 py-1.5 text-xs font-medium text-[#0ca30c] hover:bg-[#dcf0dc] disabled:opacity-50"
+            className="btn btn-soft-green btn-sm"
           >
             Mark listed Present
           </button>
@@ -476,7 +476,7 @@ export default function Attendance() {
             type="button"
             onClick={() => markVisible('absent')}
             disabled={visibleStudents.length === 0}
-            className="rounded-md border border-[#d03b3b]/30 bg-[#fdeaea] px-3 py-1.5 text-xs font-medium text-[#d03b3b] hover:bg-[#f8d4d4] disabled:opacity-50"
+            className="btn btn-soft-red btn-sm"
           >
             Mark listed Absent
           </button>
@@ -484,24 +484,24 @@ export default function Attendance() {
             type="button"
             onClick={() => markVisible('holiday')}
             disabled={visibleStudents.length === 0}
-            className="rounded-md border border-[#4338ca]/30 bg-[#eef2ff] px-3 py-1.5 text-xs font-medium text-[#4338ca] hover:bg-[#e0e7ff] disabled:opacity-50"
+            className="btn btn-soft-indigo btn-sm"
           >
             Mark listed Holiday
           </button>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
-          <table className="w-full min-w-[560px] table-fixed text-sm">
+        <div className="card overflow-x-auto">
+          <table className="w-full table-fixed sm:min-w-[560px] text-sm">
             <colgroup>
-              <col className="w-[28%]" />
-              <col className="w-[20%]" />
-              <col className="w-[52%]" />
+              <col className="w-[34%] sm:w-[28%]" />
+              <col className="hidden sm:table-column sm:w-[20%]" />
+              <col className="w-[66%] sm:w-[52%]" />
             </colgroup>
-            <thead className="bg-brand-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="table-head">
               <tr>
-                <th className="px-4 py-2.5 text-left font-medium">Student</th>
-                <th className="px-4 py-2.5 text-left font-medium">Batch</th>
-                <th className="px-4 py-2.5 text-left font-medium">Status</th>
+                <th className="px-4 py-2.5 text-left">Student</th>
+                <th className="hidden px-4 py-2.5 text-left sm:table-cell">Batch</th>
+                <th className="px-4 py-2.5 text-left">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -509,8 +509,11 @@ export default function Attendance() {
                 const current = marks[s._id] || 'present';
                 return (
                   <tr key={s._id} className="border-t border-slate-100">
-                    <td className="px-4 py-2.5 align-middle font-medium text-slate-900">{s.name}</td>
-                    <td className="px-4 py-2.5 align-middle text-slate-600">{s.batch || '—'}</td>
+                    <td className="px-4 py-2.5 align-middle font-medium text-slate-900">
+                      {s.name}
+                      <span className="block text-xs font-normal text-slate-500 sm:hidden">{s.batch || '—'}</span>
+                    </td>
+                    <td className="hidden px-4 py-2.5 align-middle text-slate-600 sm:table-cell">{s.batch || '—'}</td>
                     <td className="px-4 py-2.5 align-middle">
                       <div className="flex flex-wrap gap-2">
                         {STATUS_OPTIONS.map((opt) => {
@@ -520,7 +523,7 @@ export default function Attendance() {
                               key={opt.id}
                               type="button"
                               onClick={() => setMark(s._id, opt.id)}
-                              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                              className={`rounded-full px-3 py-1.5 text-xs font-medium transition sm:py-1 ${
                                 selected ? opt.active : opt.idle
                               }`}
                             >
@@ -531,7 +534,7 @@ export default function Attendance() {
                         <button
                           type="button"
                           onClick={() => oneTapPresent(s._id)}
-                          className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800"
+                          className="btn btn-soft-green btn-sm"
                           title="Save present immediately"
                         >
                           One-tap
@@ -559,7 +562,7 @@ export default function Attendance() {
             type="button"
             onClick={handleSave}
             disabled={saving || visibleStudents.length === 0}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="btn btn-primary"
           >
             {saving
               ? 'Saving...'
@@ -587,15 +590,15 @@ export default function Attendance() {
             type="month"
             value={reportMonth}
             onChange={(e) => setReportMonth(e.target.value)}
-            className="rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+            className="input"
           />
         </div>
 
-        {reportError && <div className="text-sm text-[#d03b3b]">{reportError}</div>}
+        {reportError && <div className="text-sm text-red-600">{reportError}</div>}
         {reportLoading && <div className="text-sm text-slate-500">Loading report...</div>}
 
         {!reportLoading && report && (
-          <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
+          <div className="card overflow-x-auto">
             <div className="border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-800">
               {reportLabel} · {report.daysInMonth} calendar days
             </div>
@@ -608,14 +611,14 @@ export default function Attendance() {
                 <col className="w-[12%]" />
                 <col className="w-[20%]" />
               </colgroup>
-              <thead className="bg-brand-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="table-head">
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">Student</th>
-                  <th className="px-2 py-2.5 text-center font-medium">Present</th>
-                  <th className="px-2 py-2.5 text-center font-medium">Late</th>
-                  <th className="px-2 py-2.5 text-center font-medium">Absent</th>
-                  <th className="px-2 py-2.5 text-center font-medium">Holiday</th>
-                  <th className="px-4 py-2.5 text-center font-medium">Attendance %</th>
+                  <th className="px-4 py-2.5 text-left">Student</th>
+                  <th className="px-2 py-2.5 text-center">Present</th>
+                  <th className="px-2 py-2.5 text-center">Late</th>
+                  <th className="px-2 py-2.5 text-center">Absent</th>
+                  <th className="px-2 py-2.5 text-center">Holiday</th>
+                  <th className="px-4 py-2.5 text-center">Attendance %</th>
                 </tr>
               </thead>
               <tbody>
@@ -634,16 +637,16 @@ export default function Attendance() {
                         </div>
                       )}
                     </td>
-                    <td className="px-2 py-2.5 text-center align-middle font-medium text-[#0ca30c]">
+                    <td className="px-2 py-2.5 text-center align-middle font-medium text-emerald-700">
                       {row.present}
                     </td>
-                    <td className="px-2 py-2.5 text-center align-middle font-medium text-[#b8790f]">
+                    <td className="px-2 py-2.5 text-center align-middle font-medium text-amber-700">
                       {row.late}
                     </td>
-                    <td className="px-2 py-2.5 text-center align-middle font-medium text-[#d03b3b]">
+                    <td className="px-2 py-2.5 text-center align-middle font-medium text-red-600">
                       {row.absent}
                     </td>
-                    <td className="px-2 py-2.5 text-center align-middle font-medium text-[#4338ca]">
+                    <td className="px-2 py-2.5 text-center align-middle font-medium text-indigo-700">
                       {row.holiday}
                     </td>
                     <td className="px-4 py-2.5 text-center align-middle font-semibold text-slate-900">

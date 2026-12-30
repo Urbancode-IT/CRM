@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import KeyboardShortcutsHelp from '../components/KeyboardShortcutsHelp';
 import SystemSettings from './SystemSettings';
+import { NavIcon as MenuIcon } from '../components/icons';
 
 const SECTIONS = [
   {
@@ -200,7 +201,7 @@ function Card({ title, children, action }) {
   return (
     <section className="w-full">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {action}
       </div>
       {children}
@@ -247,6 +248,7 @@ export default function AccountPage() {
   const { colors, openCustomize } = useTheme();
   const [params, setParams] = useSearchParams();
   const section = params.get('section') || 'personal';
+  const [navOpen, setNavOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(true);
   const [systemOpen, setSystemOpen] = useState(() => String(params.get('section') || '').startsWith('sys-'));
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -597,10 +599,19 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#eef1f6] text-slate-800">
-      <header className="shrink-0 border-b border-slate-200 bg-white" style={{ borderTop: `3px solid ${colors[700]}` }}>
+    <div className="app-surface flex min-h-screen flex-col bg-slate-50 text-slate-800">
+      <header className="shrink-0 border-b border-slate-200 bg-white">
         <div className="flex w-full items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setNavOpen((v) => !v)}
+              aria-expanded={navOpen}
+              aria-label={navOpen ? 'Close account menu' : 'Open account menu'}
+              className="-ml-2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden"
+            >
+              <MenuIcon name={navOpen ? 'close' : 'menu'} className="h-5 w-5" />
+            </button>
             <span
               className="flex h-8 w-8 items-center justify-center rounded-md text-white"
               style={{ backgroundColor: accent }}
@@ -627,7 +638,7 @@ export default function AccountPage() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="flex w-full shrink-0 flex-col overflow-hidden bg-[#1b2430] text-slate-200 lg:h-auto lg:min-h-0 lg:w-72 lg:self-stretch">
+        <aside className={`${navOpen ? 'flex' : 'hidden'} lg:flex w-full shrink-0 flex-col overflow-hidden text-slate-200 lg:h-auto lg:min-h-0 lg:w-72 lg:self-stretch`} style={{ backgroundColor: colors.sidebar }}>
           <nav className="flex-1 space-y-0.5 overflow-y-auto p-2">
             {SECTIONS.map((item) => {
               const systemChildActive =
@@ -673,6 +684,7 @@ export default function AccountPage() {
                         return;
                       }
                       openSection(item.id);
+                      setNavOpen(false);
                     }}
                     className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition ${
                       parentHighlighted
@@ -706,7 +718,10 @@ export default function AccountPage() {
                           <button
                             key={child.id}
                             type="button"
-                            onClick={() => openSection(child.id)}
+                            onClick={() => {
+                              openSection(child.id);
+                              setNavOpen(false);
+                            }}
                             className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] ${
                               active ? 'font-semibold text-white' : 'text-slate-400 hover:text-slate-200'
                             }`}
@@ -736,9 +751,9 @@ export default function AccountPage() {
           </div>
         </aside>
 
-        <main className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto bg-white p-4 sm:p-6 lg:p-8">
-          {error ? <div className="rounded-xl bg-[#fdeaea] px-4 py-3 text-sm text-[#d03b3b]">{error}</div> : null}
-          {message ? <div className="rounded-xl bg-[#eaf7ea] px-4 py-3 text-sm text-[#0ca30c]">{message}</div> : null}
+        <main className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          {error ? <div className="alert alert-error">{error}</div> : null}
+          {message ? <div className="alert alert-success">{message}</div> : null}
 
           {section === 'personal' ? (
             <Card
@@ -747,7 +762,7 @@ export default function AccountPage() {
                 <button
                   type="button"
                   onClick={startEdit}
-                  className="rounded-md px-4 py-2 text-sm font-semibold text-white"
+                  className="btn btn-primary"
                   style={{ backgroundColor: accent }}
                 >
                   Edit
@@ -807,13 +822,13 @@ export default function AccountPage() {
                     value={secondaryEmail}
                     onChange={(e) => setSecondaryEmail(e.target.value)}
                     placeholder="backup@email.com"
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                    className="input mt-1 w-full"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="mt-3 rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  className="btn btn-primary mt-3"
                   style={{ backgroundColor: accent }}
                 >
                   {saving ? 'Saving...' : 'Save recovery email'}
@@ -834,13 +849,13 @@ export default function AccountPage() {
                     value={mobileValue}
                     onChange={(e) => setMobileValue(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                    className="input mt-1 w-full"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="mt-3 rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  className="btn btn-primary mt-3"
                   style={{ backgroundColor: accent }}
                 >
                   {saving ? 'Saving...' : 'Save mobile'}
@@ -861,7 +876,7 @@ export default function AccountPage() {
                     type="password"
                     value={passwordForm.currentPassword}
                     onChange={(e) => setPasswordForm((f) => ({ ...f, currentPassword: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                    className="input mt-1 w-full"
                     required={user.authProvider !== 'google'}
                   />
                 </label>
@@ -871,7 +886,7 @@ export default function AccountPage() {
                     type="password"
                     value={passwordForm.newPassword}
                     onChange={(e) => setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                    className="input mt-1 w-full"
                     minLength={6}
                     required
                   />
@@ -882,7 +897,7 @@ export default function AccountPage() {
                     type="password"
                     value={passwordForm.confirm}
                     onChange={(e) => setPasswordForm((f) => ({ ...f, confirm: e.target.value }))}
-                    className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                    className="input mt-1 w-full"
                     minLength={6}
                     required
                   />
@@ -890,7 +905,7 @@ export default function AccountPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  className="btn btn-primary"
                   style={{ backgroundColor: accent }}
                 >
                   {saving ? 'Updating...' : 'Update password'}
@@ -910,7 +925,7 @@ export default function AccountPage() {
                     type="button"
                     disabled={saving}
                     onClick={startMfaSetup}
-                    className="rounded-md border border-slate-200 px-4 py-2 text-sm font-semibold"
+                    className="btn btn-secondary"
                   >
                     Generate authenticator secret
                   </button>
@@ -922,13 +937,13 @@ export default function AccountPage() {
                         value={mfaCode}
                         onChange={(e) => setMfaCode(e.target.value)}
                         placeholder="6-digit code from app"
-                        className="mt-3 w-full rounded-md border border-slate-200 px-3 py-2"
+                        className="input mt-3 w-full"
                       />
                       <button
                         type="button"
                         disabled={saving || !mfaCode}
                         onClick={() => toggleMfa(true)}
-                        className="mt-3 rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        className="btn btn-primary mt-3"
                         style={{ backgroundColor: accent }}
                       >
                         Confirm & enable MFA
@@ -953,7 +968,7 @@ export default function AccountPage() {
                         confirmLabel: 'Disable MFA',
                       })
                     }
-                    className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                    className="btn btn-primary"
                     style={{ backgroundColor: accent }}
                   >
                     Disable MFA
@@ -1008,7 +1023,7 @@ export default function AccountPage() {
                 <button
                   type="button"
                   onClick={openCustomize}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  className="btn btn-secondary btn-sm"
                 >
                   Open themes
                 </button>
@@ -1044,7 +1059,7 @@ export default function AccountPage() {
                       <select
                         value={settingsForm.language}
                         onChange={(e) => setSettingsForm((f) => ({ ...f, language: e.target.value }))}
-                        className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                        className="input mt-1 w-full"
                       >
                         {LANGUAGE_OPTIONS.map((l) => (
                           <option key={l.value} value={l.value}>
@@ -1058,7 +1073,7 @@ export default function AccountPage() {
                       <select
                         value={settingsForm.timeZone}
                         onChange={(e) => setSettingsForm((f) => ({ ...f, timeZone: e.target.value }))}
-                        className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                        className="input mt-1 w-full"
                       >
                         {TIMEZONE_OPTIONS.map((t) => (
                           <option key={t.value} value={t.value}>
@@ -1100,7 +1115,7 @@ export default function AccountPage() {
                       rows={3}
                       value={personalExtras.signature || ''}
                       onChange={(e) => setPersonalExtras((p) => ({ ...p, signature: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                      className="input mt-1 w-full"
                       placeholder="Used on progress notes / certificates"
                     />
                   </label>
@@ -1109,7 +1124,7 @@ export default function AccountPage() {
                     <button
                       type="submit"
                       disabled={saving}
-                      className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                      className="btn btn-primary"
                       style={{ backgroundColor: accent }}
                     >
                       {saving ? 'Saving...' : 'Save settings'}
@@ -1117,7 +1132,7 @@ export default function AccountPage() {
                     <button
                       type="button"
                       onClick={() => setShortcutsOpen(true)}
-                      className="rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                      className="btn btn-secondary"
                     >
                       Keyboard shortcuts
                     </button>
@@ -1126,7 +1141,7 @@ export default function AccountPage() {
                       user?.isSuperAdmin) && (
                       <Link
                         to="/account?section=sys-hub"
-                        className="rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                        className="btn btn-secondary"
                       >
                         Open System →
                       </Link>
@@ -1145,7 +1160,7 @@ export default function AccountPage() {
                   type="button"
                   disabled={saving}
                   onClick={revokeOthers}
-                  className="rounded-md border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                  className="btn btn-secondary btn-sm"
                 >
                   Sign out other sessions
                 </button>
@@ -1185,7 +1200,7 @@ export default function AccountPage() {
                         type="button"
                         disabled={saving}
                         onClick={() => revokeSession(s.id)}
-                        className="text-sm font-medium text-rose-600 hover:underline disabled:opacity-60"
+                        className="link-danger"
                       >
                         Sign out
                       </button>
@@ -1213,12 +1228,12 @@ export default function AccountPage() {
                   placeholder="teammate@email.com"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
-                  className="min-w-[200px] flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm"
+                  className="input min-w-[200px] flex-1"
                 />
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
-                  className="rounded-md border border-slate-200 px-2 py-2 text-sm"
+                  className="input input-sm"
                 >
                   <option value="staff">Staff</option>
                   <option value="instructor">Instructor</option>
@@ -1227,21 +1242,21 @@ export default function AccountPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                  className="btn btn-primary"
                   style={{ backgroundColor: accent }}
                 >
                   Invite
                 </button>
               </form>
               {loadingSection ? <p className="text-sm text-slate-500">Loading members...</p> : null}
-              <div className="overflow-hidden rounded-xl border border-slate-200">
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="min-w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <thead className="table-head">
                     <tr>
-                      <th className="px-4 py-2 font-medium">Member</th>
-                      <th className="px-4 py-2 font-medium">Role</th>
-                      <th className="px-4 py-2 font-medium">Status</th>
-                      <th className="px-4 py-2 font-medium"></th>
+                      <th className="px-4 py-2">Member</th>
+                      <th className="px-4 py-2">Role</th>
+                      <th className="px-4 py-2">Status</th>
+                      <th className="px-4 py-2"></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1258,7 +1273,7 @@ export default function AccountPage() {
                             <button
                               type="button"
                               onClick={() => revokeMember(m.id)}
-                              className="text-xs text-[#d03b3b]"
+                              className="link-danger"
                             >
                               Remove
                             </button>
@@ -1284,7 +1299,7 @@ export default function AccountPage() {
                 type="button"
                 disabled={saving}
                 onClick={exportData}
-                className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                className="btn btn-primary"
                 style={{ backgroundColor: accent }}
               >
                 {saving ? 'Preparing...' : 'Download my data'}
@@ -1329,7 +1344,7 @@ export default function AccountPage() {
               type="button"
               disabled={saving}
               onClick={() => setEditing(false)}
-              className="rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="btn btn-secondary"
             >
               Cancel
             </button>
@@ -1337,7 +1352,7 @@ export default function AccountPage() {
               type="submit"
               form="account-profile-form"
               disabled={saving}
-              className="rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              className="btn btn-primary"
               style={{ backgroundColor: accent }}
             >
               {saving ? 'Saving...' : 'Save'}
@@ -1352,7 +1367,7 @@ export default function AccountPage() {
               <input
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                className="input mt-1 w-full"
                 required
               />
             </label>
@@ -1361,7 +1376,7 @@ export default function AccountPage() {
               <input
                 value={form.displayName}
                 onChange={(e) => setForm((f) => ({ ...f, displayName: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+                className="input mt-1 w-full"
               />
             </label>
             <label className="block text-xs font-medium text-slate-600">
@@ -1369,7 +1384,7 @@ export default function AccountPage() {
               <select
                 value={form.gender}
                 onChange={(e) => setForm((f) => ({ ...f, gender: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="input mt-1 w-full"
               >
                 {GENDER_OPTIONS.map((g) => (
                   <option key={g} value={g}>
@@ -1383,7 +1398,7 @@ export default function AccountPage() {
               <input
                 value={form.country}
                 onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="input mt-1 w-full"
               />
             </label>
             <label className="block text-xs font-medium text-slate-600">
@@ -1391,7 +1406,7 @@ export default function AccountPage() {
               <input
                 value={form.state}
                 onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="input mt-1 w-full"
               />
             </label>
             <label className="block text-xs font-medium text-slate-600">
@@ -1399,7 +1414,7 @@ export default function AccountPage() {
               <input
                 value={form.mobile}
                 onChange={(e) => setForm((f) => ({ ...f, mobile: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="input mt-1 w-full"
               />
             </label>
             <label className="block text-xs font-medium text-slate-600">
@@ -1407,7 +1422,7 @@ export default function AccountPage() {
               <select
                 value={form.language}
                 onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="input mt-1 w-full"
               >
                 {LANGUAGE_OPTIONS.map((l) => (
                   <option key={l.value} value={l.value}>
@@ -1421,7 +1436,7 @@ export default function AccountPage() {
               <select
                 value={form.timeZone}
                 onChange={(e) => setForm((f) => ({ ...f, timeZone: e.target.value }))}
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="input mt-1 w-full"
               >
                 {TIMEZONE_OPTIONS.map((t) => (
                   <option key={t.value} value={t.value}>

@@ -82,7 +82,7 @@ export default function Register() {
         </Link>
         <Link
           to="/login"
-          className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-800 shadow-sm"
+          className="btn btn-secondary btn-sm"
         >
           Login
         </Link>
@@ -93,11 +93,11 @@ export default function Register() {
           onSubmit={handleSubmit}
           className="w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-8 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.25)]"
         >
-          <h1 className="mb-1 font-display text-xl font-bold text-slate-900">Create your workspace</h1>
+          <h1 className="page-title mb-1">Create your workspace</h1>
           <p className="mb-6 text-sm text-slate-500">Start a 14-day free trial on {BRAND_NAME}.</p>
 
           {error && (
-            <div className="mb-4 rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-600">
+            <div className="alert alert-error mb-4">
               <p>{error}</p>
               {emailTaken && (
                 <Link to="/login" className="mt-2 inline-block font-medium underline">
@@ -115,7 +115,7 @@ export default function Register() {
 
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-slate-200" />
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            <span className="text-xs font-semibold text-slate-500">
               or email
             </span>
             <div className="h-px flex-1 bg-slate-200" />
@@ -135,7 +135,7 @@ export default function Register() {
                 minLength={key === 'password' ? 8 : undefined}
                 value={form[key]}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                className="input w-full"
               />
             </div>
           ))}
@@ -144,7 +144,7 @@ export default function Register() {
           <select
             value={form.businessCategory}
             onChange={(e) => setForm({ ...form, businessCategory: e.target.value })}
-            className="mb-6 w-full rounded-md border border-brand-200 bg-white px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+            className="input mb-6 w-full"
           >
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -156,7 +156,7 @@ export default function Register() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="btn btn-primary w-full"
           >
             {submitting ? 'Creating...' : 'Start free trial'}
           </button>

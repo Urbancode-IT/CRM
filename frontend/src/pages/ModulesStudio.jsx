@@ -244,7 +244,7 @@ export default function ModulesStudio() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Modules</h1>
+          <h1 className="page-title">Modules</h1>
           <p className="text-sm text-slate-500">
             Ready modules like Zoho — unlock by plan, enable only what you need.
             <span className="ml-1 text-slate-400">· {usageLabel}</span>
@@ -272,8 +272,8 @@ export default function ModulesStudio() {
         </div>
       </div>
 
-      {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
-      {message && <div className="rounded-md bg-[#eaf7ea] px-3 py-2 text-sm text-[#0ca30c]">{message}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
+      {message && <div className="alert alert-success">{message}</div>}
 
       {tab === 'catalog' ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -309,14 +309,14 @@ export default function ModulesStudio() {
                         const mod = modules.find((m) => m.slug === item.id);
                         if (mod) selectModule(mod);
                       }}
-                      className="rounded-md border border-brand-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-brand-50"
+                      className="btn btn-secondary btn-sm"
                     >
                       Open
                     </button>
                   ) : locked ? (
                     <Link
                       to="/app/billing"
-                      className="inline-block rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-500 hover:bg-slate-100"
+                      className="btn btn-secondary btn-sm"
                     >
                       Upgrade to unlock
                     </Link>
@@ -325,7 +325,7 @@ export default function ModulesStudio() {
                       type="button"
                       disabled
                       title="Only workspace owners and admins can enable modules"
-                      className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-400"
+                      className="btn btn-secondary btn-sm"
                     >
                       Admin only
                     </button>
@@ -334,7 +334,7 @@ export default function ModulesStudio() {
                       type="button"
                       disabled={busy}
                       onClick={() => installModule(item)}
-                      className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                      className="btn btn-primary btn-sm"
                     >
                       {busy ? 'Adding…' : 'Enable'}
                     </button>
@@ -347,7 +347,7 @@ export default function ModulesStudio() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
           <aside className="rounded-xl border border-brand-100 bg-white p-3 shadow-sm">
-            <p className="mb-2 px-1 text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            <p className="mb-2 px-1 text-xs font-semibold text-slate-500">
               Enabled
             </p>
             <ul className="space-y-1">
@@ -394,7 +394,7 @@ export default function ModulesStudio() {
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-100 bg-white px-4 py-3 shadow-sm">
+                <div className="card flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                   <div>
                     <p className="text-sm font-semibold text-slate-900">{selected.name}</p>
                     <p className="text-xs text-slate-500">{selected.description || 'Custom module'}</p>
@@ -406,7 +406,7 @@ export default function ModulesStudio() {
                           type="button"
                           onClick={() => setRecordView('table')}
                           className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-                            recordView === 'table' ? 'bg-slate-900 text-white' : 'text-slate-600'
+                            recordView === 'table' ? 'bg-brand-600 text-white' : 'text-slate-600'
                           }`}
                         >
                           Table
@@ -415,7 +415,7 @@ export default function ModulesStudio() {
                           type="button"
                           onClick={() => setRecordView('board')}
                           className={`rounded-md px-2.5 py-1 text-xs font-medium ${
-                            recordView === 'board' ? 'bg-slate-900 text-white' : 'text-slate-600'
+                            recordView === 'board' ? 'bg-brand-600 text-white' : 'text-slate-600'
                           }`}
                         >
                           Pipeline
@@ -425,7 +425,7 @@ export default function ModulesStudio() {
                     <button
                       type="button"
                       onClick={exportCsv}
-                      className="rounded-md border border-brand-100 px-3 py-1.5 text-sm text-slate-700 hover:bg-brand-50"
+                      className="btn btn-secondary btn-sm"
                     >
                       Export CSV
                     </button>
@@ -433,27 +433,27 @@ export default function ModulesStudio() {
                       label="Delete module"
                       tone="danger"
                       onClick={(e) => askDeleteModule(selected, e)}
-                      className="border border-[#d03b3b]/30"
+                      className="border border-red-600/30"
                     >
                       <TrashIcon />
                     </IconButton>
                   </div>
                 </div>
 
-                <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                  <h2 className="mb-3 text-sm font-semibold text-slate-800">Fields</h2>
+                <section className="card p-4">
+                  <h2 className="section-title mb-3">Fields</h2>
                   <form onSubmit={addField} className="mb-4 grid gap-2 md:grid-cols-4">
                     <input
                       required
                       placeholder="Field name"
                       value={fieldForm.name}
                       onChange={(e) => setFieldForm({ ...fieldForm, name: e.target.value })}
-                      className="rounded-md border border-brand-200 px-2 py-1.5 text-sm"
+                      className="input input-sm"
                     />
                     <select
                       value={fieldForm.type}
                       onChange={(e) => setFieldForm({ ...fieldForm, type: e.target.value })}
-                      className="rounded-md border border-brand-200 px-2 py-1.5 text-sm"
+                      className="input input-sm"
                     >
                       {FIELD_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -465,9 +465,9 @@ export default function ModulesStudio() {
                       placeholder="Options (comma)"
                       value={fieldForm.options}
                       onChange={(e) => setFieldForm({ ...fieldForm, options: e.target.value })}
-                      className="rounded-md border border-brand-200 px-2 py-1.5 text-sm"
+                      className="input input-sm"
                     />
-                    <button type="submit" className="rounded-md bg-brand-600 px-3 py-1.5 text-sm text-white">
+                    <button type="submit" className="btn btn-primary btn-sm">
                       Add field
                     </button>
                   </form>
@@ -498,8 +498,8 @@ export default function ModulesStudio() {
                   </ul>
                 </section>
 
-                <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                  <h2 className="mb-3 text-sm font-semibold text-slate-800">Add record</h2>
+                <section className="card p-4">
+                  <h2 className="section-title mb-3">Add record</h2>
                   {fields.length === 0 ? (
                     <p className="text-sm text-slate-500">Add fields first, then create records.</p>
                   ) : (
@@ -517,7 +517,7 @@ export default function ModulesStudio() {
                               onChange={(e) =>
                                 setRecordValues({ ...recordValues, [f.key]: e.target.value })
                               }
-                              className="w-full rounded-md border border-brand-200 px-2 py-1.5 text-sm"
+                              className="input input-sm w-full"
                             />
                           ) : f.type === 'dropdown' || f.type === 'radio' ? (
                             <select
@@ -526,7 +526,7 @@ export default function ModulesStudio() {
                               onChange={(e) =>
                                 setRecordValues({ ...recordValues, [f.key]: e.target.value })
                               }
-                              className="w-full rounded-md border border-brand-200 px-2 py-1.5 text-sm"
+                              className="input input-sm w-full"
                             >
                               <option value="">Select</option>
                               {(f.options || []).map((o) => (
@@ -543,13 +543,13 @@ export default function ModulesStudio() {
                               onChange={(e) =>
                                 setRecordValues({ ...recordValues, [f.key]: e.target.value })
                               }
-                              className="w-full rounded-md border border-brand-200 px-2 py-1.5 text-sm"
+                              className="input input-sm w-full"
                             />
                           )}
                         </div>
                       ))}
                       <div className="md:col-span-2">
-                        <button type="submit" className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white">
+                        <button type="submit" className="btn btn-primary">
                           Save record
                         </button>
                       </div>
@@ -611,7 +611,7 @@ export default function ModulesStudio() {
                                     <button
                                       type="button"
                                       onClick={() => convertToStudent(r)}
-                                      className="mt-2 rounded-md bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700"
+                                      className="btn btn-soft-green btn-sm mt-2"
                                     >
                                       → Student
                                     </button>
@@ -631,9 +631,9 @@ export default function ModulesStudio() {
                     </div>
                   </section>
                 ) : (
-                  <section className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
+                  <section className="card overflow-x-auto">
                     <table className="w-full text-sm">
-                      <thead className="bg-brand-50 text-left text-xs uppercase text-slate-500">
+                      <thead className="table-head">
                         <tr>
                           <th className="px-3 py-2">ID</th>
                           {fields.map((f) => (
@@ -658,12 +658,12 @@ export default function ModulesStudio() {
                             {canConvertToStudent ? (
                               <td className="px-3 py-2 text-center">
                                 {r.values?.converted_student_id ? (
-                                  <span className="text-xs text-[#0ca30c]">Converted</span>
+                                  <span className="text-xs text-emerald-700">Converted</span>
                                 ) : (
                                   <button
                                     type="button"
                                     onClick={() => convertToStudent(r)}
-                                    className="rounded-md bg-[#eaf7ea] px-2 py-1 text-xs font-medium text-[#0ca30c] hover:bg-[#dcf0dc]"
+                                    className="btn btn-soft-green btn-sm"
                                   >
                                     → Student
                                   </button>

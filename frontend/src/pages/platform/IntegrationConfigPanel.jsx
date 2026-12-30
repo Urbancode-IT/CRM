@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
+import StatusBadge from '../../components/StatusBadge';
 
 const emptySmtp = { host: '', port: 587, user: '', pass: '', fromName: 'Tusion', fromEmail: '' };
+
+const SMTP_LABELS = {
+  host: 'SMTP host',
+  user: 'Username',
+  pass: 'Password',
+  fromName: 'From name',
+  fromEmail: 'From email',
+};
 
 export default function IntegrationConfigPanel({ tenantId, onChanged }) {
   const [config, setConfig] = useState(null);
@@ -65,29 +74,25 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
   const geminiRow = (config?.integrations || []).find((row) => row.type === 'ai');
 
   return (
-    <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="card space-y-5 p-5">
       <div>
-        <h2 className="text-sm font-semibold">Integrations</h2>
+        <h3 className="section-title">API keys and channels</h3>
         <p className="mt-1 text-xs text-slate-500">
           Super Admin adds API keys here. The client can only see connection status.
         </p>
       </div>
-      {error ? <p className="text-sm text-rose-600">{error}</p> : null}
-      {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
+      {error ? <p className="alert alert-error">{error}</p> : null}
+      {message ? <p className="alert alert-success">{message}</p> : null}
 
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-          <p className="text-sm font-medium">WhatsApp</p>
+        <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <p className="text-sm font-semibold text-slate-900">WhatsApp</p>
           <p className="text-xs text-slate-500">
-            {config?.messagingApis?.whatsapp?.connected ? 'Connected' : 'Not connected'}
+            <StatusBadge status={config?.messagingApis?.whatsapp?.connected ? 'connected' : 'not connected'} />
             {config?.messagingApis?.whatsapp?.tokenSet ? ' · token saved' : ''}
           </p>
           <label className="flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={wa.enabled}
-              onChange={(e) => setWa({ ...wa, enabled: e.target.checked })}
-            />
+            <input type="checkbox" checked={wa.enabled} onChange={(e) => setWa({ ...wa, enabled: e.target.checked })} />
             Enable WhatsApp
           </label>
           <input
@@ -96,26 +101,26 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
             placeholder="WhatsApp token"
             value={wa.token}
             onChange={(e) => setWa({ ...wa, token: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            className="input w-full"
           />
           <input
             placeholder="Phone number ID"
             value={wa.phoneNumberId}
             onChange={(e) => setWa({ ...wa, phoneNumberId: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            className="input w-full"
           />
           <input
             placeholder="Business account ID"
             value={wa.businessAccountId}
             onChange={(e) => setWa({ ...wa, businessAccountId: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            className="input w-full"
           />
         </div>
 
-        <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-          <p className="text-sm font-medium">SMS</p>
+        <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <p className="text-sm font-semibold text-slate-900">SMS</p>
           <p className="text-xs text-slate-500">
-            {config?.messagingApis?.sms?.connected ? 'Connected' : 'Not connected'}
+            <StatusBadge status={config?.messagingApis?.sms?.connected ? 'connected' : 'not connected'} />
           </p>
           <label className="flex items-center gap-2 text-xs">
             <input
@@ -128,7 +133,7 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
           <select
             value={sms.provider}
             onChange={(e) => setSms({ ...sms, provider: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            className="input w-full"
           >
             <option value="twilio">Twilio</option>
             <option value="msg91">MSG91</option>
@@ -139,7 +144,7 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
                 placeholder="Twilio account SID"
                 value={sms.accountSid}
                 onChange={(e) => setSms({ ...sms, accountSid: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               />
               <input
                 type="password"
@@ -147,13 +152,13 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
                 placeholder="Twilio auth token"
                 value={sms.authToken}
                 onChange={(e) => setSms({ ...sms, authToken: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               />
               <input
                 placeholder="Twilio from"
                 value={sms.from}
                 onChange={(e) => setSms({ ...sms, from: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               />
             </>
           ) : (
@@ -164,13 +169,13 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
                 placeholder="MSG91 auth key"
                 value={sms.msg91AuthKey}
                 onChange={(e) => setSms({ ...sms, msg91AuthKey: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               />
               <input
                 placeholder="MSG91 sender ID"
                 value={sms.msg91SenderId}
                 onChange={(e) => setSms({ ...sms, msg91SenderId: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               />
             </>
           )}
@@ -180,7 +185,7 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
       <button
         type="button"
         disabled={busy}
-        className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white"
+        className="btn btn-primary"
         onClick={() =>
           run(async () => {
             await api.put(`/platform/clients/${tenantId}/integrations/messaging`, {
@@ -211,7 +216,7 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
 
       <div className="grid gap-3 md:grid-cols-2">
         <form
-          className="space-y-2 rounded-xl border border-slate-200 p-3"
+          className="space-y-3 rounded-xl border border-slate-200 p-4"
           onSubmit={(e) => {
             e.preventDefault();
             return run(async () => {
@@ -221,34 +226,38 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
             });
           }}
         >
-          <p className="text-sm font-medium">SMTP</p>
-          <p className="text-xs text-slate-500">Status: {smtpRow?.status || 'not_configured'}</p>
+          <p className="text-sm font-semibold text-slate-900">SMTP</p>
+          <p className="text-xs text-slate-500">
+            <StatusBadge status={smtpRow?.status || 'not_configured'} />
+          </p>
           {['host', 'user', 'pass', 'fromName', 'fromEmail'].map((key) => (
             <input
               key={key}
               type={key === 'pass' ? 'password' : 'text'}
               required={['host', 'user', 'pass'].includes(key)}
-              placeholder={key}
+              placeholder={SMTP_LABELS[key]}
+              aria-label={SMTP_LABELS[key]}
               value={smtp[key]}
               onChange={(e) => setSmtp({ ...smtp, [key]: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input w-full"
             />
           ))}
           <input
             type="number"
-            placeholder="port"
+            placeholder="Port"
+            aria-label="Port"
             value={smtp.port}
             onChange={(e) => setSmtp({ ...smtp, port: e.target.value })}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            className="input w-full"
           />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={busy} className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" disabled={busy} className="btn btn-primary">
               Save SMTP
             </button>
             <button
               type="button"
               disabled={busy}
-              className="rounded-lg border px-3 py-2 text-sm"
+              className="btn btn-secondary"
               onClick={() =>
                 run(async () => {
                   await api.post(`/platform/clients/${tenantId}/integrations/smtp/test`);
@@ -262,7 +271,7 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
         </form>
 
         <form
-          className="space-y-2 rounded-xl border border-slate-200 p-3"
+          className="space-y-3 rounded-xl border border-slate-200 p-4"
           onSubmit={(e) => {
             e.preventDefault();
             return run(async () => {
@@ -272,24 +281,26 @@ export default function IntegrationConfigPanel({ tenantId, onChanged }) {
             });
           }}
         >
-          <p className="text-sm font-medium">Gemini</p>
-          <p className="text-xs text-slate-500">Status: {geminiRow?.status || 'not_configured'}</p>
+          <p className="text-sm font-semibold text-slate-900">Gemini</p>
+          <p className="text-xs text-slate-500">
+            <StatusBadge status={geminiRow?.status || 'not_configured'} />
+          </p>
           <input
             type="password"
             required
             placeholder="Gemini API key"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            className="input w-full"
           />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={busy} className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" disabled={busy} className="btn btn-primary">
               Save Gemini
             </button>
             <button
               type="button"
               disabled={busy}
-              className="rounded-lg border px-3 py-2 text-sm"
+              className="btn btn-secondary"
               onClick={() =>
                 run(async () => {
                   await api.post(`/platform/clients/${tenantId}/integrations/gemini/test`);

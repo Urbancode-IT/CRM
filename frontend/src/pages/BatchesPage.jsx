@@ -105,34 +105,34 @@ export default function BatchesPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">Batches & timetable</h1>
+        <h1 className="page-title">Batches & timetable</h1>
         <p className="text-sm text-slate-500">Class slots by day — assign students later from student profile.</p>
       </div>
 
-      <form onSubmit={createBatch} className="grid gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm md:grid-cols-3">
+      <form onSubmit={createBatch} className="card grid gap-3 p-4 md:grid-cols-3">
         <input
           required
           placeholder="Batch name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         />
         <input
           placeholder="Grade"
           value={form.grade}
           onChange={(e) => setForm({ ...form, grade: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         />
         <input
           placeholder="Subjects (comma separated)"
           value={form.subjects}
           onChange={(e) => setForm({ ...form, subjects: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         />
         <select
           value={form.instructor}
           onChange={(e) => setForm({ ...form, instructor: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         >
           <option value="">No instructor</option>
           {instructors.map((i) => (
@@ -144,7 +144,7 @@ export default function BatchesPage() {
         <select
           value={form.day}
           onChange={(e) => setForm({ ...form, day: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         >
           {DAYS.map((d) => (
             <option key={d.id} value={d.id}>
@@ -156,21 +156,21 @@ export default function BatchesPage() {
           type="time"
           value={form.startTime}
           onChange={(e) => setForm({ ...form, startTime: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         />
         <input
           type="time"
           value={form.endTime}
           onChange={(e) => setForm({ ...form, endTime: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         />
-        <button type="submit" className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white hover:bg-brand-700 md:col-span-3">
+        <button type="submit" className="btn btn-primary md:col-span-3">
           Add batch
         </button>
       </form>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="overflow-hidden rounded-xl border border-brand-100 bg-white shadow-sm">
+        <section className="card overflow-hidden">
           <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold">Batches</div>
           <ul className="divide-y divide-slate-100">
             {batches.map((b) => (
@@ -186,7 +186,7 @@ export default function BatchesPage() {
                   <select
                     value={b.instructor?._id || b.instructor || ''}
                     onChange={(e) => assignInstructor(b._id, e.target.value)}
-                    className="mt-2 w-full max-w-xs rounded-md border border-brand-200 px-2 py-1 text-xs"
+                    className="input input-sm mt-2 w-full max-w-xs"
                   >
                     <option value="">No instructor</option>
                     {instructors.map((i) => (
@@ -199,7 +199,7 @@ export default function BatchesPage() {
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(b)}
-                  className="text-xs text-[#d03b3b]"
+                  className="link-danger"
                 >
                   Delete
                 </button>
@@ -209,12 +209,12 @@ export default function BatchesPage() {
           </ul>
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-brand-100 bg-white shadow-sm">
+        <section className="card overflow-hidden">
           <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold">Weekly timetable</div>
           <div className="space-y-3 p-4">
             {timetable.map((day) => (
               <div key={day.day}>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{day.day}</p>
+                <p className="text-xs font-semibold capitalize text-slate-500">{day.day}</p>
                 {day.slots.length === 0 ? (
                   <p className="text-sm text-slate-400">—</p>
                 ) : (
