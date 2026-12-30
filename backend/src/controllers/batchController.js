@@ -7,6 +7,18 @@ const { assertWithinLimit } = require('../services/planLimits');
 
 const INSTRUCTOR_SELECT = { id: true, name: true, email: true, phone: true, status: true };
 
+async function assertInstructorInTenant(req, res, instructorId) {
+  if (!instructorId) return;
+  const instructor = await prisma.instructor.findFirst({
+    where: { id: String(instructorId), tenantId: req.tenantId },
+    select: { id: true },
+  });
+  if (!instructor) {
+    res.status(400);
+    throw new Error('Instructor not found in this workspace');
+  }
+}
+
 const listBatches = asyncHandler(async (req, res) => {
   const batches = await prisma.batch.findMany({
     where: { tenantId: req.tenantId },
@@ -34,6 +46,7 @@ const createBatch = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Batch name is required');
   }
+  await assertInstructorInTenant(req, res, req.body.instructor);
   const batch = await prisma.batch.create({
     data: {
       tenantId: req.tenantId,
@@ -71,6 +84,7 @@ const updateBatch = asyncHandler(async (req, res) => {
   const data = { ...rest };
   if (data.capacity !== undefined) data.capacity = Number(data.capacity) || 30;
   if (instructor !== undefined) data.instructorId = instructor || null;
+  await assertInstructorInTenant(req, res, data.instructorId);
 
   const batch = await prisma.batch.update({ where: { id: existing.id }, data });
   res.json({ batch: toApi(batch) });

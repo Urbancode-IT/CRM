@@ -65,6 +65,19 @@ function scopedStudentWhere(req, extra = {}) {
   });
 }
 
+/** A batch id from another business must not be linked, even though ids are hard to guess. */
+async function assertBatchInTenant(req, res, batchRefId) {
+  if (!batchRefId) return;
+  const batch = await prisma.batch.findFirst({
+    where: { id: String(batchRefId), tenantId: req.tenantId },
+    select: { id: true },
+  });
+  if (!batch) {
+    res.status(400);
+    throw new Error('Batch not found in this workspace');
+  }
+}
+
 const getStudents = asyncHandler(async (req, res) => {
   const { status, search, batch, page, limit, sort, order, branchId } = req.query;
   const { branchJsonFilter, filterByBranchId } = require('../utils/branchScope');
@@ -238,6 +251,7 @@ const getStudent = asyncHandler(async (req, res) => {
 const createStudent = asyncHandler(async (req, res) => {
   await assertWithinLimit(req.tenantId, 'students');
   const data = normalizeStudentData(pick(req.body, STUDENT_FIELDS));
+  await assertBatchInTenant(req, res, data.batchRefId);
   const student = await prisma.student.create({
     data: { ...data, tenantId: req.tenantId },
   });
@@ -260,8 +274,9 @@ const createStudent = asyncHandler(async (req, res) => {
 
 const updateStudent = asyncHandler(async (req, res) => {
   const data = normalizeStudentData(pick(req.body, STUDENT_FIELDS));
+  await assertBatchInTenant(req, res, data.batchRefId);
   const existing = await prisma.student.findFirst({
-    where: studentWhere({ id: req.params.id, tenantId: req.tenantId }),
+    where: scopedStudentWhere(req, { id: req.params.id }),
     select: { id: true },
   });
   if (!existing) {
@@ -369,9 +384,9 @@ const getStudentFamily = asyncHandler(async (req, res) => {
     where: {
       tenantId: req.tenantId,
       studentId: { in: siblings.map((s) => s.id) },
-      status: { in: ['pending', 'overdue'] },
+      status: { in: ['pending', 'partial', 'overdue'] },
     },
-    select: { amount: true, studentId: true, id: true },
+    select: { amount: true, paidAmount: true, studentId: true, id: true },
   });
 
   res.json({
@@ -379,7 +394,7 @@ const getStudentFamily = asyncHandler(async (req, res) => {
     label: familyLabelFromStudent(student),
     students: toApiList(siblings),
     paymentIds: unpaid.map((p) => p.id),
-    unpaidTotal: unpaid.reduce((sum, p) => sum + Number(p.amount || 0), 0),
+    unpaidTotal: unpaid.reduce((sum, p) => sum + Number(p.amount || 0) - Number(p.paidAmount || 0), 0),
   });
 });
 

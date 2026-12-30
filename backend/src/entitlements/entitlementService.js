@@ -12,11 +12,11 @@ async function listEnabledModuleKeys(tenantId) {
 
 async function tenantHasModule(tenantId, key) {
   const keys = await listEnabledModuleKeys(tenantId);
-  if (!keys.length) {
-    // No registry rows yet: do not lock out a live workspace.
-    return true;
-  }
-  return keys.includes(key);
+  if (keys.includes(key)) return true;
+  if (keys.length) return false;
+  // No registry rows yet: do not lock out a live workspace. Rows that are all off mean "off".
+  const rows = await prisma.tenantModule.count({ where: { tenantId: String(tenantId) } });
+  return rows === 0;
 }
 
 async function getEntitlements(tenantId) {

@@ -5,6 +5,33 @@
  */
 
 const { maskDestination } = require('../utils/mask');
+const { textToHtml } = require('../utils/escapeHtml');
+const { encryptSecret, decryptSecret } = require('../secrets/secretStore');
+const { loadTenantProfile, featureOn } = require('./tenantPrefs');
+
+const ENCRYPTED = 'enc:v1:';
+
+function sealToken(value) {
+  return `${ENCRYPTED}${encryptSecret(value)}`;
+}
+
+/** Tokens saved before encryption was added are plain text and still work. */
+function openToken(value) {
+  const stored = String(value || '');
+  if (!stored.startsWith(ENCRYPTED)) return stored;
+  try {
+    return decryptSecret(stored.slice(ENCRYPTED.length));
+  } catch (err) {
+    console.error('[messaging] saved token cannot be read; save it again', err.message);
+    return '';
+  }
+}
+
+/** The business whose accounts are used: passed in, by id, or the one this request/job runs for. */
+async function settingsFor({ tenantSettings, tenantId }) {
+  if (tenantSettings) return tenantSettings;
+  return (await loadTenantProfile(tenantId))?.settings || null;
+}
 
 function truthy(v) {
   if (v === true) return true;
@@ -20,7 +47,7 @@ function pick(tenantVal, envVal) {
 
 function getWhatsAppConfig(tenantSettings) {
   const t = tenantSettings?.messagingApis?.whatsapp || {};
-  const token = pick(t.token, process.env.WHATSAPP_TOKEN);
+  const token = pick(openToken(t.token), process.env.WHATSAPP_TOKEN);
   const phoneNumberId = pick(t.phoneNumberId, process.env.WHATSAPP_PHONE_NUMBER_ID);
   const businessAccountId = pick(
     t.businessAccountId,
@@ -44,9 +71,9 @@ function getSmsConfig(tenantSettings) {
   const t = tenantSettings?.messagingApis?.sms || {};
   const provider = String(t.provider || 'twilio').toLowerCase();
   const accountSid = pick(t.accountSid, process.env.TWILIO_ACCOUNT_SID);
-  const authToken = pick(t.authToken, process.env.TWILIO_AUTH_TOKEN);
+  const authToken = pick(openToken(t.authToken), process.env.TWILIO_AUTH_TOKEN);
   const from = pick(t.from, process.env.TWILIO_FROM);
-  const msg91AuthKey = pick(t.msg91AuthKey, process.env.MSG91_AUTH_KEY);
+  const msg91AuthKey = pick(openToken(t.msg91AuthKey), process.env.MSG91_AUTH_KEY);
   const msg91SenderId = pick(t.msg91SenderId, process.env.MSG91_SENDER_ID);
   const enabledFlag = t.enabled != null ? truthy(t.enabled) : truthy(process.env.SMS_ENABLED);
 
@@ -110,7 +137,7 @@ function publicMessagingApis(tenantSettings) {
       phoneNumberId: storedWa.phoneNumberId || (wa.phoneNumberId && wa.source === 'env' ? '(from server env)' : ''),
       businessAccountId: storedWa.businessAccountId || '',
       tokenSet: Boolean(storedWa.token) || (wa.source === 'env' && Boolean(process.env.WHATSAPP_TOKEN)),
-      tokenHint: secretHint(storedWa.token || (wa.source === 'env' ? process.env.WHATSAPP_TOKEN : '')),
+      tokenHint: secretHint(openToken(storedWa.token) || (wa.source === 'env' ? process.env.WHATSAPP_TOKEN : '')),
     },
     sms: {
       enabled: sms.enabledFlag,
@@ -121,9 +148,9 @@ function publicMessagingApis(tenantSettings) {
       from: storedSms.from || '',
       msg91SenderId: storedSms.msg91SenderId || '',
       authTokenSet: Boolean(storedSms.authToken) || (sms.source === 'env' && Boolean(process.env.TWILIO_AUTH_TOKEN)),
-      authTokenHint: secretHint(storedSms.authToken || (sms.source === 'env' ? process.env.TWILIO_AUTH_TOKEN : '')),
+      authTokenHint: secretHint(openToken(storedSms.authToken) || (sms.source === 'env' ? process.env.TWILIO_AUTH_TOKEN : '')),
       msg91AuthKeySet: Boolean(storedSms.msg91AuthKey) || (sms.source === 'env' && Boolean(process.env.MSG91_AUTH_KEY)),
-      msg91AuthKeyHint: secretHint(storedSms.msg91AuthKey || (sms.source === 'env' ? process.env.MSG91_AUTH_KEY : '')),
+      msg91AuthKeyHint: secretHint(openToken(storedSms.msg91AuthKey) || (sms.source === 'env' ? process.env.MSG91_AUTH_KEY : '')),
     },
   };
 }
@@ -147,7 +174,7 @@ function mergeMessagingApis(existingSettings, incoming) {
       next.whatsapp.businessAccountId = String(w.businessAccountId || '').trim();
     }
     if (w.clearToken) next.whatsapp.token = '';
-    else if (w.token != null && String(w.token).trim()) next.whatsapp.token = String(w.token).trim();
+    else if (w.token != null && String(w.token).trim()) next.whatsapp.token = sealToken(String(w.token).trim());
   }
 
   if (incoming?.sms && typeof incoming.sms === 'object') {
@@ -160,29 +187,31 @@ function mergeMessagingApis(existingSettings, incoming) {
     if (s.from !== undefined) next.sms.from = String(s.from || '').trim();
     if (s.msg91SenderId !== undefined) next.sms.msg91SenderId = String(s.msg91SenderId || '').trim();
     if (s.clearAuthToken) next.sms.authToken = '';
-    else if (s.authToken != null && String(s.authToken).trim()) next.sms.authToken = String(s.authToken).trim();
+    else if (s.authToken != null && String(s.authToken).trim()) next.sms.authToken = sealToken(String(s.authToken).trim());
     if (s.clearMsg91AuthKey) next.sms.msg91AuthKey = '';
     else if (s.msg91AuthKey != null && String(s.msg91AuthKey).trim()) {
-      next.sms.msg91AuthKey = String(s.msg91AuthKey).trim();
+      next.sms.msg91AuthKey = sealToken(String(s.msg91AuthKey).trim());
     }
   }
 
   return next;
 }
 
-async function sendWhatsApp({
+async function deliverWhatsApp({
   to,
   body,
   templateName,
   languageCode = 'en',
   templateParams = [],
   tenantSettings,
+  tenantId,
 }) {
   const phone = normalizePhone(to);
   if (!phone) return { sent: false, channel: 'whatsapp', reason: 'no phone' };
 
-  const cfg = getWhatsAppConfig(tenantSettings);
-  if (!cfg.enabled) {
+  const settings = await settingsFor({ tenantSettings, tenantId });
+  const cfg = getWhatsAppConfig(settings);
+  if (!cfg.enabled || !featureOn(settings, 'whatsapp_messaging')) {
     console.log(
       `[whatsapp:disabled] Would send to ${maskDestination(phone)} (${
         templateName ? `template:${templateName}` : `${String(body || '').length} chars`
@@ -313,12 +342,13 @@ async function sendSmsMsg91(cfg, phone, body) {
   return { sent: true, channel: 'sms', provider: 'msg91', source: cfg.source, ref: text };
 }
 
-async function sendSms({ to, body, tenantSettings }) {
+async function deliverSms({ to, body, tenantSettings, tenantId }) {
   const phone = normalizePhone(to);
   if (!phone) return { sent: false, channel: 'sms', reason: 'no phone' };
 
-  const cfg = getSmsConfig(tenantSettings);
-  if (!cfg.enabled) {
+  const settings = await settingsFor({ tenantSettings, tenantId });
+  const cfg = getSmsConfig(settings);
+  if (!cfg.enabled || !featureOn(settings, 'sms_messaging')) {
     console.log(`[sms:disabled] Would send to ${maskDestination(phone)} (${String(body || '').length} chars)`);
     return { sent: false, channel: 'sms', reason: 'sms disabled' };
   }
@@ -329,19 +359,44 @@ async function sendSms({ to, body, tenantSettings }) {
   return sendSmsTwilio(cfg, phone, body);
 }
 
-async function notifyParent({ phone, email, subject, message, prefer = 'whatsapp', tenantSettings }) {
+/** A provider that is down must not fail the fee, attendance or student change behind the message. */
+function reportFailure(channel, send) {
+  return async (message) => {
+    try {
+      return await send(message);
+    } catch (err) {
+      console.error(`[${channel}] send failed`, err.message);
+      return { sent: false, channel, reason: 'send failed' };
+    }
+  };
+}
+
+const sendWhatsApp = reportFailure('whatsapp', deliverWhatsApp);
+const sendSms = reportFailure('sms', deliverSms);
+
+async function notifyParent({
+  phone,
+  email,
+  subject,
+  message,
+  prefer = 'whatsapp',
+  tenantSettings,
+  tenantId,
+}) {
+  const settings = await settingsFor({ tenantSettings, tenantId });
+  const target = { to: phone, tenantSettings: settings, tenantId };
   const results = [];
   if (prefer === 'whatsapp' || prefer === 'both') {
-    results.push(
-      await sendWhatsApp({ to: phone, body: `${subject}\n\n${message}`, tenantSettings })
-    );
+    results.push(await sendWhatsApp({ ...target, body: `${subject}\n\n${message}` }));
   }
   if (prefer === 'sms' || prefer === 'both') {
-    results.push(await sendSms({ to: phone, body: `${subject}: ${message}`, tenantSettings }));
+    results.push(await sendSms({ ...target, body: `${subject}: ${message}` }));
   }
   if (email) {
     const emailService = require('./emailService');
-    results.push(await emailService.sendMail(email, { subject, html: `<p>${message}</p>` }));
+    results.push(
+      await emailService.sendMail(email, { subject, html: `<p>${textToHtml(message)}</p>`, tenantId })
+    );
   }
   return results;
 }

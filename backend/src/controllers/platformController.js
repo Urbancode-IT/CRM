@@ -1,6 +1,8 @@
 const crypto = require('crypto');
 const { masterPrisma: prisma } = require('../config/db');
 const { toApi, toApiList } = require('../utils/toApi');
+const { publicTenant } = require('../utils/publicSettings');
+const { periodEnd } = require('./billingController');
 const asyncHandler = require('../utils/asyncHandler');
 const { writeAudit } = require('../utils/audit');
 const { hashPassword } = require('../utils/password');
@@ -22,6 +24,17 @@ const emailService = require('../services/emailService');
 
 function clientBase() {
   return (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
+}
+
+const CLIENT_STATUSES = ['active', 'suspended', 'cancelled'];
+
+function paidPeriod(cycle) {
+  const billingCycle = cycle === 'yearly' ? 'yearly' : 'monthly';
+  return {
+    billingCycle,
+    currentPeriodStart: new Date(),
+    currentPeriodEnd: periodEnd(billingCycle),
+  };
 }
 
 function onboardingStatus(tenant, membershipStatus) {
@@ -321,7 +334,7 @@ const createClient = asyncHandler(async (req, res) => {
   if (plan.code !== 'trial') {
     await prisma.subscription.update({
       where: { tenantId: tenant.id },
-      data: { planId: plan.id, status: 'active' },
+      data: { planId: plan.id, status: 'active', ...paidPeriod(req.body.billingCycle) },
     });
   }
   await applyPlanModulesToTenant(tenant.id, plan.id, { keepOverrides: false });
@@ -397,7 +410,13 @@ const updateClient = asyncHandler(async (req, res) => {
   const data = {};
   if (req.body.name) data.name = String(req.body.name).trim();
   if (req.body.businessCategory) data.businessCategory = String(req.body.businessCategory);
-  if (req.body.status) data.status = String(req.body.status);
+  if (req.body.status) {
+    data.status = String(req.body.status);
+    if (!CLIENT_STATUSES.includes(data.status)) {
+      res.status(400);
+      throw new Error('Invalid status');
+    }
+  }
   const updated = Object.keys(data).length
     ? await prisma.tenant.update({ where: { id: tenant.id }, data })
     : tenant;
@@ -421,12 +440,12 @@ const updateClient = asyncHandler(async (req, res) => {
     });
   }
 
-  res.json({ client: toApi(updated) });
+  res.json({ client: publicTenant(updated) });
 });
 
 const setClientStatus = asyncHandler(async (req, res) => {
   const status = String(req.body.status || '');
-  if (!['active', 'suspended', 'cancelled'].includes(status)) {
+  if (!CLIENT_STATUSES.includes(status)) {
     res.status(400);
     throw new Error('Invalid status');
   }
@@ -441,7 +460,7 @@ const setClientStatus = asyncHandler(async (req, res) => {
     entityType: 'Tenant',
     entityId: tenant.id,
   });
-  res.json({ client: toApi(tenant) });
+  res.json({ client: publicTenant(tenant) });
 });
 
 const assignPlan = asyncHandler(async (req, res) => {
@@ -452,12 +471,20 @@ const assignPlan = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Invalid plan');
   }
+  const isTrial = plan.code === 'trial';
+  const trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+  const period = isTrial
+    ? { billingCycle: 'monthly', currentPeriodStart: new Date(), currentPeriodEnd: trialEndsAt }
+    : paidPeriod(req.body.billingCycle);
+  // The trial check reads trialEndsAt from the tenant, so both rows move together.
+  if (isTrial) await prisma.tenant.update({ where: { id: req.params.id }, data: { trialEndsAt } });
   const sub = await prisma.subscription.update({
     where: { tenantId: req.params.id },
     data: {
       planId: plan.id,
-      status: plan.code === 'trial' ? 'trialing' : 'active',
-      billingCycle: req.body.billingCycle === 'yearly' ? 'yearly' : 'monthly',
+      status: isTrial ? 'trialing' : 'active',
+      ...period,
+      cancelAtPeriodEnd: false,
     },
     include: { plan: true },
   });
@@ -479,12 +506,29 @@ const updateSubscription = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Invalid subscription status');
   }
+  const { billingCycle } = req.body;
+  const currentPeriodEnd = req.body.currentPeriodEnd ? new Date(req.body.currentPeriodEnd) : undefined;
+  if (currentPeriodEnd && Number.isNaN(currentPeriodEnd.getTime())) {
+    res.status(400);
+    throw new Error('Invalid period end date');
+  }
+  const existing = await prisma.subscription.findUnique({ where: { tenantId: req.params.id } });
+  if (!existing) {
+    res.status(404);
+    throw new Error('Subscription not found');
+  }
+  // Reactivating a lapsed subscription without a date starts a new period; otherwise it would lapse again at once.
+  const cycle = ['monthly', 'yearly'].includes(billingCycle) ? billingCycle : existing.billingCycle;
+  const lapsed = !existing.currentPeriodEnd || existing.currentPeriodEnd < new Date();
+  const restart = status === 'active' && !currentPeriodEnd && lapsed ? paidPeriod(cycle) : {};
   const sub = await prisma.subscription.update({
     where: { tenantId: req.params.id },
     data: {
       status,
-      billingCycle: req.body.billingCycle === 'yearly' ? 'yearly' : undefined,
-      currentPeriodEnd: req.body.currentPeriodEnd ? new Date(req.body.currentPeriodEnd) : undefined,
+      billingCycle: cycle,
+      currentPeriodEnd,
+      ...restart,
+      ...(status === 'active' ? { cancelAtPeriodEnd: false } : {}),
     },
     include: { plan: true },
   });
@@ -513,6 +557,14 @@ const setClientModules = asyncHandler(async (req, res) => {
       create: { tenantId: req.params.id, moduleId: mod.id, enabled, source: 'override' },
     });
   }
+  await writeAudit({
+    tenantId: req.params.id,
+    userId: req.user.id,
+    action: 'platform.client.modules',
+    entityType: 'Tenant',
+    entityId: req.params.id,
+    meta: { modules: keys },
+  });
   res.json({ ok: true });
 });
 

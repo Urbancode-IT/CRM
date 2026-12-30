@@ -1,4 +1,11 @@
 const messagingService = require('./messagingService');
+const {
+  loadTenantProfile,
+  featureOn,
+  notificationOn,
+  channelBody,
+  channelTemplateOn,
+} = require('./tenantPrefs');
 
 /**
  * Notify parent when a student is marked absent (WhatsApp preferred).
@@ -18,12 +25,28 @@ async function notifyAbsent({ student, date, reason = '' }) {
     : 'today';
 
   try {
+    const tenant = await loadTenantProfile(student.tenantId);
+    const settings = tenant?.settings || {};
+    if (!featureOn(settings, 'absent_auto_notify')) return { sent: false, reason: 'turned off' };
+
+    const custom = channelBody(settings, 'wa_absent', {
+      parentName: student.parentName || 'Parent',
+      studentName: student.name,
+      date: dayLabel,
+      centreName: tenant?.name || 'Centre',
+    });
+    const whatsapp =
+      notificationOn(settings, 'absentWhatsApp') && channelTemplateOn(settings, 'wa_absent');
     const results = await messagingService.notifyParent({
       phone,
       email,
+      tenantId: student.tenantId,
+      tenantSettings: settings,
       subject: `Absent · ${student.name}`,
-      message: `Hi, ${student.name} was marked absent on ${dayLabel}.${reason ? ` ${reason}` : ''} Please contact the class if this is unexpected.`,
-      prefer: 'whatsapp',
+      message:
+        custom ||
+        `Hi, ${student.name} was marked absent on ${dayLabel}.${reason ? ` ${reason}` : ''} Please contact the class if this is unexpected.`,
+      prefer: whatsapp ? 'whatsapp' : 'email',
     });
     return { sent: results.some((r) => r.sent), results };
   } catch (err) {

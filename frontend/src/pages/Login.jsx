@@ -112,8 +112,14 @@ export default function Login() {
     setError('');
     setSubmitting(true);
     try {
-      const loggedInUser = await loginWithOtp({ phone, email: phone ? undefined : email, code: otpCode });
-      navigate(safeNextPath(nextParam, loggedInUser));
+      const result = await loginWithOtp({ phone, email: phone ? undefined : email, code: otpCode });
+      if (result?.mfaRequired) {
+        setMfaToken(result.mfaToken);
+        setMode('mfa');
+        setMessage(result.message || 'Enter authenticator code');
+        return;
+      }
+      navigate(safeNextPath(nextParam, result));
     } catch (err) {
       setError(getApiErrorMessage(err, 'OTP login failed'));
     } finally {

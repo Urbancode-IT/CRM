@@ -3,6 +3,7 @@ const path = require('path');
 const { prisma } = require('../config/db');
 const { toApi, toApiList } = require('../utils/toApi');
 const asyncHandler = require('../utils/asyncHandler');
+const { textToHtml } = require('../utils/escapeHtml');
 const emailService = require('../services/emailService');
 const {
   improveStudentAnalysis,
@@ -80,9 +81,7 @@ const sendEmailDraft = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Recipient and body are required');
   }
-  const sent = await emailService.sendMail
-    ? await emailService.sendMail(to, { subject, html: `<p>${body.replace(/\n/g, '<br/>')}</p>` })
-    : { sent: false };
+  const sent = await emailService.sendMail(to, { subject, html: `<p>${textToHtml(body)}</p>` });
   res.json({ sent: Boolean(sent?.sent) });
 });
 

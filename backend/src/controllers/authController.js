@@ -1,41 +1,27 @@
 const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 const { masterPrisma: prisma } = require('../config/db');
-const { toApi } = require('../utils/toApi');
 const { hashPassword, comparePassword } = require('../utils/password');
-const { generateMfaToken, verifyMfaToken } = require('../utils/generateToken');
+const { verifyMfaToken } = require('../utils/generateToken');
 const asyncHandler = require('../utils/asyncHandler');
 const { loadSampleData } = require('../services/demoDataService');
 const { createTenantForOwner, ensurePlans } = require('../services/tenantBootstrap');
+const { readTenantSettings, writeTenantSettings } = require('../utils/tenantSettingsList');
 const { writeAudit } = require('../utils/audit');
 const { revokeSessionById } = require('../services/sessionService');
 const { clearAuthCookies, readAccessToken } = require('../utils/authCookie');
-const { issueTokenPair, refreshTokenPair } = require('../services/authTokens');
+const { refreshTokenPair } = require('../services/authTokens');
+const {
+  issueAuthResponse,
+  toPublicUser,
+  findSubscriptionWithPlan,
+  resolveMembershipContext,
+  ensureWorkspace,
+  mfaChallenge,
+} = require('../services/authResponse');
+const { verifyMfaCode } = require('../services/mfaService');
+const { publicTenant, PUBLIC_SETTING_KEYS } = require('../utils/publicSettings');
 const pick = require('../utils/pick');
-const { verifyTotp } = require('../utils/totp');
-
-async function issueAuthResponse(res, user, membership, tenant, subscription, req, status = 200) {
-  try {
-    await issueTokenPair(res, user, membership, req);
-  } catch (err) {
-    console.error('[session] create failed', err.message);
-    clearAuthCookies(res);
-    const misconfigured =
-      /JWT_SECRET must be set/i.test(err.message || '') ||
-      /secret or private key/i.test(err.message || '');
-    const error = new Error(
-      misconfigured
-        ? 'Server auth is misconfigured (JWT_SECRET). Contact the administrator.'
-        : 'Could not create secure session'
-    );
-    error.statusCode = 500;
-    throw error;
-  }
-  // Tokens live only in httpOnly cookies — never return JWT/password secrets in JSON.
-  res.status(status).json({
-    user: toPublicUser(user, membership, tenant, subscription),
-  });
-}
 
 const logout = asyncHandler(async (req, res) => {
   try {
@@ -66,102 +52,6 @@ const refreshSession = asyncHandler(async (req, res) => {
 function getGoogleClient() {
   if (!process.env.GOOGLE_CLIENT_ID) return null;
   return new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-}
-
-function toPublicUser(user, membership = null, tenant = null, subscription = null) {
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: membership?.role || user.role,
-    isSuperAdmin: Boolean(user.isSuperAdmin),
-    onboardingCompleted: Boolean(user.onboardingCompleted),
-    featureIntroSeen: Boolean(user.featureIntroSeen),
-    instituteName: user.instituteName || tenant?.name || '',
-    studentCount: user.studentCount ?? null,
-    timeZone: user.timeZone || tenant?.settings?.timeZone || 'Asia/Kolkata',
-    language: user.language || tenant?.settings?.language || 'en-US',
-    currencyLocale: user.currencyLocale || tenant?.settings?.currencyLocale || 'India',
-    displayName: user.displayName || user.name || '',
-    gender: user.gender || '',
-    country: user.country || 'India',
-    state: user.state || '',
-    mobile: user.mobile || '',
-    secondaryEmail: user.secondaryEmail || '',
-    avatarUrl: user.avatarUrl || '',
-    authProvider: user.authProvider || 'local',
-    mfaEnabled: Boolean(user.mfaEnabled),
-    loginAlerts: user.loginAlerts !== false,
-    emailMarketing: Boolean(user.emailMarketing),
-    shareAnalytics: user.shareAnalytics !== false,
-    tenantId: tenant?.id || user.activeTenantId || null,
-    tenant: tenant
-      ? {
-          id: tenant.id,
-          name: tenant.name,
-          slug: tenant.slug,
-          businessCategory: tenant.businessCategory,
-          branding: tenant.branding,
-          settings: tenant.settings,
-          status: tenant.status,
-          trialEndsAt: tenant.trialEndsAt,
-        }
-      : null,
-    membershipRole: membership?.role || null,
-    subscription: subscription
-      ? {
-          status: subscription.status,
-          billingCycle: subscription.billingCycle,
-          currentPeriodEnd: subscription.currentPeriodEnd,
-          plan: subscription.plan
-            ? {
-                id: subscription.plan.id || subscription.planId,
-                code: subscription.plan.code,
-                name: subscription.plan.name,
-                limits: subscription.plan.limits,
-              }
-            : null,
-        }
-      : null,
-  };
-}
-
-function findSubscriptionWithPlan(tenantId) {
-  return prisma.subscription.findFirst({
-    where: { tenantId },
-    include: { plan: true },
-  });
-}
-
-async function resolveMembershipContext(user, preferredTenantId = null) {
-  const tenantId = preferredTenantId || user.activeTenantId;
-  let membership = null;
-  if (tenantId) {
-    membership = await prisma.membership.findFirst({
-      where: { userId: user.id, tenantId, status: 'active' },
-    });
-  }
-  if (!membership) {
-    membership = await prisma.membership.findFirst({
-      where: { userId: user.id, status: 'active' },
-      orderBy: { createdAt: 'asc' },
-    });
-  }
-  let tenant = null;
-  let subscription = null;
-  if (membership) {
-    tenant = await prisma.tenant.findUnique({ where: { id: membership.tenantId } });
-    subscription = await findSubscriptionWithPlan(membership.tenantId);
-    if (String(user.activeTenantId) !== String(membership.tenantId)) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { activeTenantId: membership.tenantId },
-      });
-      user.activeTenantId = membership.tenantId;
-      if ('activeTenant' in user) user.activeTenant = membership.tenantId;
-    }
-  }
-  return { membership, tenant, subscription };
 }
 
 const register = asyncHandler(async (req, res) => {
@@ -224,25 +114,10 @@ const login = asyncHandler(async (req, res) => {
   }
 
   if (user.mfaEnabled) {
-    return res.json({
-      mfaRequired: true,
-      mfaToken: generateMfaToken(user.id),
-      message: 'Enter the code from your authenticator app',
-    });
+    return res.json(mfaChallenge(user));
   }
 
-  let { membership, tenant, subscription } = await resolveMembershipContext(user);
-
-  if (!membership && !user.isSuperAdmin) {
-    const created = await createTenantForOwner({
-      user,
-      name: user.instituteName || `${user.name}'s Workspace`,
-    });
-    membership = created.membership;
-    tenant = created.tenant;
-    subscription = await findSubscriptionWithPlan(tenant.id);
-  }
-
+  const { membership, tenant, subscription } = await ensureWorkspace(user);
   await issueAuthResponse(res, user, membership, tenant, subscription, req);
 });
 
@@ -267,28 +142,13 @@ const verifyMfaLogin = asyncHandler(async (req, res) => {
     throw new Error('MFA is not enabled for this account');
   }
 
-  const normalized = String(code).trim().toUpperCase().replace(/\s/g, '');
-  let ok = verifyTotp(user.mfaSecret, normalized);
-  if (!ok) {
-    const hash = crypto.createHash('sha256').update(normalized).digest('hex');
-    const backupCodes = [...(user.mfaBackupCodes || [])];
-    const idx = backupCodes.indexOf(hash);
-    if (idx >= 0) {
-      backupCodes.splice(idx, 1);
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { mfaBackupCodes: backupCodes },
-      });
-      user.mfaBackupCodes = backupCodes;
-      ok = true;
-    }
-  }
+  const ok = await verifyMfaCode(user, code);
   if (!ok) {
     res.status(400);
     throw new Error('Invalid MFA code');
   }
 
-  let { membership, tenant, subscription } = await resolveMembershipContext(user);
+  const { membership, tenant, subscription } = await ensureWorkspace(user);
   await issueAuthResponse(res, user, membership, tenant, subscription, req);
 });
 
@@ -346,7 +206,9 @@ const googleLogin = asyncHandler(async (req, res) => {
         role: 'admin',
       },
     });
-  } else {
+  }
+
+  const linkGoogle = async () => {
     const data = {};
     if (!user.googleId) data.googleId = googleId;
     if (avatarUrl && !user.avatarUrl) data.avatarUrl = avatarUrl;
@@ -354,35 +216,23 @@ const googleLogin = asyncHandler(async (req, res) => {
     if (Object.keys(data).length) {
       user = await prisma.user.update({ where: { id: user.id }, data });
     }
-  }
-
-  let { membership, tenant, subscription } = await resolveMembershipContext(user);
-
-  if (!membership && !user.isSuperAdmin) {
-    const created = await createTenantForOwner({
-      user,
-      name: user.instituteName || `${user.name}'s Workspace`,
-      businessCategory: 'tuition',
-    });
-    membership = created.membership;
-    tenant = created.tenant;
-    subscription = await findSubscriptionWithPlan(tenant.id);
-    if (isNew) {
-      await writeAudit({
-        tenantId: tenant.id,
-        userId: user.id,
-        action: 'tenant.register.google',
-        entityType: 'Tenant',
-        entityId: tenant.id,
-      });
-    }
-  }
+  };
 
   if (user.mfaEnabled) {
-    return res.json({
-      mfaRequired: true,
-      mfaToken: generateMfaToken(user.id),
-      message: 'Enter the code from your authenticator app',
+    await linkGoogle();
+    return res.json(mfaChallenge(user));
+  }
+
+  // Link only after the workspace check, so a pending invite stays a pending invite.
+  const { membership, tenant, subscription, created } = await ensureWorkspace(user);
+  await linkGoogle();
+  if (created && isNew) {
+    await writeAudit({
+      tenantId: tenant.id,
+      userId: user.id,
+      action: 'tenant.register.google',
+      entityType: 'Tenant',
+      entityId: tenant.id,
     });
   }
 
@@ -432,17 +282,13 @@ const completeOnboarding = asyncHandler(async (req, res) => {
     tenant = created.tenant;
     membership = created.membership;
   } else {
-    const tenantData = {
-      name,
-      settings: {
-        ...(tenant.settings || {}),
-        timeZone: timeZone || tenant.settings?.timeZone || 'Asia/Kolkata',
-        language: language || tenant.settings?.language || 'en-US',
-        currencyLocale: currencyLocale || tenant.settings?.currencyLocale || 'India',
-      },
-    };
+    const { settings } = await readTenantSettings(prisma, tenant.id);
+    settings.timeZone = timeZone || settings.timeZone || 'Asia/Kolkata';
+    settings.language = language || settings.language || 'en-US';
+    settings.currencyLocale = currencyLocale || settings.currencyLocale || 'India';
+    const tenantData = { name };
     if (businessCategory) tenantData.businessCategory = businessCategory;
-    tenant = await prisma.tenant.update({ where: { id: tenant.id }, data: tenantData });
+    tenant = await writeTenantSettings(prisma, tenant.id, settings, tenantData);
   }
 
   user = await prisma.user.update({
@@ -459,7 +305,7 @@ const completeOnboarding = asyncHandler(async (req, res) => {
   });
 
   let sampleData = null;
-  if (shouldLoadSample) {
+  if (shouldLoadSample && !req.user.onboardingCompleted) {
     sampleData = await loadSampleData(tenant.id);
   }
 
@@ -537,13 +383,19 @@ const updateTenantSettings = asyncHandler(async (req, res) => {
   if (allowed.branding) {
     data.branding = { ...(req.tenant.branding || {}), ...allowed.branding };
   }
+  let nextSettings = null;
   if (allowed.settings) {
-    data.settings = { ...(req.tenant.settings || {}), ...allowed.settings };
+    // Only general preferences here; integrations and records have their own, validated endpoints.
+    const changes = pick(allowed.settings, PUBLIC_SETTING_KEYS);
+    const current = await readTenantSettings(prisma, req.tenant.id);
+    nextSettings = Object.assign(current.settings, changes);
   }
 
-  const tenant = Object.keys(data).length
-    ? await prisma.tenant.update({ where: { id: req.tenant.id }, data })
-    : req.tenant;
+  let { tenant } = req;
+  if (nextSettings) tenant = await writeTenantSettings(prisma, req.tenant.id, nextSettings, data);
+  else if (Object.keys(data).length) {
+    tenant = await prisma.tenant.update({ where: { id: req.tenant.id }, data });
+  }
 
   if (allowed.name) {
     await prisma.user.update({
@@ -553,7 +405,7 @@ const updateTenantSettings = asyncHandler(async (req, res) => {
     req.user.instituteName = tenant.name;
   }
 
-  res.json({ tenant: toApi(tenant) });
+  res.json({ tenant: publicTenant(tenant) });
 });
 
 module.exports = {

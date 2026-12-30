@@ -24,11 +24,8 @@ const protect = asyncHandler(async (req, res, next) => {
 
   let decoded;
   try {
-    decoded = verifyToken(token);
-    if (decoded.typ && decoded.typ !== 'access') {
-      res.status(401);
-      throw new Error('Not authorized, invalid or expired token');
-    }
+    // Only access tokens open a session: MFA, parent and refresh tokens are signed with the same key.
+    decoded = verifyToken(token, { typ: 'access' });
   } catch (err) {
     if (!res.statusCode || res.statusCode === 200) res.status(401);
     throw new Error('Not authorized, invalid or expired token');
@@ -63,7 +60,7 @@ const protect = asyncHandler(async (req, res, next) => {
   req.user = toApi(user);
   req.authToken = token;
   req.sessionId = decoded.sid || null;
-  req.isSuperAdmin = Boolean(user.isSuperAdmin || decoded.isSuperAdmin);
+  req.isSuperAdmin = Boolean(user.isSuperAdmin);
 
   let tenantId = req.headers['x-tenant-id'] || decoded.tenantId || user.activeTenantId;
   if (!tenantId) {

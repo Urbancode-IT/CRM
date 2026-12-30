@@ -1,5 +1,6 @@
 const { masterPrisma: prisma } = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
+const { readTenantSettings, writeTenantSettings } = require('../utils/tenantSettingsList');
 const { writeAudit } = require('../utils/audit');
 const {
   listTenantIntegrations,
@@ -42,12 +43,9 @@ const saveClientMessaging = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('messagingApis object required');
   }
-  const settings = { ...(tenant.settings || {}) };
+  const { settings } = await readTenantSettings(prisma, tenant.id);
   settings.messagingApis = mergeMessagingApis(settings, incoming);
-  const updated = await prisma.tenant.update({
-    where: { id: tenant.id },
-    data: { settings },
-  });
+  const updated = await writeTenantSettings(prisma, tenant.id, settings);
   await writeAudit({
     tenantId: tenant.id,
     userId: req.user.id,
@@ -141,7 +139,7 @@ const saveClientGemini = asyncHandler(async (req, res) => {
   const integration = await saveTenantIntegration(req.params.id, {
     type: 'ai',
     provider: 'gemini',
-    configMeta: { model: String(req.body.model || 'gemini-2.0-flash') },
+    configMeta: { model: String(req.body.model || 'gemini-3.6-flash') },
     secret: { apiKey },
   });
   await writeAudit({
@@ -162,7 +160,7 @@ const testClientGemini = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Save a Gemini API key first');
   }
-  const model = row?.configMeta?.model || process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const model = row?.configMeta?.model || process.env.GEMINI_MODEL || 'gemini-3.6-flash';
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}?key=${encodeURIComponent(apiKey)}`
   );

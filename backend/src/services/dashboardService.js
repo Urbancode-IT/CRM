@@ -18,6 +18,11 @@ function liveStudent(student) {
   return student && !student.deletedAt ? student : null;
 }
 
+/** Old paid rows can have paidAmount 0, so a paid fee always counts in full. */
+function paidPart(payment) {
+  return payment.status === 'paid' ? Number(payment.amount || 0) : Number(payment.paidAmount || 0);
+}
+
 async function getDashboardSummary(tenantId) {
   const now = new Date();
   const month = now.getMonth() + 1;
@@ -79,10 +84,10 @@ async function getDashboardSummary(tenantId) {
     prisma.batch.count({ where: { ...t, isActive: true } }),
   ]);
 
-  const feeCollected = monthPayments.filter((p) => p.status === 'paid').reduce((sum, p) => sum + p.amount, 0);
+  const feeCollected = monthPayments.reduce((sum, p) => sum + paidPart(p), 0);
   const feePending = monthPayments
     .filter((p) => p.status !== 'paid')
-    .reduce((sum, p) => sum + p.amount, 0);
+    .reduce((sum, p) => sum + p.amount - paidPart(p), 0);
 
   const countedToday = todayAttendance.filter((a) => a.status !== 'holiday');
   const presentToday = countedToday.filter((a) => a.status === 'present' || a.status === 'late').length;
@@ -109,7 +114,7 @@ async function getDashboardSummary(tenantId) {
     if (!sid) continue;
     const cur = overdueByStudent.get(sid) || { count: 0, amount: 0 };
     cur.count += 1;
-    cur.amount += Number(p.amount || 0);
+    cur.amount += Number(p.amount || 0) - paidPart(p);
     overdueByStudent.set(sid, cur);
   }
 

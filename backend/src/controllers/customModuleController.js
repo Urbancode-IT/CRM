@@ -66,6 +66,18 @@ function findModule(req) {
   });
 }
 
+async function assertLookupModule(req, res, lookupModuleId) {
+  if (!lookupModuleId) return;
+  const target = await prisma.customModule.findFirst({
+    where: { id: String(lookupModuleId), tenantId: req.tenantId },
+    select: { id: true },
+  });
+  if (!target) {
+    res.status(400);
+    throw new Error('Lookup module not found in this workspace');
+  }
+}
+
 const listModules = asyncHandler(async (req, res) => {
   await ensureSystemCustomModules(req.tenantId);
   const modules = await prisma.customModule.findMany({
@@ -236,6 +248,7 @@ const convertRecordToStudent = asyncHandler(async (req, res) => {
   const monthlyFee = Number(values.monthly_fee) || 0;
   const notes = String(values.notes || '').trim();
 
+  await assertWithinLimit(req.tenantId, 'students');
   const student = await prisma.student.create({
     data: {
       tenantId: req.tenantId,
@@ -409,6 +422,7 @@ const createField = asyncHandler(async (req, res) => {
   if (req.body.defaultValue !== undefined) data.defaultValue = jsonOrNull(req.body.defaultValue);
   if (req.body.conditional) data.conditional = req.body.conditional;
 
+  await assertLookupModule(req, res, data.lookupModuleId);
   const field = await prisma.customField.create({ data });
   res.status(201).json({ field: toApi(field) });
 });
@@ -446,6 +460,7 @@ const updateField = asyncHandler(async (req, res) => {
   ['defaultValue', 'validation', 'conditional'].forEach((key) => {
     if (key in data) data[key] = jsonOrNull(data[key]);
   });
+  await assertLookupModule(req, res, data.lookupModuleId);
   const updated = await prisma.customField.update({ where: { id: field.id }, data });
   res.json({ field: toApi(updated) });
 });

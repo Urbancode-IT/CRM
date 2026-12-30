@@ -1,3 +1,5 @@
+const { escapeHtml } = require('../utils/escapeHtml');
+
 function brandFooter() {
   return `<p style="color:#64748b;font-size:12px;margin-top:24px">— Tusion</p>`;
 }
@@ -87,11 +89,21 @@ function parentMagicEmail({ studentName, loginUrl, code }) {
   };
 }
 
+/** Names, notes and titles are typed by users: the HTML part gets them escaped, the subject as text. */
+function safe(build) {
+  return (payload = {}) => {
+    const escaped = Object.fromEntries(
+      Object.entries(payload).map(([k, v]) => [k, typeof v === 'string' ? escapeHtml(v) : v])
+    );
+    return { subject: build(payload).subject, html: build(escaped).html };
+  };
+}
+
 module.exports = {
-  receiptEmail,
-  overdueReminderEmail,
-  inviteEmail,
-  workflowNotifyEmail,
-  otpEmail,
-  parentMagicEmail,
+  receiptEmail: safe(receiptEmail),
+  overdueReminderEmail: safe(overdueReminderEmail),
+  inviteEmail: safe(inviteEmail),
+  workflowNotifyEmail: safe(workflowNotifyEmail),
+  otpEmail: safe(otpEmail),
+  parentMagicEmail: safe(parentMagicEmail),
 };

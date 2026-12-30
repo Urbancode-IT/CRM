@@ -15,13 +15,16 @@ async function migrateExistingDataToTenants() {
         orderBy: { createdAt: 'asc' },
         take: 1,
       },
+      _count: { select: { memberships: true } },
     },
   });
 
   for (const user of users) {
     const membership = user.memberships[0];
     if (!membership) {
-      const { memberships, ...userRow } = user;
+      // Invited or disabled members belong to another workspace; do not give them their own.
+      if (user._count.memberships > 0) continue;
+      const { memberships, _count, ...userRow } = user;
       const { tenant } = await createTenantForOwner({
         user: userRow,
         name: user.instituteName || `${user.name}'s Institute`,

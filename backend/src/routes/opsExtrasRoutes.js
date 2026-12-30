@@ -9,7 +9,7 @@ router.use(...crmGuards('dashboard'));
 router.get('/consent-forms', ctrl.listConsentForms);
 router.post('/consent-forms', requireRole('owner', 'admin', 'staff'), ctrl.createConsentForm);
 router.delete('/consent-forms/:id', requireRole('owner', 'admin'), ctrl.deleteConsentForm);
-router.get('/consent-signatures', ctrl.listConsentSignatures);
+router.get('/consent-signatures', requireRole('owner', 'admin', 'staff'), ctrl.listConsentSignatures);
 
 router.get('/progress-notes', ctrl.listProgressNotes);
 router.post('/progress-notes', requireRole('owner', 'admin', 'staff', 'instructor'), ctrl.createProgressNote);

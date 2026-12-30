@@ -2,6 +2,13 @@ const { prisma } = require('../config/db');
 const { studentWhere, notificationEmail } = require('../utils/studentQuery');
 const emailService = require('../services/emailService');
 const messagingService = require('../services/messagingService');
+const {
+  loadTenantProfile,
+  featureOn,
+  notificationOn,
+  channelBody,
+  channelTemplateOn,
+} = require('../services/tenantPrefs');
 const { forEachActiveTenant } = require('./tenantJobRunner');
 const { getTenantContext } = require('../tenancy/tenantContext');
 
@@ -56,9 +63,28 @@ async function generateMonthlyPaymentRecords() {
   return created;
 }
 
+/** Reminder choices saved by the business, with the server defaults where nothing was saved. */
+async function reminderPreferences(tenantId) {
+  const tenant = await loadTenantProfile(tenantId);
+  const settings = tenant?.settings || {};
+  const rules = settings.reminderRules || {};
+  const active = featureOn(settings, 'fee_reminders') && rules.enabled !== false;
+  const whatsapp =
+    active && rules.channels?.whatsapp !== false && channelTemplateOn(settings, 'wa_fee_reminder');
+  const sms = active && rules.channels?.sms === true;
+  return {
+    settings,
+    centreName: tenant?.name || 'Centre',
+    email: active && rules.channels?.email !== false && notificationOn(settings, 'feeOverdueEmail'),
+    messageChannel: whatsapp && sms ? 'both' : whatsapp ? 'whatsapp' : sms ? 'sms' : null,
+    cooldownDays: rules.cooldownHours
+      ? Number(rules.cooldownHours) / 24
+      : Number(process.env.REMINDER_COOLDOWN_DAYS) || 3,
+  };
+}
+
 async function flagAndSendOverdueReminders() {
   const graceDays = Number(process.env.OVERDUE_GRACE_DAYS) || 2;
-  const cooldownDays = Number(process.env.REMINDER_COOLDOWN_DAYS) || 3;
   const now = new Date();
   const graceCutoff = new Date(now);
   graceCutoff.setDate(graceCutoff.getDate() - graceDays);
@@ -74,6 +100,7 @@ async function flagAndSendOverdueReminders() {
     include: { student: true },
   });
 
+  const prefs = await reminderPreferences(tenantId);
   let flagged = 0;
   let emailed = 0;
 
@@ -87,26 +114,40 @@ async function flagAndSendOverdueReminders() {
 
     const dueForReminder =
       !payment.lastReminderSentAt ||
-      (now - new Date(payment.lastReminderSentAt)) / (1000 * 60 * 60 * 24) >= cooldownDays;
+      (now - new Date(payment.lastReminderSentAt)) / (1000 * 60 * 60 * 24) >= prefs.cooldownDays;
 
     if (dueForReminder && payment.student) {
-      const to = notificationEmail(payment.student);
-      const result = await emailService.sendOverdueReminderEmail(to, {
-        studentName: payment.student.name,
-        amount: payment.amount,
-        month: payment.month,
-        year: payment.year,
-        dueDate: payment.dueDate,
-      });
+      const outstanding = Number(payment.amount) - Number(payment.paidAmount || 0);
+      const result = prefs.email
+        ? await emailService.sendOverdueReminderEmail(notificationEmail(payment.student), {
+            tenantId: payment.tenantId,
+            studentName: payment.student.name,
+            amount: outstanding,
+            month: payment.month,
+            year: payment.year,
+            dueDate: payment.dueDate,
+          })
+        : { sent: false };
       const monthName = new Date(payment.year, payment.month - 1, 1).toLocaleString('default', {
         month: 'long',
       });
+      const dueDate = new Date(payment.dueDate).toLocaleDateString('en-IN');
+      const custom = channelBody(prefs.settings, 'wa_fee_reminder', {
+        studentName: payment.student.name,
+        amount: outstanding,
+        dueDate,
+        centreName: prefs.centreName,
+      });
       const wa = await messagingService.notifyParent({
+        tenantId: payment.tenantId,
+        tenantSettings: prefs.settings,
         phone: payment.student.parentPhone || payment.student.phone,
         email: null,
         subject: `Fee overdue · ${monthName} ${payment.year}`,
-        message: `Hi, fee of ₹${payment.amount} for ${payment.student.name} is overdue (due ${new Date(payment.dueDate).toLocaleDateString()}). Please pay at the earliest.`,
-        prefer: 'whatsapp',
+        message:
+          custom ||
+          `Hi, fee of ₹${outstanding} for ${payment.student.name} is overdue (due ${dueDate}). Please pay at the earliest.`,
+        prefer: prefs.messageChannel,
       });
       const anySent = result.sent || wa.some((r) => r.sent);
       if (anySent) {

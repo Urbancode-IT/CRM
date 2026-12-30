@@ -79,7 +79,7 @@ const testGemini = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Save a Gemini API key first');
   }
-  const model = row?.configMeta?.model || process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const model = row?.configMeta?.model || process.env.GEMINI_MODEL || 'gemini-3.6-flash';
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}?key=${encodeURIComponent(apiKey)}`
   );
@@ -109,7 +109,7 @@ const saveGemini = asyncHandler(async (req, res) => {
   const integration = await saveTenantIntegration(req.tenantId, {
     type: 'ai',
     provider: 'gemini',
-    configMeta: { model: String(req.body.model || 'gemini-2.0-flash') },
+    configMeta: { model: String(req.body.model || 'gemini-3.6-flash') },
     secret: { apiKey },
   });
   res.json({ integration });

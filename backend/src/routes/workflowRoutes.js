@@ -5,15 +5,15 @@ const {
   updateWorkflow,
   deleteWorkflow,
 } = require('../controllers/workflowController');
-const { requireRole } = require('../middleware/auth');
 const { crmGuards } = require('../middleware/crmGuards');
+const { requirePermission } = require('../middleware/permissions');
 
 const router = express.Router();
 router.use(...crmGuards('workflows'));
 
 router.get('/', listWorkflows);
-router.post('/', requireRole('owner', 'admin'), createWorkflow);
-router.patch('/:id', requireRole('owner', 'admin'), updateWorkflow);
-router.delete('/:id', requireRole('owner', 'admin'), deleteWorkflow);
+router.post('/', requirePermission('workflows.manage'), createWorkflow);
+router.patch('/:id', requirePermission('workflows.manage'), updateWorkflow);
+router.delete('/:id', requirePermission('workflows.manage'), deleteWorkflow);
 
 module.exports = router;

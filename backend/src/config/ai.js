@@ -1,7 +1,7 @@
 // Thin wrapper around Google Gemini's free-tier API (https://aistudio.google.com/apikey).
 // Kept isolated behind callGemini() so the provider can be swapped later without touching
 // aiService.js's analysis logic.
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 
 function isAiEnabled() {
   return process.env.AI_ENABLED === 'true' && !!process.env.GEMINI_API_KEY;

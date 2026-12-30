@@ -1,13 +1,13 @@
 const express = require('express');
 const ctrl = require('../controllers/messagingController');
-const { requireRole } = require('../middleware/auth');
 const { crmGuards } = require('../middleware/crmGuards');
+const { requirePermission } = require('../middleware/permissions');
 
 const router = express.Router();
 router.use(...crmGuards('messages'));
 
 router.get('/templates', ctrl.listTemplates);
-router.get('/history', ctrl.listMessageHistory);
-router.post('/send', requireRole('owner', 'admin', 'staff'), ctrl.sendQuickMessage);
+router.get('/history', requirePermission('messages.send'), ctrl.listMessageHistory);
+router.post('/send', requirePermission('messages.send'), ctrl.sendQuickMessage);
 
 module.exports = router;

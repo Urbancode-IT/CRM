@@ -4,10 +4,15 @@ const { studentWhere, notificationEmail } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
 const emailService = require('../services/emailService');
 const messagingService = require('../services/messagingService');
+const { readTenantSettings, writeTenantSettings } = require('../utils/tenantSettingsList');
+const { escapeHtml } = require('../utils/escapeHtml');
+const { notificationOn } = require('../services/tenantPrefs');
 const pick = require('../utils/pick');
 const { buildReceiptPdf } = require('../utils/receiptPdf');
 const { familyKeyFromStudent, familyLabelFromStudent } = require('../utils/familyKey');
 const { buildUpiPayUrl, feeCollectionFromTenant, sanitizeVpa } = require('../utils/upiLink');
+
+const UNPAID = ['pending', 'partial', 'overdue'];
 
 const PAYMENT_FIELDS = ['student', 'amount', 'month', 'year', 'dueDate', 'paidDate', 'status', 'method', 'notes'];
 
@@ -22,6 +27,38 @@ function normalizePaymentData(data) {
   if (out.dueDate !== undefined) out.dueDate = out.dueDate ? new Date(out.dueDate) : undefined;
   if (out.paidDate !== undefined) out.paidDate = out.paidDate ? new Date(out.paidDate) : null;
   return out;
+}
+
+/** Keep paidAmount and paidDate in step when the status is set directly. */
+function paidFields(data, existing = {}) {
+  const status = data.status ?? existing.status;
+  if (status === 'paid') {
+    return {
+      paidAmount: data.amount ?? existing.amount,
+      paidDate: data.paidDate || existing.paidDate || new Date(),
+    };
+  }
+  return existing.status === 'paid' ? { paidAmount: 0, paidDate: null } : {};
+}
+
+/** What is still to be paid; `amount` is the full fee. */
+function outstandingOf(payment) {
+  return Math.max(0, Number(payment.amount || 0) - Number(payment.paidAmount || 0));
+}
+
+/** Email the receipt unless the business switched receipts off. Returns whether it was sent. */
+async function emailReceipt(req, payment, student) {
+  if (!notificationOn(req.tenant?.settings, 'feeReceiptEmail')) return false;
+  const result = await emailService.sendReceiptEmail(notificationEmail(student), {
+    tenantId: req.tenantId,
+    studentName: student?.name,
+    amount: payment.amount,
+    month: payment.month,
+    year: payment.year,
+    paidDate: payment.paidDate,
+    method: payment.method,
+  });
+  return Boolean(result?.sent);
 }
 
 async function assertStudentInTenant(req, res, studentId) {
@@ -85,15 +122,12 @@ const getFeeCollectionSettings = asyncHandler(async (req, res) => {
 });
 
 const updateFeeCollectionSettings = asyncHandler(async (req, res) => {
-  const tenant = await masterPrisma.tenant.findUnique({
-    where: { id: req.tenantId },
-    select: { id: true, name: true, settings: true },
-  });
-  if (!tenant) {
+  const current = await readTenantSettings(masterPrisma, req.tenantId);
+  if (!current) {
     res.status(404);
     throw new Error('Workspace not found');
   }
-  const settings = tenant.settings && typeof tenant.settings === 'object' ? { ...tenant.settings } : {};
+  const { tenant, settings } = current;
   const prev = settings.feeCollection && typeof settings.feeCollection === 'object' ? settings.feeCollection : {};
   const upiId =
     req.body.upiId !== undefined ? sanitizeVpa(req.body.upiId) : sanitizeVpa(prev.upiId || prev.upiVpa || '');
@@ -107,10 +141,7 @@ const updateFeeCollectionSettings = asyncHandler(async (req, res) => {
     req.body.gstRate !== undefined ? Number(req.body.gstRate) || 0 : Number(prev.gstRate) || 0;
 
   settings.feeCollection = { ...prev, upiId, payeeName, gstin, gstRate };
-  await masterPrisma.tenant.update({
-    where: { id: tenant.id },
-    data: { settings },
-  });
+  await writeTenantSettings(masterPrisma, tenant.id, settings);
   res.json({ upiId, payeeName, gstin, gstRate });
 });
 
@@ -125,7 +156,7 @@ async function buildPayLinkForPayment(payment, tenant) {
     ? buildUpiPayUrl({
         vpa: fee.upiId,
         payeeName: fee.payeeName,
-        amount: payment.amount,
+        amount: outstandingOf(payment),
         note,
         transactionRef: String(payment.id).slice(-20),
       })
@@ -134,14 +165,14 @@ async function buildPayLinkForPayment(payment, tenant) {
     upiId: fee.upiId,
     payeeName: fee.payeeName,
     upiUrl,
-    amount: payment.amount,
+    amount: outstandingOf(payment),
     note,
   };
 }
 
 const sendPayLink = asyncHandler(async (req, res) => {
   const payment = await prisma.payment.findFirst({
-    where: { id: req.params.id, tenantId: req.tenantId, status: { in: ['pending', 'overdue'] } },
+    where: { id: req.params.id, tenantId: req.tenantId, status: { in: UNPAID } },
     include: { student: true },
   });
   if (!payment) {
@@ -165,7 +196,7 @@ const sendPayLink = asyncHandler(async (req, res) => {
 
   const subject = `Fee due · ${payment.student?.name || 'Student'}`;
   const message = [
-    `Fee of ₹${Number(payment.amount).toLocaleString('en-IN')} for ${monthLabel(payment.month, payment.year)} is due.`,
+    `Fee of ₹${outstandingOf(payment).toLocaleString('en-IN')} for ${monthLabel(payment.month, payment.year)} is due.`,
     fee.upiId ? `Pay via UPI: ${fee.upiId}` : '',
     link.upiUrl ? `Open UPI: ${link.upiUrl}` : '',
     `After paying, reply with the UTR — ${fee.payeeName}.`,
@@ -174,6 +205,7 @@ const sendPayLink = asyncHandler(async (req, res) => {
     .join('\n');
 
   const results = await messagingService.notifyParent({
+    tenantId: req.tenantId,
     phone,
     email,
     subject,
@@ -199,7 +231,7 @@ const sendPayLink = asyncHandler(async (req, res) => {
 
 const getFamilyDues = asyncHandler(async (req, res) => {
   const payments = await prisma.payment.findMany({
-    where: { tenantId: req.tenantId, status: { in: ['pending', 'overdue'] } },
+    where: { tenantId: req.tenantId, status: { in: UNPAID } },
     include: {
       student: {
         select: {
@@ -238,7 +270,7 @@ const getFamilyDues = asyncHandler(async (req, res) => {
       g.students.push({ id: payment.student.id, name: payment.student.name });
     }
     g.paymentIds.push(payment.id);
-    g.totalDue += Number(payment.amount || 0);
+    g.totalDue += outstandingOf(payment);
     if (payment.status === 'overdue') g.overdueCount += 1;
   }
 
@@ -264,7 +296,7 @@ const createPayment = asyncHandler(async (req, res) => {
   await assertStudentInTenant(req, res, data.studentId);
   try {
     const payment = await prisma.payment.create({
-      data: { ...data, tenantId: req.tenantId },
+      data: { ...data, ...paidFields(data), tenantId: req.tenantId },
     });
     res.status(201).json(toApi(payment));
   } catch (err) {
@@ -296,19 +328,11 @@ const markPaid = asyncHandler(async (req, res) => {
     },
   });
 
-  const to = notificationEmail(payment.student);
-  const result = await emailService.sendReceiptEmail(to, {
-    studentName: payment.student.name,
-    amount: paid.amount,
-    month: paid.month,
-    year: paid.year,
-    paidDate: paid.paidDate,
-    method: paid.method,
-  });
+  const receiptSent = await emailReceipt(req, paid, payment.student);
 
   const final = await prisma.payment.update({
     where: { id: payment.id },
-    data: { receiptSent: Boolean(result?.sent) },
+    data: { receiptSent },
     include: { student: true },
   });
 
@@ -319,12 +343,13 @@ const updatePayment = asyncHandler(async (req, res) => {
   const data = normalizePaymentData(pick(req.body, PAYMENT_FIELDS));
   const existing = await prisma.payment.findFirst({
     where: { id: req.params.id, tenantId: req.tenantId },
-    select: { id: true },
+    select: { id: true, amount: true, status: true, paidDate: true },
   });
   if (!existing) {
     res.status(404);
     throw new Error('Payment not found');
   }
+  Object.assign(data, paidFields(data, existing));
   if (data.studentId !== undefined) await assertStudentInTenant(req, res, data.studentId);
   try {
     const payment = await prisma.payment.update({ where: { id: existing.id }, data });
@@ -396,14 +421,14 @@ const getReceipt = asyncHandler(async (req, res) => {
   @media print{button{display:none}}
 </style></head><body>
   <button onclick="window.print()">Print / Save PDF</button>
-  <h1>${workspace}</h1>
+  <h1>${escapeHtml(workspace)}</h1>
   <p class="muted">Fee receipt</p>
   <p class="amount">₹${Number(payment.amount).toLocaleString('en-IN')}</p>
   <table>
-    <tr><th>Student</th><td>${payment.student?.name || ''}</td></tr>
+    <tr><th>Student</th><td>${escapeHtml(payment.student?.name)}</td></tr>
     <tr><th>Period</th><td>${monthName} ${payment.year}</td></tr>
     <tr><th>Paid on</th><td>${payment.paidDate ? new Date(payment.paidDate).toLocaleDateString() : ''}</td></tr>
-    <tr><th>Method</th><td>${payment.method || '—'}</td></tr>
+    <tr><th>Method</th><td>${escapeHtml(payment.method || '—')}</td></tr>
     <tr><th>Receipt ID</th><td>${payment.id}</td></tr>
   </table>
   <p class="muted" style="margin-top:28px">Generated by Tusion</p>
@@ -444,22 +469,15 @@ const bulkMarkPaid = asyncHandler(async (req, res) => {
       where: { id: payment.id },
       data: {
         status: 'paid',
+        paidAmount: payment.amount,
         paidDate: new Date(),
         method,
       },
     });
-    const to = notificationEmail(payment.student);
-    const result = await emailService.sendReceiptEmail(to, {
-      studentName: payment.student?.name,
-      amount: paid.amount,
-      month: paid.month,
-      year: paid.year,
-      paidDate: paid.paidDate,
-      method: paid.method,
-    });
+    const receiptSent = await emailReceipt(req, paid, payment.student);
     await prisma.payment.update({
       where: { id: payment.id },
-      data: { receiptSent: Boolean(result?.sent) },
+      data: { receiptSent },
     });
     marked += 1;
   }
@@ -483,7 +501,7 @@ const bulkRemind = asyncHandler(async (req, res) => {
     where: {
       tenantId: req.tenantId,
       id: { in: ids },
-      status: { in: ['pending', 'overdue'] },
+      status: { in: UNPAID },
     },
     include: { student: true },
   });
@@ -501,8 +519,9 @@ const bulkRemind = asyncHandler(async (req, res) => {
     let emailed = false;
     if (to) {
       const result = await emailService.sendOverdueReminderEmail(to, {
+        tenantId: req.tenantId,
         studentName: payment.student?.name,
-        amount: payment.amount,
+        amount: outstandingOf(payment),
         month: payment.month,
         year: payment.year,
         dueDate: payment.dueDate,
@@ -514,7 +533,7 @@ const bulkRemind = asyncHandler(async (req, res) => {
     if (phone) {
       const link = await buildPayLinkForPayment(payment, tenant);
       const message = [
-        `Fee of ₹${Number(payment.amount).toLocaleString('en-IN')} for ${monthLabel(payment.month, payment.year)} is due.`,
+        `Fee of ₹${outstandingOf(payment).toLocaleString('en-IN')} for ${monthLabel(payment.month, payment.year)} is due.`,
         fee.upiId ? `Pay via UPI: ${fee.upiId}` : 'Please pay at the centre.',
         link.upiUrl ? `Open UPI: ${link.upiUrl}` : '',
         `— ${fee.payeeName}`,
@@ -522,6 +541,7 @@ const bulkRemind = asyncHandler(async (req, res) => {
         .filter(Boolean)
         .join('\n');
       const results = await messagingService.notifyParent({
+    tenantId: req.tenantId,
         phone,
         subject: `Fee reminder · ${payment.student?.name || 'Student'}`,
         message,
@@ -554,6 +574,10 @@ const recordPartialPayment = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error('Payment not found');
   }
+  if (payment.status === 'paid') {
+    res.status(400);
+    throw new Error('This fee is already fully paid');
+  }
   const add = Number(req.body.amount);
   if (!Number.isFinite(add) || add <= 0) {
     res.status(400);
@@ -561,11 +585,13 @@ const recordPartialPayment = asyncHandler(async (req, res) => {
   }
   const paidAmount = Math.min(Number(payment.amount), Number(payment.paidAmount || 0) + add);
   const fullyPaid = paidAmount >= Number(payment.amount);
+  // A part payment does not make a late fee on time again.
+  const openStatus = payment.status === 'overdue' ? 'overdue' : 'partial';
   const updated = await prisma.payment.update({
     where: { id: payment.id },
     data: {
       paidAmount,
-      status: fullyPaid ? 'paid' : 'partial',
+      status: fullyPaid ? 'paid' : openStatus,
       paidDate: fullyPaid ? new Date() : payment.paidDate,
       method: req.body.method || payment.method,
     },

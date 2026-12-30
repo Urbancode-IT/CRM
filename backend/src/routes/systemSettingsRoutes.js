@@ -20,10 +20,12 @@ const {
 const tenantIntegrations = require('../controllers/tenantIntegrationController');
 const { attachTenantDatabase } = require('../middleware/tenantDatabase');
 
+const { requirePermission } = require('../middleware/permissions');
+
 const router = express.Router();
 
 router.use(protect, requireTenant, attachTenantDatabase);
-router.use(requireRole('owner', 'admin'));
+router.use(requireRole('owner', 'admin'), requirePermission('system.manage'));
 
 router.get('/overview', getOverview);
 router.get('/integrations', getIntegrations);

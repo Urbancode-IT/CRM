@@ -27,7 +27,7 @@ const instructorRoutes = require('./routes/instructorRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 const { sanitizeRequest } = require('./middleware/sanitize');
 const { csrfProtect } = require('./middleware/csrf');
-const { globalLimiter } = require('./middleware/rateLimit');
+const { globalLimiter, publicWriteLimiter } = require('./middleware/rateLimit');
 const connectDB = require('./config/db');
 
 const app = express();
@@ -71,7 +71,7 @@ function isAllowedOrigin(origin) {
   if (!origin) return true;
   if (isDev && /^http:\/\/localhost:\d+$/.test(origin)) return true;
   if (origin === process.env.CLIENT_URL) return true;
-  if (/\.vercel\.app$/.test(origin)) return true;
+  // Preview deployments are allowed by name in CLIENT_URLS; anyone can own a *.vercel.app site.
   try {
     const { hostname } = new URL(origin);
     if (hostname === 'urbancode.in' || hostname.endsWith('.urbancode.in')) return true;
@@ -97,13 +97,22 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '1mb' }));
+app.use(
+  express.json({
+    limit: '1mb',
+    // Payment webhooks are signed over the exact bytes received.
+    verify(req, _res, buf) {
+      if (req.originalUrl.startsWith('/api/billing/webhook')) req.rawBody = buf;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use(cookieParser());
 app.use(sanitizeRequest);
 app.use(globalLimiter);
 app.use(csrfProtect);
 
+app.use('/api/public', publicWriteLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/payments', paymentRoutes);
