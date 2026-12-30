@@ -405,7 +405,7 @@ export default function Students() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Students</h1>
+          <h1 className="page-title">Students</h1>
           <p className="text-sm text-slate-500">{pageLabel}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -416,13 +416,13 @@ export default function Students() {
               setImportPreview([]);
               setImportResult(null);
             }}
-            className="rounded-md border border-brand-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50"
+            className="btn btn-secondary"
           >
             Import CSV
           </button>
           <button
             onClick={() => (showForm ? (setShowForm(false), setEditingId(null), setShowAddField(false)) : openCreate())}
-            className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+            className="btn btn-primary"
           >
             {showForm ? 'Cancel' : 'Add student'}
           </button>
@@ -432,10 +432,10 @@ export default function Students() {
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="grid grid-cols-2 gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm md:grid-cols-3"
+          className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-3"
         >
           {error && (
-            <div className="col-span-full rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">
+            <div className="alert alert-error col-span-full">
               {error}
             </div>
           )}
@@ -470,7 +470,7 @@ export default function Students() {
             <select
               value={form.customValues?.branchId || ''}
               onChange={(e) => setCustomValue('branchId', e.target.value)}
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+              className="input w-full"
             >
               <option value="">No branch</option>
               {branches.map((b) => (
@@ -485,7 +485,7 @@ export default function Students() {
             <select
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+              className="input w-full"
             >
               <option value="active">active</option>
               <option value="inactive">inactive</option>
@@ -509,7 +509,7 @@ export default function Students() {
                 <button
                   type="button"
                   onClick={() => setShowAddField(true)}
-                  className="rounded-md border border-brand-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-brand-50"
+                  className="btn btn-secondary"
                 >
                   + Add field
                 </button>
@@ -520,12 +520,12 @@ export default function Students() {
                     placeholder="Field name"
                     value={fieldForm.name}
                     onChange={(e) => setFieldForm({ ...fieldForm, name: e.target.value })}
-                    className="rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                    className="input"
                   />
                   <select
                     value={fieldForm.type}
                     onChange={(e) => setFieldForm({ ...fieldForm, type: e.target.value })}
-                    className="rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                    className="input"
                   >
                     {FIELD_TYPES.map((t) => (
                       <option key={t} value={t}>
@@ -538,7 +538,7 @@ export default function Students() {
                       placeholder="Options (comma separated)"
                       value={fieldForm.options}
                       onChange={(e) => setFieldForm({ ...fieldForm, options: e.target.value })}
-                      className="rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+                      className="input"
                     />
                   ) : (
                     <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -555,7 +555,7 @@ export default function Students() {
                       type="button"
                       disabled={fieldBusy}
                       onClick={handleAddField}
-                      className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+                      className="btn btn-primary"
                     >
                       {fieldBusy ? 'Saving...' : 'Save field'}
                     </button>
@@ -565,7 +565,7 @@ export default function Students() {
                         setShowAddField(false);
                         setFieldForm(emptyFieldForm);
                       }}
-                      className="rounded-md border border-brand-200 px-3 py-2 text-sm text-slate-600 hover:bg-white"
+                      className="btn btn-secondary"
                     >
                       Cancel
                     </button>
@@ -576,14 +576,14 @@ export default function Students() {
           )}
 
           <div className="col-span-full flex flex-wrap items-center gap-2">
-            <button type="submit" className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700">
+            <button type="submit" className="btn btn-primary">
               {editingId ? 'Update student' : 'Save student'}
             </button>
             {editingId && (
               <button
                 type="button"
                 onClick={() => setDeleteId(editingId)}
-                className="rounded-md border border-[#f0c4c4] bg-[#fdeaea] px-3 py-2 text-sm font-medium text-[#d03b3b] hover:bg-[#f9d6d6]"
+                className="btn btn-soft-red"
               >
                 Delete student
               </button>
@@ -601,7 +601,7 @@ export default function Students() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          className="w-full max-w-sm rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          className="input w-full max-w-sm"
         />
         <select
           aria-label="Status filter"
@@ -610,7 +610,7 @@ export default function Students() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         >
           <option value="">All statuses</option>
           <option value="active">Active</option>
@@ -630,7 +630,7 @@ export default function Students() {
               }
               setPage(1);
             }}
-            className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+            className="input"
           >
             <option value="">All branches</option>
             {branches.map((b) => (
@@ -643,7 +643,7 @@ export default function Students() {
         ) : null}
       </div>
 
-      {loadError && <div className="text-sm text-[#d03b3b]">{loadError}</div>}
+      {loadError && <div className="text-sm text-red-600">{loadError}</div>}
       {loading ? <TableSkeleton rows={6} cols={7} /> : null}
 
       {!loading && students.length === 0 ? (
@@ -661,7 +661,7 @@ export default function Students() {
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="mt-2 text-sm font-medium text-brand-700 underline"
+              className="link-action mt-2"
             >
               Import CSV instead
             </button>
@@ -671,9 +671,9 @@ export default function Students() {
 
       {!loading && students.length > 0 ? (
         <>
-          <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm shadow-brand-900/5">
+          <div className="card overflow-x-auto shadow-brand-900/5">
             <table className="w-full text-sm">
-              <thead className="bg-brand-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="table-head">
                 <tr>
                   {[
                     ['name', 'Name'],
@@ -712,7 +712,7 @@ export default function Students() {
                     <td className="px-4 py-2">
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs ${
-                          s.status === 'active' ? 'bg-[#eaf7ea] text-[#0ca30c]' : 'bg-brand-100 text-slate-500'
+                          s.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-100 text-slate-500'
                         }`}
                       >
                         {s.status}
@@ -747,7 +747,7 @@ export default function Students() {
               type="button"
               disabled={page >= pages}
               onClick={() => setPage((p) => Math.min(pages, p + 1))}
-              className="rounded-md border border-slate-200 px-3 py-1.5 text-sm disabled:opacity-40"
+              className="btn btn-secondary btn-sm"
             >
               Next
             </button>
@@ -778,7 +778,7 @@ export default function Students() {
               type="button"
               onClick={() => setImportOpen(false)}
               disabled={importBusy}
-              className="rounded-md border border-slate-200 px-3 py-2 text-sm"
+              className="btn btn-secondary"
             >
               Close
             </button>
@@ -787,7 +787,7 @@ export default function Students() {
                 type="button"
                 disabled={importBusy}
                 onClick={confirmImport}
-                className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {importBusy ? 'Importing…' : `Import ${importResult.valid} rows`}
               </button>
@@ -837,15 +837,14 @@ function Field({ label, value, onChange, type = 'text', required = false, maxLen
         maxLength={maxLength}
         inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+        className="input w-full"
       />
     </div>
   );
 }
 
 function CustomFieldInput({ field, value, onChange, onDelete, busy }) {
-  const inputClass =
-    'w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none';
+  const inputClass = 'input w-full';
 
   return (
     <div>

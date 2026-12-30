@@ -26,7 +26,7 @@ export default function PwaInstallPrompt() {
   if (!visible || !deferred) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-4 shadow-lg sm:left-auto">
+    <div className="card fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md p-4 shadow-lg sm:left-auto">
       <p className="text-sm font-semibold text-slate-900">Install Tusion</p>
       <p className="mt-1 text-xs text-slate-500">
         Add the parent / staff app to your home screen for faster access.
@@ -34,7 +34,7 @@ export default function PwaInstallPrompt() {
       <div className="mt-3 flex gap-2">
         <button
           type="button"
-          className="rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white"
+          className="btn btn-primary"
           onClick={async () => {
             deferred.prompt();
             await deferred.userChoice;
@@ -46,7 +46,7 @@ export default function PwaInstallPrompt() {
         </button>
         <button
           type="button"
-          className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600"
+          className="btn btn-secondary"
           onClick={() => {
             try {
               localStorage.setItem(DISMISS_KEY, '1');

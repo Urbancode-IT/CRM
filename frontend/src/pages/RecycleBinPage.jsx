@@ -72,7 +72,7 @@ export default function RecycleBinPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Recycle Bin</h1>
+          <h1 className="page-title">Recycle Bin</h1>
           <p className="text-sm text-slate-500">
             Deleted students stay here until you restore or permanently delete them.
           </p>
@@ -81,7 +81,7 @@ export default function RecycleBinPage() {
           type="button"
           onClick={() => setConfirm({ type: 'empty' })}
           disabled={!items.length || busyId === 'empty'}
-          className="rounded-md border border-[#d03b3b]/30 px-3 py-2 text-sm font-medium text-[#d03b3b] hover:bg-[#fdeaea] disabled:opacity-50"
+          className="btn btn-soft-red"
         >
           {busyId === 'empty' ? 'Emptying...' : 'Empty bin'}
         </button>
@@ -90,7 +90,7 @@ export default function RecycleBinPage() {
       {loading && <div className="text-sm text-slate-500">Loading...</div>}
 
       {!loading && (
-        <div className="overflow-x-auto rounded-xl border border-brand-100 bg-white shadow-sm">
+        <div className="card overflow-x-auto">
           <table className="w-full min-w-[560px] table-fixed text-sm">
             <colgroup>
               <col className="w-[28%]" />
@@ -99,13 +99,13 @@ export default function RecycleBinPage() {
               <col className="w-[18%]" />
               <col className="w-[18%]" />
             </colgroup>
-            <thead className="bg-brand-50 text-xs uppercase tracking-wide text-slate-500">
+            <thead className="table-head">
               <tr>
-                <th className="px-4 py-2.5 text-left font-medium">Name</th>
-                <th className="px-4 py-2.5 text-left font-medium">Type</th>
-                <th className="px-4 py-2.5 text-left font-medium">Deleted</th>
-                <th className="px-4 py-2.5 text-center font-medium">Restore</th>
-                <th className="px-4 py-2.5 text-center font-medium">Delete</th>
+                <th className="px-4 py-2.5 text-left">Name</th>
+                <th className="px-4 py-2.5 text-left">Type</th>
+                <th className="px-4 py-2.5 text-left">Deleted</th>
+                <th className="px-4 py-2.5 text-center">Restore</th>
+                <th className="px-4 py-2.5 text-center">Delete</th>
               </tr>
             </thead>
             <tbody>
@@ -123,7 +123,7 @@ export default function RecycleBinPage() {
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => restore(item.id)}
-                      className="rounded-md bg-[#eaf7ea] px-3 py-1.5 text-xs font-medium text-[#0ca30c] hover:bg-[#dcf0dc] disabled:opacity-50"
+                      className="btn btn-soft-green btn-sm"
                     >
                       Restore
                     </button>
@@ -133,7 +133,7 @@ export default function RecycleBinPage() {
                       type="button"
                       disabled={busyId === item.id}
                       onClick={() => setConfirm({ type: 'purge', id: item.id, name: item.name })}
-                      className="rounded-md bg-[#fdeaea] px-3 py-1.5 text-xs font-medium text-[#d03b3b] hover:bg-[#f8d4d4] disabled:opacity-50"
+                      className="btn btn-soft-red btn-sm"
                     >
                       Delete forever
                     </button>

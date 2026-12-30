@@ -130,7 +130,7 @@ export default function Tasks() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Tasks</h1>
+          <h1 className="page-title">Tasks</h1>
           <p className="mt-0.5 text-xs text-slate-500">
             Large class tip: create one task for a whole batch, then filter by batch to track.
           </p>
@@ -142,7 +142,7 @@ export default function Tasks() {
             setError('');
             setMessage('');
           }}
-          className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+          className="btn btn-primary"
         >
           {showForm ? 'Cancel' : 'Add task'}
         </button>
@@ -151,10 +151,10 @@ export default function Tasks() {
       {showForm && (
         <form
           onSubmit={handleCreate}
-          className="grid grid-cols-2 gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm md:grid-cols-3"
+          className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-3"
         >
           {error && (
-            <div className="col-span-full rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">
+            <div className="alert alert-error col-span-full">
               {error}
             </div>
           )}
@@ -164,7 +164,7 @@ export default function Tasks() {
               required
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+              className="input w-full"
             />
           </div>
           <div className="col-span-full">
@@ -172,7 +172,7 @@ export default function Tasks() {
             <textarea
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+              className="input w-full"
               rows={2}
             />
           </div>
@@ -189,7 +189,7 @@ export default function Tasks() {
                   batch: e.target.value === 'batch' ? form.batch || batches[0] || '' : '',
                 })
               }
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+              className="input w-full"
             >
               <option value="one">One student / general</option>
               <option value="batch">Whole batch</option>
@@ -205,7 +205,7 @@ export default function Tasks() {
               <select
                 value={form.relatedStudent}
                 onChange={(e) => setForm({ ...form, relatedStudent: e.target.value })}
-                className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                className="input w-full"
               >
                 <option value="">General task</option>
                 {students.map((s) => (
@@ -224,7 +224,7 @@ export default function Tasks() {
               <select
                 value={form.batch}
                 onChange={(e) => setForm({ ...form, batch: e.target.value })}
-                className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                className="input w-full"
                 required
               >
                 <option value="">Select batch</option>
@@ -283,7 +283,7 @@ export default function Tasks() {
               type="date"
               value={form.dueDate}
               onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+              className="input w-full"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -303,7 +303,7 @@ export default function Tasks() {
               <select
                 value={form.recurrencePattern}
                 onChange={(e) => setForm({ ...form, recurrencePattern: e.target.value })}
-                className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                className="input w-full"
               >
                 <option value="daily">Daily</option>
                 <option value="weekly">Weekly</option>
@@ -315,7 +315,7 @@ export default function Tasks() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+              className="btn btn-primary"
             >
               {saving
                 ? 'Saving...'
@@ -335,7 +335,7 @@ export default function Tasks() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+            className="input"
           >
             <option value="">All statuses</option>
             <option value="pending">Pending</option>
@@ -348,7 +348,7 @@ export default function Tasks() {
           <select
             value={batchFilter}
             onChange={(e) => setBatchFilter(e.target.value)}
-            className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+            className="input"
           >
             <option value="all">All batches</option>
             {batches.map((b) => (
@@ -365,7 +365,7 @@ export default function Tasks() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search title or student..."
-            className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+            className="input w-full"
           />
         </div>
         <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
@@ -377,7 +377,7 @@ export default function Tasks() {
         {visibleTasks.map((t) => (
           <div
             key={t._id}
-            className="flex items-center justify-between rounded-xl border border-brand-100 bg-white p-4 shadow-sm"
+            className="card flex items-center justify-between p-4"
           >
             <div>
               <div className="flex flex-wrap items-center gap-2">

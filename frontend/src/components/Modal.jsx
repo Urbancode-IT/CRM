@@ -54,7 +54,7 @@ export default function Modal({
       <button
         type="button"
         aria-label="Close dialog"
-        className="absolute inset-0 bg-[#0b1c2e]/55 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-slate-900/50"
         onClick={onClose}
       />
       <div
@@ -63,11 +63,11 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         aria-label={title || undefined}
-        className={`relative w-full ${width} rounded-2xl border border-brand-100 bg-white p-5 shadow-2xl shadow-slate-900/20`}
+        className={`relative w-full ${width} max-h-[90vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl`}
       >
         {title ? (
           <div className="mb-4 flex items-start justify-between gap-3">
-            <h2 id={titleId} className="font-display text-lg font-semibold text-slate-900">
+            <h2 id={titleId} className="text-base font-bold text-slate-900">
               {title}
             </h2>
             <button

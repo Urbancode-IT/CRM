@@ -131,15 +131,15 @@ export default function BillingPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">Billing</h1>
+        <h1 className="page-title">Billing</h1>
         <p className="text-sm text-slate-500">Manage your {user?.tenant?.name || 'workspace'} subscription.</p>
       </div>
 
-      {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
-      {message && <div className="rounded-md bg-[#eaf7ea] px-3 py-2 text-sm text-[#0ca30c]">{message}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
+      {message && <div className="alert alert-success">{message}</div>}
 
-      <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-        <h2 className="text-sm font-semibold text-slate-800">Current plan</h2>
+      <section className="card p-4">
+        <h2 className="section-title">Current plan</h2>
         <p className="mt-2 text-sm text-slate-600">
           {subscription?.plan?.name || 'Free Trial'} · {subscription?.status || 'trialing'}
           {subscription?.currentPeriodEnd
@@ -152,7 +152,7 @@ export default function BillingPage() {
             <select
               value={cycle}
               onChange={(e) => setCycle(e.target.value)}
-              className="rounded-md border border-brand-200 px-2 py-1 text-sm"
+              className="input input-sm"
             >
               <option value="monthly">Monthly</option>
               <option value="yearly">Yearly</option>
@@ -163,7 +163,7 @@ export default function BillingPage() {
             <select
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="rounded-md border border-brand-200 px-2 py-1 text-sm"
+              className="input input-sm"
             >
               {providers.length === 0 && <option value="dev">Simulated (dev)</option>}
               {providers.map((p) => (
@@ -179,7 +179,7 @@ export default function BillingPage() {
               value={couponCode}
               onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
               placeholder="WELCOME20"
-              className="rounded-md border border-brand-200 px-2 py-1 text-sm uppercase"
+              className="input input-sm uppercase"
             />
           </div>
         </div>
@@ -192,7 +192,7 @@ export default function BillingPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         {plans.map((plan) => (
-          <div key={plan._id} className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+          <div key={plan._id} className="card p-4">
             <h3 className="font-semibold text-slate-900">{plan.name}</h3>
             <p className="mt-1 text-sm text-slate-500">{plan.description}</p>
             <p className="mt-3 font-display text-2xl text-slate-700">
@@ -209,7 +209,7 @@ export default function BillingPage() {
               type="button"
               disabled={busy}
               onClick={() => checkout(plan.code)}
-              className="mt-4 w-full rounded-md bg-brand-600 px-3 py-2 text-sm text-white hover:bg-brand-700 disabled:opacity-60"
+              className="btn btn-primary mt-4 w-full"
             >
               {busy ? 'Processing…' : `Choose ${plan.name}`}
             </button>
@@ -217,10 +217,10 @@ export default function BillingPage() {
         ))}
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-brand-100 bg-white shadow-sm">
+      <section className="card overflow-x-auto">
         <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold">Payment history</div>
         <table className="w-full text-sm">
-          <thead className="bg-brand-50 text-left text-xs uppercase text-slate-500">
+          <thead className="table-head">
             <tr>
               <th className="px-4 py-2">Description</th>
               <th className="px-4 py-2">Amount</th>

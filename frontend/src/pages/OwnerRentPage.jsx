@@ -51,7 +51,7 @@ function statusTone(status) {
 function Stat({ label, value, hint }) {
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-      <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="text-xs font-semibold text-slate-500">{label}</div>
       <div className="mt-1 text-xl font-semibold text-slate-900">{value}</div>
       {hint ? <div className="mt-1 text-xs text-slate-500">{hint}</div> : null}
     </div>
@@ -266,8 +266,8 @@ export default function OwnerRentPage() {
 
   if (!unlocked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-50 px-4">
-        <form onSubmit={handleUnlock} className="w-full max-w-sm rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <form onSubmit={handleUnlock} className="card w-full max-w-sm p-6">
           <div className="mb-4 flex items-center gap-2.5">
             <BrandMark className="h-9 w-9" />
             <div>
@@ -275,9 +275,9 @@ export default function OwnerRentPage() {
               <div className="text-[11px] text-slate-500">Owner rent login</div>
             </div>
           </div>
-          <h1 className="text-xl font-semibold text-slate-900">All-in-one rent dashboard</h1>
+          <h1 className="page-title">All-in-one rent dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Unaku mattum. Centres-oda app-la ithu theriyathu — thani email + password.
+            Private to the owner. Sign in with the vault email and password; centres never see this page.
           </p>
           <label className="mt-5 block text-xs font-medium text-slate-600">
             Email
@@ -287,7 +287,7 @@ export default function OwnerRentPage() {
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-brand-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+              className="input mt-1.5 w-full"
               placeholder="owner@…"
             />
           </label>
@@ -298,14 +298,14 @@ export default function OwnerRentPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-brand-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+              className="input mt-1.5 w-full"
             />
           </label>
-          {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
+          {error ? <p className="alert alert-error mt-3">{error}</p> : null}
           <button
             type="submit"
             disabled={unlocking || !email || !password}
-            className="mt-5 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="btn btn-primary mt-5 w-full"
           >
             {unlocking ? 'Checking…' : 'Login'}
           </button>
@@ -315,7 +315,7 @@ export default function OwnerRentPage() {
   }
 
   return (
-    <div className="flex h-screen bg-brand-50">
+    <div className="flex h-dvh bg-slate-50">
       <div
         className={`fixed inset-0 z-40 bg-black/40 transition lg:hidden ${menuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
         onClick={() => setMenuOpen(false)}
@@ -388,7 +388,7 @@ export default function OwnerRentPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="rounded-md border border-brand-200 px-2 py-1 text-sm text-slate-900 lg:hidden"
+              className="btn btn-secondary btn-sm lg:hidden"
               onClick={() => setMenuOpen(true)}
             >
               Menu
@@ -410,7 +410,7 @@ export default function OwnerRentPage() {
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           <div className="flex flex-col gap-5">
             <div>
-              <h1 className="text-xl font-semibold text-slate-900">{tabTitle}</h1>
+              <h1 className="page-title">{tabTitle}</h1>
               <p className="mt-1 text-sm text-slate-500">
                 Rent kudutha centres, login accounts, due / paid — unaku mattum. Buyers dashboard-la theriyathu.
               </p>
@@ -422,13 +422,13 @@ export default function OwnerRentPage() {
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="Search…"
-                  className="min-w-[220px] flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500"
+                  className="input min-w-[220px] flex-1"
                 />
                 {tab !== 'accounts' ? (
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                    className="input"
                   >
                     <option value="">All status</option>
                     {tab === 'rent' ? (
@@ -454,7 +454,7 @@ export default function OwnerRentPage() {
               </div>
             )}
 
-            {error ? <div className="rounded-xl bg-[#fdeaea] px-4 py-3 text-sm text-[#d03b3b]">{error}</div> : null}
+            {error ? <div className="alert alert-error">{error}</div> : null}
             {message ? <div className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{message}</div> : null}
             {loading && !data ? <p className="text-sm text-slate-500">Loading…</p> : null}
 
@@ -471,8 +471,8 @@ export default function OwnerRentPage() {
                   <Stat label="Students (all)" value={stats.students || 0} />
                 </div>
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h2 className="text-sm font-semibold text-slate-900">Plans in use</h2>
+                  <section className="card p-4">
+                    <h2 className="section-title">Plans in use</h2>
                     <div className="mt-3 space-y-2">
                       {Object.entries(stats.byPlan || {}).map(([name, count]) => (
                         <div key={name} className="flex justify-between text-sm">
@@ -483,8 +483,8 @@ export default function OwnerRentPage() {
                       {!Object.keys(stats.byPlan || {}).length ? <p className="text-sm text-slate-500">No subscriptions yet.</p> : null}
                     </div>
                   </section>
-                  <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h2 className="text-sm font-semibold text-slate-900">Trials ending in 7 days</h2>
+                  <section className="card p-4">
+                    <h2 className="section-title">Trials ending in 7 days</h2>
                     <div className="mt-3 space-y-2">
                       {(stats.trialsExpiring || []).map((t) => (
                         <div key={t.id} className="flex items-center justify-between rounded-xl border border-slate-100 px-3 py-2 text-sm">
@@ -510,13 +510,13 @@ export default function OwnerRentPage() {
                   <Stat label="Collected this month" value={formatMoney(rentStats.collectedThisMonth || 0)} />
                   <Stat label="Overdue" value={formatMoney(rentStats.overdueAmount || 0)} hint={`${rentStats.overdueCount || 0} centres`} />
                 </div>
-                <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <section className="card overflow-hidden">
                   <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
                     App rent · {tenants.length} centres
                   </div>
                   <div className="overflow-x-auto">
                     <table className="min-w-full text-left text-sm">
-                      <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                      <thead className="table-head">
                         <tr>
                           <th className="px-4 py-3">Centre (rented to)</th>
                           <th className="px-4 py-3">Login given</th>
@@ -585,11 +585,11 @@ export default function OwnerRentPage() {
             ) : null}
 
             {tab === 'centres' ? (
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <section className="card overflow-hidden">
                 <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">Centres · {tenants.length}</div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                    <thead className="table-head">
                       <tr>
                         <th className="px-4 py-3">Centre</th>
                         <th className="px-4 py-3">Owner login</th>
@@ -634,7 +634,7 @@ export default function OwnerRentPage() {
                                 <button
                                   type="button"
                                   disabled={busyId === t.id}
-                                  className="text-sm font-medium text-rose-600 disabled:opacity-50"
+                                  className="link-danger"
                                   onClick={() => setCentreStatus(t.id, 'suspended')}
                                 >
                                   Suspend
@@ -660,13 +660,13 @@ export default function OwnerRentPage() {
             ) : null}
 
             {tab === 'accounts' ? (
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <section className="card overflow-hidden">
                 <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
                   Accounts given · {accounts.length}
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                    <thead className="table-head">
                       <tr>
                         <th className="px-4 py-3">User</th>
                         <th className="px-4 py-3">Login</th>
@@ -695,13 +695,13 @@ export default function OwnerRentPage() {
             ) : null}
 
             {tab === 'payments' ? (
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <section className="card overflow-hidden">
                 <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
                   Plan payments · {invoices.length}
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                    <thead className="table-head">
                       <tr>
                         <th className="px-4 py-3">When</th>
                         <th className="px-4 py-3">Centre</th>
@@ -727,11 +727,11 @@ export default function OwnerRentPage() {
             ) : null}
 
             {tab === 'activity' ? (
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <section className="card overflow-hidden">
                 <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">Recent activity</div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                    <thead className="table-head">
                       <tr>
                         <th className="px-4 py-3">When</th>
                         <th className="px-4 py-3">Action</th>
@@ -775,7 +775,7 @@ export default function OwnerRentPage() {
                   required
                   value={rentEdit.amount}
                   onChange={(e) => setRentEdit({ ...rentEdit, amount: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="input mt-1 w-full"
                 />
               </label>
               <label className="block text-xs font-medium text-slate-600">
@@ -783,7 +783,7 @@ export default function OwnerRentPage() {
                 <select
                   value={rentEdit.cycle}
                   onChange={(e) => setRentEdit({ ...rentEdit, cycle: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="input mt-1 w-full"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="yearly">Yearly</option>
@@ -795,7 +795,7 @@ export default function OwnerRentPage() {
                   type="date"
                   value={rentEdit.startDate}
                   onChange={(e) => setRentEdit({ ...rentEdit, startDate: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="input mt-1 w-full"
                 />
               </label>
               <label className="block text-xs font-medium text-slate-600">
@@ -804,7 +804,7 @@ export default function OwnerRentPage() {
                   type="date"
                   value={rentEdit.nextDueDate}
                   onChange={(e) => setRentEdit({ ...rentEdit, nextDueDate: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="input mt-1 w-full"
                 />
               </label>
               <label className="block text-xs font-medium text-slate-600 sm:col-span-2">
@@ -812,7 +812,7 @@ export default function OwnerRentPage() {
                 <select
                   value={rentEdit.status}
                   onChange={(e) => setRentEdit({ ...rentEdit, status: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="input mt-1 w-full"
                 >
                   <option value="paid">Paid</option>
                   <option value="due">Due</option>
@@ -826,18 +826,18 @@ export default function OwnerRentPage() {
                   rows={2}
                   value={rentEdit.notes}
                   onChange={(e) => setRentEdit({ ...rentEdit, notes: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="input mt-1 w-full"
                 />
               </label>
             </div>
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" className="rounded-xl border border-slate-200 px-3 py-2 text-sm" onClick={() => setRentEdit(null)}>
+              <button type="button" className="btn btn-secondary" onClick={() => setRentEdit(null)}>
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={rentSaving}
-                className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {rentSaving ? 'Saving…' : 'Save rent'}
               </button>

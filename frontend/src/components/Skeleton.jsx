@@ -4,7 +4,7 @@ export default function Skeleton({ className = '' }) {
 
 export function TableSkeleton({ rows = 5, cols = 4 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="card overflow-hidden">
       <div className="grid gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
         {Array.from({ length: cols }).map((_, i) => (
           <Skeleton key={`h-${i}`} className="h-3 w-20" />

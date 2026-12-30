@@ -186,7 +186,7 @@ export default function CentreDeskPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-display text-xl font-semibold text-slate-900">
+        <h1 className="page-title">
           {tabMeta?.label || 'Centre desk'}
         </h1>
       </div>
@@ -195,22 +195,22 @@ export default function CentreDeskPage() {
 
       {tab === 'announcements' ? (
         <div className="space-y-4">
-          <form onSubmit={addAnnouncement} className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4">
+          <form onSubmit={addAnnouncement} className="card grid gap-2 p-4">
             <input
               required
               value={annForm.title}
               onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })}
               placeholder="Title"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <textarea
               value={annForm.body}
               onChange={(e) => setAnnForm({ ...annForm, body: e.target.value })}
               placeholder="Message for parents"
               rows={3}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Post announcement
             </button>
           </form>
@@ -225,7 +225,7 @@ export default function CentreDeskPage() {
                       {a.createdAt ? new Date(a.createdAt).toLocaleString() : ''}
                     </p>
                   </div>
-                  <button type="button" onClick={() => removeAnnouncement(a.id)} className="text-xs text-rose-600">
+                  <button type="button" onClick={() => removeAnnouncement(a.id)} className="link-danger">
                     Delete
                   </button>
                 </div>
@@ -246,16 +246,16 @@ export default function CentreDeskPage() {
               </a>
               <button
                 type="button"
-                className="ml-2 text-xs underline"
+                className="link-action ml-2"
                 onClick={() => navigator.clipboard?.writeText(publicUrl)}
               >
                 Copy
               </button>
             </div>
           ) : null}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="card overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+              <thead className="table-head">
                 <tr>
                   <th className="px-3 py-2">Name</th>
                   <th className="px-3 py-2">Phone</th>
@@ -281,21 +281,21 @@ export default function CentreDeskPage() {
                             <button
                               type="button"
                               onClick={() => setTrialStatus(t.id, 'scheduled')}
-                              className="rounded border border-slate-200 px-2 py-0.5 text-xs"
+                              className="btn btn-secondary btn-sm"
                             >
                               Schedule
                             </button>
                             <button
                               type="button"
                               onClick={() => convertTrial(t.id)}
-                              className="rounded bg-emerald-600 px-2 py-0.5 text-xs text-white"
+                              className="btn btn-success btn-sm"
                             >
                               Convert
                             </button>
                             <button
                               type="button"
                               onClick={() => setTrialStatus(t.id, 'lost')}
-                              className="rounded border border-rose-200 px-2 py-0.5 text-xs text-rose-700"
+                              className="btn btn-soft-red btn-sm"
                             >
                               Lost
                             </button>
@@ -316,34 +316,34 @@ export default function CentreDeskPage() {
 
       {tab === 'classes' ? (
         <div className="space-y-4">
-          <form onSubmit={saveClass} className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2">
+          <form onSubmit={saveClass} className="card grid gap-2 p-4 md:grid-cols-2">
             <input
               required
               value={classForm.title}
               onChange={(e) => setClassForm({ ...classForm, title: e.target.value })}
               placeholder="Class name"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               required
               value={classForm.link}
               onChange={(e) => setClassForm({ ...classForm, link: e.target.value })}
               placeholder="Zoom / Meet link"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={classForm.batch}
               onChange={(e) => setClassForm({ ...classForm, batch: e.target.value })}
               placeholder="Batch (optional)"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={classForm.schedule}
               onChange={(e) => setClassForm({ ...classForm, schedule: e.target.value })}
               placeholder="Schedule e.g. Mon 6pm"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Save link
             </button>
           </form>
@@ -359,7 +359,7 @@ export default function CentreDeskPage() {
                     Open meeting
                   </a>
                 </div>
-                <button type="button" onClick={() => removeClass(c.id)} className="text-xs text-rose-600">
+                <button type="button" onClick={() => removeClass(c.id)} className="link-danger">
                   Delete
                 </button>
               </li>
@@ -370,34 +370,34 @@ export default function CentreDeskPage() {
 
       {tab === 'referrals' ? (
         <div className="space-y-4">
-          <form onSubmit={addReferral} className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2">
+          <form onSubmit={addReferral} className="card grid gap-2 p-4 md:grid-cols-2">
             <input
               required
               value={refForm.referrerName}
               onChange={(e) => setRefForm({ ...refForm, referrerName: e.target.value })}
               placeholder="Referrer name"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               required
               value={refForm.referredName}
               onChange={(e) => setRefForm({ ...refForm, referredName: e.target.value })}
               placeholder="New student / lead"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={refForm.phone}
               onChange={(e) => setRefForm({ ...refForm, phone: e.target.value })}
               placeholder="Phone"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={refForm.reward}
               onChange={(e) => setRefForm({ ...refForm, reward: e.target.value })}
               placeholder="Reward e.g. ₹500 off"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Log referral
             </button>
           </form>
@@ -416,7 +416,7 @@ export default function CentreDeskPage() {
                   <button
                     type="button"
                     onClick={() => markReferralPaid(r.id)}
-                    className="rounded bg-emerald-600 px-2 py-1 text-xs text-white"
+                    className="btn btn-success btn-sm"
                   >
                     Mark rewarded
                   </button>
@@ -429,7 +429,7 @@ export default function CentreDeskPage() {
 
       {tab === 'payroll' ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4">
+          <div className="card flex flex-wrap items-end gap-2 p-4">
             <label className="text-xs text-slate-600">
               Month
               <input
@@ -438,7 +438,7 @@ export default function CentreDeskPage() {
                 max="12"
                 value={payMonth}
                 onChange={(e) => setPayMonth(e.target.value)}
-                className="mt-1 block w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
+                className="input input-sm mt-1 w-20"
               />
             </label>
             <label className="text-xs text-slate-600">
@@ -447,7 +447,7 @@ export default function CentreDeskPage() {
                 type="number"
                 value={payYear}
                 onChange={(e) => setPayYear(e.target.value)}
-                className="mt-1 block w-24 rounded-lg border border-slate-200 px-2 py-1.5 text-sm"
+                className="input input-sm mt-1 w-24"
               />
             </label>
             <button
@@ -464,14 +464,14 @@ export default function CentreDeskPage() {
                   toastError(err.response?.data?.message || 'Generate failed');
                 }
               }}
-              className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white"
+              className="btn btn-primary"
             >
               Generate from instructors
             </button>
           </div>
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="card overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+              <thead className="table-head">
                 <tr>
                   <th className="px-3 py-2">Staff</th>
                   <th className="px-3 py-2">Days</th>
@@ -498,7 +498,7 @@ export default function CentreDeskPage() {
                               await api.patch(`/centre-desk/payroll/${p.id}`, { status: 'paid' });
                               load();
                             }}
-                            className="rounded bg-emerald-600 px-2 py-0.5 text-xs text-white"
+                            className="btn btn-success btn-sm"
                           >
                             Mark paid
                           </button>
@@ -513,7 +513,7 @@ export default function CentreDeskPage() {
                             window.open(url, '_blank', 'noopener');
                             setTimeout(() => URL.revokeObjectURL(url), 60_000);
                           }}
-                          className="rounded border border-slate-200 px-2 py-0.5 text-xs"
+                          className="btn btn-secondary btn-sm"
                         >
                           Slip PDF
                         </button>
@@ -532,7 +532,7 @@ export default function CentreDeskPage() {
 
       {tab === 'whatsapp' ? (
         <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="card p-4">
             <p className="text-sm text-slate-600">
               Sync approved templates from Meta (needs <code className="text-xs">WHATSAPP_BUSINESS_ACCOUNT_ID</code> in
               backend env). Map them to fee / absent / announcement codes.
@@ -543,7 +543,7 @@ export default function CentreDeskPage() {
             </p>
             <button
               type="button"
-              className="mt-3 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white"
+              className="btn btn-primary mt-3"
               onClick={async () => {
                 try {
                   const res = await api.post('/centre-desk/whatsapp-sync');
@@ -557,9 +557,9 @@ export default function CentreDeskPage() {
               Sync from Meta
             </button>
           </div>
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="card overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+              <thead className="table-head">
                 <tr>
                   <th className="px-3 py-2">Local code</th>
                   <th className="px-3 py-2">Meta template</th>
@@ -580,7 +580,7 @@ export default function CentreDeskPage() {
                       <td className="px-3 py-2 text-xs">{t.metaLanguage || '—'}</td>
                       <td className="px-3 py-2">
                         <select
-                          className="max-w-[160px] rounded border border-slate-200 px-1 py-1 text-xs"
+                          className="input input-sm max-w-[160px]"
                           value={t.metaName || ''}
                           onChange={async (e) => {
                             const name = e.target.value;
@@ -627,13 +627,13 @@ export default function CentreDeskPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2"
+            className="card grid gap-2 p-4 md:grid-cols-2"
           >
             <select
               required
               value={leaveForm.instructorId}
               onChange={(e) => setLeaveForm({ ...leaveForm, instructorId: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             >
               <option value="">Select staff</option>
               {instructors.map((i) => (
@@ -647,22 +647,22 @@ export default function CentreDeskPage() {
               required
               value={leaveForm.fromDate}
               onChange={(e) => setLeaveForm({ ...leaveForm, fromDate: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               type="date"
               required
               value={leaveForm.toDate}
               onChange={(e) => setLeaveForm({ ...leaveForm, toDate: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={leaveForm.reason}
               onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
               placeholder="Reason"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Submit leave
             </button>
           </form>
@@ -686,7 +686,7 @@ export default function CentreDeskPage() {
                         await api.patch(`/centre-desk/leaves/${l.id}`, { status: 'approved' });
                         load();
                       }}
-                      className="rounded bg-emerald-600 px-2 py-1 text-xs text-white"
+                      className="btn btn-success btn-sm"
                     >
                       Approve
                     </button>
@@ -696,7 +696,7 @@ export default function CentreDeskPage() {
                         await api.patch(`/centre-desk/leaves/${l.id}`, { status: 'rejected' });
                         load();
                       }}
-                      className="rounded border border-rose-200 px-2 py-1 text-xs text-rose-700"
+                      className="btn btn-soft-red btn-sm"
                     >
                       Reject
                     </button>
@@ -730,12 +730,12 @@ export default function CentreDeskPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-3"
+            className="card grid gap-2 p-4 md:grid-cols-3"
           >
             <select
               value={slotForm.day}
               onChange={(e) => setSlotForm({ ...slotForm, day: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             >
               {WEEKDAYS.map((d) => (
                 <option key={d} value={d}>
@@ -747,46 +747,46 @@ export default function CentreDeskPage() {
               type="time"
               value={slotForm.startTime}
               onChange={(e) => setSlotForm({ ...slotForm, startTime: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               type="time"
               value={slotForm.endTime}
               onChange={(e) => setSlotForm({ ...slotForm, endTime: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               required
               value={slotForm.title}
               onChange={(e) => setSlotForm({ ...slotForm, title: e.target.value })}
               placeholder="Class title"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm md:col-span-2"
+              className="input md:col-span-2"
             />
             <input
               value={slotForm.batch}
               onChange={(e) => setSlotForm({ ...slotForm, batch: e.target.value })}
               placeholder="Batch"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={slotForm.instructorName}
               onChange={(e) => setSlotForm({ ...slotForm, instructorName: e.target.value })}
               placeholder="Instructor"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={slotForm.room}
               onChange={(e) => setSlotForm({ ...slotForm, room: e.target.value })}
               placeholder="Room"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Add slot
             </button>
           </form>
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {WEEKDAYS.map((day) => (
-              <div key={day} className="rounded-xl border border-slate-200 bg-white p-3">
+              <div key={day} className="card p-3">
                 <p className="text-xs font-semibold uppercase text-slate-400">{day}</p>
                 <ul className="mt-2 space-y-2">
                   {slots
@@ -798,7 +798,7 @@ export default function CentreDeskPage() {
                           <span className="font-medium">{s.title}</span>
                           <button
                             type="button"
-                            className="text-xs text-rose-600"
+                            className="link-danger"
                             onClick={async () => {
                               await api.delete(`/centre-desk/timetable/${s.id}`);
                               load();
@@ -841,14 +841,14 @@ export default function CentreDeskPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4"
+            className="card grid gap-2 p-4 md:grid-cols-4"
           >
             <input
               required
               value={expenseForm.title}
               onChange={(e) => setExpenseForm({ ...expenseForm, title: e.target.value })}
               placeholder="Expense title"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               required
@@ -856,21 +856,21 @@ export default function CentreDeskPage() {
               value={expenseForm.amount}
               onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })}
               placeholder="Amount"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={expenseForm.category}
               onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
               placeholder="Category"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               type="date"
               value={expenseForm.date}
               onChange={(e) => setExpenseForm({ ...expenseForm, date: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Add expense
             </button>
           </form>
@@ -893,7 +893,7 @@ export default function CentreDeskPage() {
                   <span className="font-medium">₹{Number(e.amount || 0).toLocaleString('en-IN')}</span>
                   <button
                     type="button"
-                    className="text-xs text-rose-600"
+                    className="link-danger"
                     onClick={async () => {
                       await api.delete(`/centre-desk/expenses/${e.id}`);
                       load();
@@ -922,37 +922,37 @@ export default function CentreDeskPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4"
+            className="card grid gap-2 p-4"
           >
             <input
               required
               value={hwForm.title}
               onChange={(e) => setHwForm({ ...hwForm, title: e.target.value })}
               placeholder="Homework title"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <textarea
               value={hwForm.body}
               onChange={(e) => setHwForm({ ...hwForm, body: e.target.value })}
               placeholder="Instructions"
               rows={3}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <div className="grid gap-2 md:grid-cols-2">
               <input
                 value={hwForm.batch}
                 onChange={(e) => setHwForm({ ...hwForm, batch: e.target.value })}
                 placeholder="Batch (optional)"
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input"
               />
               <input
                 type="date"
                 value={hwForm.dueDate}
                 onChange={(e) => setHwForm({ ...hwForm, dueDate: e.target.value })}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input"
               />
             </div>
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Post homework
             </button>
           </form>
@@ -969,7 +969,7 @@ export default function CentreDeskPage() {
                   </div>
                   <button
                     type="button"
-                    className="text-xs text-rose-600"
+                    className="link-danger"
                     onClick={async () => {
                       await api.delete(`/centre-desk/homework/${h.id}`);
                       load();

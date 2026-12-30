@@ -93,12 +93,8 @@ function Field({ label, children, className = '', hint }) {
   );
 }
 
-function inputClass(night) {
-  return `w-full rounded-xl border px-3 py-2.5 text-sm outline-none transition focus:border-brand-500 ${
-    night
-      ? 'border-white/15 bg-slate-900 text-slate-100 placeholder:text-slate-500'
-      : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
-  }`;
+function inputClass() {
+  return 'input w-full';
 }
 
 function Panel({ title, subtitle, actions, children, night }) {
@@ -106,7 +102,7 @@ function Panel({ title, subtitle, actions, children, night }) {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className={`text-2xl font-semibold tracking-tight ${night ? 'text-white' : 'text-slate-900'}`}>
+          <h1 className={`text-xl font-bold tracking-tight ${night ? 'text-white' : 'text-slate-900'}`}>
             {title}
           </h1>
           {subtitle ? (
@@ -144,7 +140,7 @@ function SaveBar({ dirty, saving, saved, onSave, onReset }) {
         <button
           type="button"
           onClick={onReset}
-          className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 dark:border-white/15 dark:text-slate-300"
+          className="btn btn-secondary"
         >
           Reset
         </button>
@@ -153,7 +149,7 @@ function SaveBar({ dirty, saving, saved, onSave, onReset }) {
         type="button"
         disabled={!dirty || saving}
         onClick={onSave}
-        className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+        className="btn btn-primary"
       >
         {saving ? 'Saving…' : 'Save'}
       </button>
@@ -588,7 +584,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
       className={
         embed
           ? `min-h-[70vh] ${night ? 'bg-transparent' : 'bg-transparent'}`
-          : `flex h-screen flex-col overflow-hidden ${shellBg}`
+          : `app-surface flex h-dvh flex-col overflow-hidden ${shellBg}`
       }
     >
       {!embed ? (
@@ -1372,7 +1368,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
                   </select>
                   <button
                     type="button"
-                    className="rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white"
+                    className="btn btn-primary"
                     onClick={() => {
                       const d = calendarForm.holidayDraft;
                       if (!d.name || !d.date) return;
@@ -1404,7 +1400,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
                       </span>
                       <button
                         type="button"
-                        className="text-xs text-red-600"
+                        className="link-danger"
                         onClick={() =>
                           markDirty(() =>
                             setCalendarForm({
@@ -1703,7 +1699,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
               </p>
               <Link
                 to="/account?section=groups"
-                className="mt-4 inline-flex rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white"
+                className="btn btn-primary mt-4"
               >
                 Open team settings
               </Link>
@@ -1719,7 +1715,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
               </p>
               <Link
                 to="/app/billing"
-                className="mt-4 inline-flex rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white"
+                className="btn btn-primary mt-4"
               >
                 Manage billing
               </Link>
@@ -1906,7 +1902,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
           <>
             <button
               type="button"
-              className="rounded-md border border-slate-200 px-4 py-2 text-sm"
+              className="btn btn-secondary"
               onClick={() => setEditingTemplate(null)}
             >
               Cancel
@@ -1914,7 +1910,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
             <button
               type="button"
               disabled={saving}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+              className="btn btn-primary"
               onClick={async () => {
                 if (!editingTemplate) return;
                 setSaving(true);

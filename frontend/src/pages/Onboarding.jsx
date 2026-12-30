@@ -106,14 +106,14 @@ export default function Onboarding() {
 
         <form
           onSubmit={handleSubmit}
-          className="w-full max-w-md self-center rounded-2xl border border-brand-100 bg-white p-7 shadow-sm lg:max-w-none lg:flex-1 lg:rounded-l-none lg:self-stretch lg:p-10"
+          className="card w-full max-w-md self-center p-7 lg:max-w-none lg:flex-1 lg:rounded-l-none lg:self-stretch lg:p-10"
           noValidate
         >
           <h2 className="mb-1 text-lg font-semibold text-slate-900">Institute setup</h2>
           <p className="mb-6 text-sm text-slate-500">Required to open your tuition dashboard.</p>
 
           {error && (
-            <div className="mb-4 rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>
+            <div className="alert alert-error mb-4">{error}</div>
           )}
 
           <label className="mb-1 block text-xs font-medium text-slate-600">Institute / class name</label>
@@ -125,12 +125,12 @@ export default function Onboarding() {
             placeholder="e.g. Bright Minds Tuition / AquaSwim Academy"
             className={`w-full rounded-md border px-3 py-2.5 text-sm outline-none transition ${
               showNameError
-                ? 'border-[#e05a5a] focus:border-[#e05a5a]'
+                ? 'border-red-400 focus:border-red-400'
                 : 'border-brand-200 focus:border-brand-500'
             }`}
           />
           {showNameError && (
-            <p className="mt-1 text-xs text-[#d03b3b]">Institute name is required.</p>
+            <p className="mt-1 text-xs text-red-600">Institute name is required.</p>
           )}
 
           <label className="mb-1 mt-4 block text-xs font-medium text-slate-600">
@@ -142,14 +142,14 @@ export default function Onboarding() {
             value={studentCount}
             onChange={(e) => setStudentCount(e.target.value)}
             placeholder="Optional"
-            className="mb-4 w-full rounded-md border border-brand-200 px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+            className="input mb-4 w-full"
           />
 
           <label className="mb-1 block text-xs font-medium text-slate-600">Business category</label>
           <select
             value={businessCategory}
             onChange={(e) => setBusinessCategory(e.target.value)}
-            className="mb-4 w-full rounded-md border border-brand-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+            className="input mb-4 w-full"
           >
             <option value="tuition">Tuition / Coaching</option>
             <option value="swimming">Swimming class</option>
@@ -166,7 +166,7 @@ export default function Onboarding() {
           <select
             value={timeZone}
             onChange={(e) => setTimeZone(e.target.value)}
-            className="mb-4 w-full rounded-md border border-brand-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+            className="input mb-4 w-full"
           >
             {TIME_ZONES.map((tz) => (
               <option key={tz.value} value={tz.value}>
@@ -179,7 +179,7 @@ export default function Onboarding() {
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            className="mb-4 w-full rounded-md border border-brand-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+            className="input mb-4 w-full"
           >
             {LANGUAGES.map((lang) => (
               <option key={lang.value} value={lang.value}>
@@ -192,7 +192,7 @@ export default function Onboarding() {
           <select
             value={currencyLocale}
             onChange={(e) => setCurrencyLocale(e.target.value)}
-            className="mb-5 w-full rounded-md border border-brand-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500"
+            className="input mb-5 w-full"
           >
             {CURRENCIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -214,7 +214,7 @@ export default function Onboarding() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-brand-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="btn btn-primary w-full"
           >
             {submitting ? 'Saving...' : 'Continue'}
           </button>

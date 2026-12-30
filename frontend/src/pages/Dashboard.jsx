@@ -5,7 +5,6 @@ import StatCard from '../components/StatCard';
 import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { formatMoney, formatDate } from '../utils/format';
 
 function WorkflowStep({ step, title, to, done, urgent, hint }) {
@@ -27,7 +26,7 @@ function WorkflowStep({ step, title, to, done, urgent, hint }) {
               ? 'bg-emerald-600 text-white'
               : urgent
                 ? 'bg-rose-600 text-white'
-                : 'bg-slate-900 text-white'
+                : 'bg-brand-600 text-white'
           }`}
         >
           {done ? '✓' : step}
@@ -64,8 +63,6 @@ function QuickLink({ to, label, meta, tone = 'slate' }) {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { colors, resolvedMode } = useTheme();
-  const night = resolvedMode === 'night';
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState('');
 
@@ -76,7 +73,7 @@ export default function Dashboard() {
       .catch((err) => setError(err.response?.data?.message || 'Failed to load dashboard'));
   }, []);
 
-  if (error) return <div className="text-sm text-[#d03b3b]">{error}</div>;
+  if (error) return <div className="text-sm text-red-600">{error}</div>;
   if (!summary) {
     return (
       <div className="flex flex-col gap-4">
@@ -102,28 +99,14 @@ export default function Dashboard() {
   const trialsOk = !(summary.newTrialCount > 0);
   const leaveOk = !(ops.pendingLeave > 0);
 
-  const panel = {
-    backgroundColor: night ? '#0f172a' : '#ffffff',
-    borderColor: colors?.[100] || '#dce8ff',
-  };
 
   return (
     <div className="flex flex-col gap-6">
-      <div
-        className="rounded-2xl border p-5 shadow-sm"
-        style={{
-          ...panel,
-          borderLeftWidth: 4,
-          borderLeftColor: colors?.[600] || '#2549d1',
-        }}
-      >
-        <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${night ? 'text-slate-400' : 'text-slate-500'}`}>
-          Operations
-        </p>
-        <h1 className={`mt-1 font-display text-2xl font-semibold ${night ? 'text-slate-100' : 'text-slate-900'}`}>
+      <div>
+        <h1 className="page-title">
           {user?.name ? `Hi ${user.name.split(' ')[0]}` : 'Today'}
         </h1>
-        <p className={`mt-1 text-sm ${night ? 'text-slate-400' : 'text-slate-500'}`}>
+        <p className="page-subtitle">
           Daily workflow · {monthLabel}
         </p>
       </div>
@@ -134,27 +117,27 @@ export default function Dashboard() {
           description="Add a batch, enroll students, then mark attendance and collect fees. Most centres finish setup in under 10 minutes."
         >
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Link to="/app/batches" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white">
+            <Link to="/app/batches" className="btn btn-primary">
               Create first batch
             </Link>
             <Link
               to="/app/students"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800"
+              className="btn btn-secondary"
             >
               Add / import students
             </Link>
             <Link
               to="/app/payments"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800"
+              className="btn btn-secondary"
             >
               Set up fees
             </Link>
           </div>
         </EmptyState>
       ) : (
-        <section className="rounded-xl border p-4 shadow-sm" style={panel}>
+        <section className="card p-5">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className={`text-sm font-semibold ${night ? 'text-slate-100' : 'text-slate-800'}`}>
+            <h2 className="section-title">
               Today’s workflow
             </h2>
             <span className="text-xs text-slate-500">Follow the steps in order</span>
@@ -231,12 +214,12 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <section className="rounded-xl border p-4 shadow-sm lg:col-span-2" style={panel}>
+        <section className="card p-5 lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className={`text-sm font-semibold ${night ? 'text-slate-100' : 'text-slate-800'}`}>
+            <h2 className="section-title">
               Centre pulse
             </h2>
-            <span className="text-xs text-slate-500">Live counts from new modules</span>
+            <span className="text-xs text-slate-500">Live counts</span>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <QuickLink
@@ -300,8 +283,8 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <section className="rounded-xl border p-4 shadow-sm" style={panel}>
-          <h2 className={`mb-3 text-sm font-semibold ${night ? 'text-slate-100' : 'text-slate-800'}`}>
+        <section className="card p-5">
+          <h2 className="mb-3 section-title">
             Attendance & tasks
           </h2>
           <div className="space-y-3">
@@ -321,7 +304,7 @@ export default function Dashboard() {
             {summary.newTrialCount > 0 ? (
               <Link
                 to="/app/centre-desk?tab=trials"
-                className="block rounded-xl border border-sky-200 bg-sky-50 px-3 py-3 text-sm font-medium text-sky-900"
+                className="btn btn-soft-sky"
               >
                 {summary.newTrialCount} new trial request{summary.newTrialCount === 1 ? '' : 's'} →
               </Link>
@@ -333,7 +316,7 @@ export default function Dashboard() {
       {(summary.atRiskStudents || []).length > 0 ? (
         <section className="rounded-xl border border-amber-100 bg-amber-50/40 p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-800">At-risk students</h2>
+            <h2 className="section-title">At-risk students</h2>
             <span className="text-xs text-slate-500">Absences + overdue fees</span>
           </div>
           <ul className="flex flex-col gap-2">
@@ -356,7 +339,7 @@ export default function Dashboard() {
                   ) : null}
                   <Link
                     to={`/app/messages?student=${s.id}`}
-                    className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                    className="btn btn-secondary btn-sm"
                   >
                     Message
                   </Link>
@@ -368,9 +351,9 @@ export default function Dashboard() {
       ) : null}
 
       {(summary.inactiveStudents || []).length > 0 ? (
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
+        <section className="card p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-800">Churn watch (21 days)</h2>
+            <h2 className="section-title">Churn watch (21 days)</h2>
             <span className="text-xs text-slate-500">No attendance lately</span>
           </div>
           <ul className="flex flex-col gap-2">
@@ -389,8 +372,8 @@ export default function Dashboard() {
       {(summary.upcomingHolidays || []).length > 0 || (summary.latestAnnouncements || []).length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
           {(summary.upcomingHolidays || []).length > 0 ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="mb-2 text-sm font-semibold text-slate-800">Upcoming holidays</h2>
+            <section className="card p-4">
+              <h2 className="section-title mb-2">Upcoming holidays</h2>
               <ul className="space-y-1 text-sm">
                 {summary.upcomingHolidays.map((h, i) => (
                   <li key={`${h.date}-${i}`} className="flex justify-between">
@@ -402,9 +385,9 @@ export default function Dashboard() {
             </section>
           ) : null}
           {(summary.latestAnnouncements || []).length > 0 ? (
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <section className="card p-4">
               <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-800">Announcements</h2>
+                <h2 className="section-title">Announcements</h2>
                 <Link
                   to="/app/centre-desk?tab=announcements"
                   className="text-xs font-medium text-slate-600 underline"
@@ -426,15 +409,14 @@ export default function Dashboard() {
       ) : null}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section className="rounded-xl border p-4 shadow-sm" style={panel}>
+        <section className="card p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className={`text-sm font-semibold ${night ? 'text-slate-100' : 'text-slate-800'}`}>
+            <h2 className="section-title">
               Overdue payments
             </h2>
             <Link
               to="/app/payments?status=overdue"
-              className="text-xs font-medium hover:underline"
-              style={{ color: colors?.[700] }}
+              className="link-action"
             >
               Open payments
             </Link>
@@ -461,15 +443,14 @@ export default function Dashboard() {
           )}
         </section>
 
-        <section className="rounded-xl border p-4 shadow-sm" style={panel}>
+        <section className="card p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className={`text-sm font-semibold ${night ? 'text-slate-100' : 'text-slate-800'}`}>
+            <h2 className="section-title">
               Upcoming tasks
             </h2>
             <Link
               to="/app/tasks"
-              className="text-xs font-medium hover:underline"
-              style={{ color: colors?.[700] }}
+              className="link-action"
             >
               Open tasks
             </Link>

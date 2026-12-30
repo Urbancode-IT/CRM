@@ -212,7 +212,7 @@ export default function CustomSection() {
   }
 
   if (loading) return <div className="text-sm text-slate-500">Loading section...</div>;
-  if (error && !section) return <div className="text-sm text-[#d03b3b]">{error}</div>;
+  if (error && !section) return <div className="text-sm text-red-600">{error}</div>;
   if (!section) return null;
 
   const doneCount = checklist.filter((c) => c.done).length;
@@ -221,7 +221,7 @@ export default function CustomSection() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{moduleName}</p>
+          <p className="text-xs font-semibold text-slate-500">{moduleName}</p>
           <input
             value={title}
             onChange={(e) => {
@@ -240,17 +240,17 @@ export default function CustomSection() {
           type="button"
           disabled={saving}
           onClick={() => save()}
-          className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+          className="btn btn-primary"
         >
           {saving ? 'Saving…' : 'Save'}
         </button>
       </div>
 
-      {error ? <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div> : null}
+      {error ? <div className="alert alert-error">{error}</div> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-2 text-sm font-semibold text-slate-800">Notes</h2>
+        <section className="card p-4">
+          <h2 className="section-title mb-2">Notes</h2>
           <textarea
             value={content}
             onChange={(e) => {
@@ -259,13 +259,13 @@ export default function CustomSection() {
             }}
             rows={10}
             placeholder="Write process notes, fee rules, scripts, follow-up steps…"
-            className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
+            className="input w-full"
           />
         </section>
 
-        <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+        <section className="card p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-800">Checklist</h2>
+            <h2 className="section-title">Checklist</h2>
             <span className="text-xs text-slate-400">
               {doneCount}/{checklist.length} done
             </span>
@@ -275,11 +275,11 @@ export default function CustomSection() {
               value={newItem}
               onChange={(e) => setNewItem(e.target.value)}
               placeholder="Add a to-do item"
-              className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm outline-none focus:border-brand-500"
+              className="input w-full"
             />
             <button
               type="submit"
-              className="shrink-0 rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              className="btn btn-primary shrink-0"
             >
               Add
             </button>
@@ -313,10 +313,10 @@ export default function CustomSection() {
         </section>
       </div>
 
-      <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+      <section className="card p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-800">Data table</h2>
+            <h2 className="section-title">Data table</h2>
             <p className="text-xs text-slate-500">
               Store rows for this section (leads, inventory, inventory notes, etc.).
             </p>
@@ -325,14 +325,14 @@ export default function CustomSection() {
             <button
               type="button"
               onClick={createLinkedTable}
-              className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              className="btn btn-primary"
             >
               Create data table
             </button>
           ) : (
             <Link
               to="/app/modules"
-              className="rounded-md border border-brand-200 px-3 py-2 text-sm text-slate-700 hover:bg-brand-50"
+              className="btn btn-secondary"
             >
               Open in Custom modules
             </Link>
@@ -350,9 +350,9 @@ export default function CustomSection() {
                 value={fieldName}
                 onChange={(e) => setFieldName(e.target.value)}
                 placeholder="New field name"
-                className="min-w-[180px] flex-1 rounded-md border border-brand-200 px-3 py-2 text-sm"
+                className="input min-w-[180px] flex-1"
               />
-              <button type="submit" className="rounded-md border border-brand-200 px-3 py-2 text-sm text-slate-700">
+              <button type="submit" className="btn btn-secondary">
                 + Field
               </button>
             </form>
@@ -367,13 +367,13 @@ export default function CustomSection() {
                       value={recordValues[key] || ''}
                       onChange={(e) => setRecordValues((prev) => ({ ...prev, [key]: e.target.value }))}
                       placeholder={f.name}
-                      className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+                      className="input"
                     />
                   );
                 })}
                 <button
                   type="submit"
-                  className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 sm:col-span-2 lg:col-span-1"
+                  className="btn btn-primary sm:col-span-2 lg:col-span-1"
                 >
                   + Add row
                 </button>
@@ -382,14 +382,14 @@ export default function CustomSection() {
 
             <div className="overflow-x-auto rounded-lg border border-slate-100">
               <table className="w-full min-w-[420px] text-left text-sm">
-                <thead className="bg-brand-50 text-xs uppercase tracking-wide text-slate-500">
+                <thead className="table-head">
                   <tr>
                     {fields.map((f) => (
-                      <th key={f._id || f.id} className="px-3 py-2 font-medium">
+                      <th key={f._id || f.id} className="px-3 py-2">
                         {f.name}
                       </th>
                     ))}
-                    {fields.length === 0 && <th className="px-3 py-2 font-medium">Columns</th>}
+                    {fields.length === 0 && <th className="px-3 py-2">Columns</th>}
                   </tr>
                 </thead>
                 <tbody>

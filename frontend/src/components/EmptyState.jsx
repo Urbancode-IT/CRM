@@ -7,7 +7,7 @@ export default function EmptyState({ title, description, actionLabel, onAction, 
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="btn btn-primary mt-4"
         >
           {actionLabel}
         </button>
