@@ -65,7 +65,7 @@ export default function ReportsPage() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-semibold tracking-tight text-slate-900">Reports</h1>
+          <h1 className="page-title">Reports</h1>
           <p className="mt-1 text-sm text-slate-500">
             Collection, attendance, and lead conversion for {MONTHS[month - 1]} {year}.
           </p>
@@ -77,7 +77,7 @@ export default function ReportsPage() {
               type="number"
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="w-24 rounded-lg border border-slate-200 px-2 py-1.5"
+              className="input input-sm w-24"
             />
           </label>
           <label className="text-sm">
@@ -85,7 +85,7 @@ export default function ReportsPage() {
             <select
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="rounded-lg border border-slate-200 px-2 py-1.5"
+              className="input input-sm"
             >
               {MONTHS.map((label, i) => (
                 <option key={label} value={i + 1}>
@@ -97,14 +97,14 @@ export default function ReportsPage() {
           <button
             type="button"
             onClick={() => loadAll(year, month)}
-            className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+            className="btn btn-primary"
           >
             Refresh
           </button>
         </div>
       </div>
 
-      {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
 
       {loading && !overview ? (
         <p className="text-sm text-slate-500">Loading dashboard…</p>
@@ -134,8 +134,8 @@ export default function ReportsPage() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-sm font-semibold text-slate-900">Lead funnel</h2>
+            <section className="card p-4">
+              <h2 className="section-title">Lead funnel</h2>
               {!leads?.total ? (
                 <p className="mt-3 text-sm text-slate-500">
                   Enable Leads module and add enquiries to see conversion.
@@ -156,8 +156,8 @@ export default function ReportsPage() {
               )}
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-sm font-semibold text-slate-900">Exports</h2>
+            <section className="card p-4">
+              <h2 className="section-title">Exports</h2>
               <p className="mt-1 text-xs text-slate-500">Download CSV, Excel, or PDF for the selected month.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <ExportBtn
@@ -206,17 +206,17 @@ export default function ReportsPage() {
             </section>
           </div>
 
-          <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <section className="card overflow-x-auto">
             <div className="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
               Attendance by student
             </div>
             <table className="w-full min-w-[480px] table-fixed text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="table-head">
                 <tr>
-                  <th className="px-4 py-2.5 text-left font-medium">Student</th>
-                  <th className="px-2 py-2.5 text-center font-medium">Present</th>
-                  <th className="px-2 py-2.5 text-center font-medium">Absent</th>
-                  <th className="px-2 py-2.5 text-center font-medium">%</th>
+                  <th className="px-4 py-2.5 text-left">Student</th>
+                  <th className="px-2 py-2.5 text-center">Present</th>
+                  <th className="px-2 py-2.5 text-center">Absent</th>
+                  <th className="px-2 py-2.5 text-center">%</th>
                 </tr>
               </thead>
               <tbody>
@@ -246,8 +246,8 @@ export default function ReportsPage() {
 
 function Stat({ label, value, hint }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+    <div className="card px-4 py-3">
+      <p className="text-xs font-semibold text-slate-500">{label}</p>
       <p className="mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900">{value}</p>
       <p className="mt-1 text-xs text-slate-500">{hint}</p>
     </div>
@@ -259,7 +259,7 @@ function ExportBtn({ onClick, label }) {
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+      className="btn btn-secondary"
     >
       {label}
     </button>

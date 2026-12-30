@@ -39,7 +39,7 @@ export default function PublicFormPage() {
   if (done) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-        <div className="rounded-2xl border border-brand-100 bg-white p-8 text-center shadow-sm">
+        <div className="card p-8 text-center">
           <p className="text-lg font-semibold text-slate-800">Thanks — response submitted.</p>
         </div>
       </div>
@@ -53,10 +53,10 @@ export default function PublicFormPage() {
           <BrandMark className="h-8 w-8" />
           <span className="font-display text-lg font-semibold">{BRAND_NAME}</span>
         </div>
-        {error && <div className="mb-4 rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
+        {error && <div className="alert alert-error mb-4">{error}</div>}
         {form && (
-          <form onSubmit={submit} className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-            <h1 className="text-xl font-semibold text-slate-900">{form.name}</h1>
+          <form onSubmit={submit} className="card p-6">
+            <h1 className="page-title">{form.name}</h1>
             {form.description && <p className="mt-1 text-sm text-slate-500">{form.description}</p>}
             <div className="mt-4 space-y-3">
               {(form.fields || []).map((field) => (
@@ -70,7 +70,7 @@ export default function PublicFormPage() {
                       required={field.required}
                       value={values[field.key] || ''}
                       onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
-                      className="w-full rounded-md border border-brand-200 px-3 py-2"
+                      className="input w-full"
                       rows={3}
                     />
                   ) : field.type === 'select' || field.type === 'dropdown' ? (
@@ -78,7 +78,7 @@ export default function PublicFormPage() {
                       required={field.required}
                       value={values[field.key] || ''}
                       onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
-                      className="w-full rounded-md border border-brand-200 px-3 py-2"
+                      className="input w-full"
                     >
                       <option value="">Select</option>
                       {(field.options || []).map((o) => (
@@ -93,13 +93,13 @@ export default function PublicFormPage() {
                       required={field.required}
                       value={values[field.key] || ''}
                       onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}
-                      className="w-full rounded-md border border-brand-200 px-3 py-2"
+                      className="input w-full"
                     />
                   )}
                 </label>
               ))}
             </div>
-            <button type="submit" className="mt-5 w-full rounded-md bg-brand-600 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary mt-5 w-full">
               Submit
             </button>
           </form>

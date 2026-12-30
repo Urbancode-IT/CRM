@@ -65,9 +65,9 @@ export default function PublicAttendanceCheckIn() {
 
   return (
     <div className="min-h-screen bg-slate-100 px-4 py-10">
-      <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Attendance check-in</p>
-        <h1 className="mt-1 font-display text-xl font-semibold text-slate-900">
+      <div className="card mx-auto w-full max-w-md p-5">
+        <p className="text-xs font-semibold text-slate-500">Attendance check-in</p>
+        <h1 className="page-title mt-1">
           {preview?.tenant?.name || 'Class check-in'}
         </h1>
         {preview?.date ? <p className="mt-1 text-sm text-slate-500">Date: {preview.date}</p> : null}
@@ -83,7 +83,7 @@ export default function PublicAttendanceCheckIn() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search your name"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="input w-full"
                 />
                 <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-100">
                   {students.map((s) => {
@@ -114,7 +114,7 @@ export default function PublicAttendanceCheckIn() {
                 type="button"
                 disabled={busy || !preview}
                 onClick={submit}
-                className="mt-4 w-full rounded-lg bg-slate-900 px-3 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+                className="btn btn-primary mt-4 w-full"
               >
                 {busy ? 'Marking…' : 'Mark me present'}
               </button>

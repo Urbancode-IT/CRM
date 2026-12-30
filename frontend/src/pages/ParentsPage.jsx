@@ -33,30 +33,30 @@ export default function ParentsPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold">Parents</h1>
+      <h1 className="page-title">Parents</h1>
       <p className="mt-1 text-sm text-slate-500">Parent records linked to students in this workspace.</p>
-      {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
-      <form onSubmit={createParent} className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4">
+      {error ? <p className="alert alert-error mt-3">{error}</p> : null}
+      <form onSubmit={createParent} className="card mt-4 grid gap-3 p-4 md:grid-cols-4">
         <input
           required
           placeholder="Parent name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          className="input"
         />
         <input
           placeholder="Phone"
           value={form.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          className="input"
         />
         <input
           placeholder="Email"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          className="input"
         />
-        <button type="submit" className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+        <button type="submit" className="btn btn-primary">
           Add parent
         </button>
       </form>
@@ -65,9 +65,9 @@ export default function ParentsPage() {
           <EmptyState title="No parents yet" description="Parent contacts appear after students include parent details." />
         </div>
       ) : (
-        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="card mt-4 overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+            <thead className="table-head">
               <tr>
                 <th className="px-4 py-2">Parent</th>
                 <th className="px-4 py-2">Contact</th>

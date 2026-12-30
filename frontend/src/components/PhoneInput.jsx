@@ -22,7 +22,7 @@ export default function PhoneInput({
   defaultCountry = 'India',
   required = false,
   className = '',
-  inputClassName = 'w-full rounded-md border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none',
+  inputClassName = 'input w-full',
   disabled = false,
 }) {
   const fallback = useMemo(() => parseStoredPhone(value, defaultCountry), [defaultCountry]);
@@ -62,7 +62,7 @@ export default function PhoneInput({
   }
 
   return (
-    <div className={className}>
+    <div className={`min-w-0 ${className || ''}`}>
       {label ? (
         <label className="mb-1 block text-xs font-medium text-slate-600">
           {label}
@@ -74,7 +74,7 @@ export default function PhoneInput({
           value={countryId}
           disabled={disabled}
           onChange={(e) => handleCountry(e.target.value)}
-          className="w-[9.5rem] shrink-0 rounded-md border border-brand-200 bg-white px-2 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          className="input w-[7.5rem] shrink-0"
           aria-label="Country code"
           title={country.name}
         >
@@ -94,7 +94,7 @@ export default function PhoneInput({
           value={national}
           onChange={(e) => handleNational(e.target.value)}
           placeholder={phoneHint(countryId)}
-          className={`${inputClassName} ${showError ? 'border-rose-300 focus:border-rose-500' : ''}`}
+          className={`min-w-0 ${inputClassName} ${showError ? 'border-rose-300 focus:border-rose-500' : ''}`}
         />
       </div>
       <p className={`mt-1 text-[11px] ${showError ? 'text-rose-600' : 'text-slate-400'}`}>

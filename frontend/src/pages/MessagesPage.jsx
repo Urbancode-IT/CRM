@@ -103,7 +103,7 @@ export default function MessagesPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-display text-xl font-semibold tracking-tight text-slate-900">Messages</h1>
+        <h1 className="page-title">Messages</h1>
         <p className="mt-1 text-sm text-slate-500">
           Quick WhatsApp / SMS templates for fees, attendance, and demos.
         </p>
@@ -132,12 +132,12 @@ export default function MessagesPage() {
         </Link>
       </div>
 
-      {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
-      {message && <div className="rounded-md bg-[#eaf7ea] px-3 py-2 text-sm text-[#0ca30c]">{message}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
+      {message && <div className="alert alert-success">{message}</div>}
 
       <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
         <aside className="space-y-1 rounded-xl border border-slate-200 bg-white p-3">
-          <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="mb-2 px-1 text-xs font-semibold text-slate-500">
             Templates
           </p>
           {templates.map((t) => (
@@ -147,7 +147,7 @@ export default function MessagesPage() {
               onClick={() => applyTemplate(t.id)}
               className={`w-full rounded-lg px-3 py-2 text-left text-sm transition ${
                 templateId === t.id
-                  ? 'bg-slate-900 text-white'
+                  ? 'bg-brand-600 text-white'
                   : 'text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -159,14 +159,14 @@ export default function MessagesPage() {
           ))}
         </aside>
 
-        <form onSubmit={handleSend} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+        <form onSubmit={handleSend} className="card space-y-4 p-5">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
               <span className="mb-1 block text-xs font-medium text-slate-600">Student (optional)</span>
               <select
                 value={studentId}
                 onChange={(e) => setStudentId(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               >
                 <option value="">Manual phone only</option>
                 {students.map((s) => (
@@ -183,7 +183,7 @@ export default function MessagesPage() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="9876543210"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               />
             </label>
             <label className="text-sm">
@@ -191,7 +191,7 @@ export default function MessagesPage() {
               <select
                 value={channel}
                 onChange={(e) => setChannel(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               >
                 <option value="whatsapp">WhatsApp</option>
                 <option value="sms">SMS</option>
@@ -203,7 +203,7 @@ export default function MessagesPage() {
               <input
                 value={vars.amount}
                 onChange={(e) => setVars({ ...vars, amount: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="input w-full"
               />
             </label>
           </div>
@@ -215,7 +215,7 @@ export default function MessagesPage() {
               rows={6}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm leading-relaxed"
+              className="input w-full font-mono leading-relaxed"
             />
             <span className="mt-1 block text-[11px] text-slate-400">
               Tokens: {'{{parentName}} {{studentName}} {{amount}} {{month}} {{year}} {{date}} {{centreName}}'}
@@ -234,15 +234,15 @@ export default function MessagesPage() {
           <button
             type="submit"
             disabled={sending}
-            className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+            className="btn btn-primary"
           >
             {sending ? 'Sending…' : 'Send message'}
           </button>
         </form>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-800">Recent sends</h2>
+      <section className="card p-4">
+        <h2 className="section-title">Recent sends</h2>
         <p className="mt-1 text-xs text-slate-500">Delivery is logged even when WhatsApp/SMS env is off.</p>
         {history.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">No messages sent yet.</p>

@@ -53,7 +53,7 @@ export default function StudentDetail() {
         </Link>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">{student.name}</h1>
+            <h1 className="page-title">{student.name}</h1>
             <p className="text-sm text-slate-500">
               {student.grade || 'No grade set'}
               {student.batch ? ` · Batch: ${student.batch}` : ''} ·{' '}
@@ -69,7 +69,7 @@ export default function StudentDetail() {
                 window.open(url, '_blank', 'noopener');
                 setTimeout(() => URL.revokeObjectURL(url), 60_000);
               }}
-              className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800"
+              className="btn btn-secondary btn-sm"
             >
               Certificate PDF
             </button>
@@ -81,7 +81,7 @@ export default function StudentDetail() {
                 window.open(url, '_blank', 'noopener');
                 setTimeout(() => URL.revokeObjectURL(url), 60_000);
               }}
-              className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800"
+              className="btn btn-secondary btn-sm"
             >
               ID card PDF
             </button>
@@ -105,8 +105,8 @@ export default function StudentDetail() {
       </div>
 
       {family && (family.students || []).length > 1 ? (
-        <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-2 text-sm font-semibold text-slate-800">
+        <section className="card p-4">
+          <h2 className="section-title mb-2">
             Family / siblings · {family.label}
           </h2>
           <p className="mb-2 text-xs text-slate-500">
@@ -128,22 +128,22 @@ export default function StudentDetail() {
         </section>
       ) : null}
 
-      <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+      <section className="card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-800">AI progress analysis</h2>
+          <h2 className="section-title">AI progress analysis</h2>
           <button
             onClick={runAnalysis}
             disabled={analyzing}
-            className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
+            className="btn btn-primary btn-sm"
           >
             {analyzing ? 'Analyzing...' : 'Run analysis'}
           </button>
         </div>
-        {analysisError && <p className="text-sm text-[#d03b3b]">{analysisError}</p>}
+        {analysisError && <p className="alert alert-error">{analysisError}</p>}
         {analysis && (
           <div className="text-sm text-slate-700">
             {!analysis.aiGenerated && (
-              <p className="mb-2 rounded-md bg-[#fff6e5] px-3 py-2 text-[#b8790f]">{analysis.analysis}</p>
+              <p className="mb-2 rounded-md bg-amber-50 px-3 py-2 text-amber-700">{analysis.analysis}</p>
             )}
             {analysis.aiGenerated && <pre className="whitespace-pre-wrap font-sans">{analysis.analysis}</pre>}
           </div>
@@ -153,10 +153,10 @@ export default function StudentDetail() {
         )}
       </section>
 
-      <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-        <h2 className="mb-3 text-sm font-semibold text-slate-800">Payment history</h2>
+      <section className="card overflow-x-auto p-4">
+        <h2 className="section-title mb-3">Payment history</h2>
         <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="table-head">
             <tr>
               <th className="py-1">Period</th>
               <th className="py-1">Amount</th>
@@ -184,8 +184,8 @@ export default function StudentDetail() {
         </table>
       </section>
 
-      <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-        <h2 className="mb-3 text-sm font-semibold text-slate-800">Tasks</h2>
+      <section className="card p-4">
+        <h2 className="section-title mb-3">Tasks</h2>
         <ul className="flex flex-col gap-2 text-sm">
           {tasks.map((t) => (
             <li key={t._id} className="flex items-center justify-between border-t border-slate-100 pt-2 first:border-t-0 first:pt-0">
@@ -202,21 +202,21 @@ export default function StudentDetail() {
 
 function InfoCard({ title, children }) {
   return (
-    <div className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
+    <div className="card p-4">
+      <h3 className="mb-2 text-xs font-semibold text-slate-500">{title}</h3>
       <div className="text-sm text-slate-700">{children}</div>
     </div>
   );
 }
 
 const STATUS_COLORS = {
-  paid: 'bg-[#eaf7ea] text-[#0ca30c]',
-  completed: 'bg-[#eaf7ea] text-[#0ca30c]',
-  present: 'bg-[#eaf7ea] text-[#0ca30c]',
-  pending: 'bg-[#fff6e5] text-[#b8790f]',
-  in_progress: 'bg-[#fff6e5] text-[#b8790f]',
-  overdue: 'bg-[#fdeaea] text-[#d03b3b]',
-  absent: 'bg-[#fdeaea] text-[#d03b3b]',
+  paid: 'bg-emerald-50 text-emerald-700',
+  completed: 'bg-emerald-50 text-emerald-700',
+  present: 'bg-emerald-50 text-emerald-700',
+  pending: 'bg-amber-50 text-amber-700',
+  in_progress: 'bg-amber-50 text-amber-700',
+  overdue: 'bg-red-50 text-red-600',
+  absent: 'bg-red-50 text-red-600',
 };
 
 function StatusPill({ status }) {

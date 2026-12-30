@@ -63,7 +63,7 @@ export default function OpsExtrasPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="font-display text-xl font-semibold text-slate-900">
+        <h1 className="page-title">
           {tabMeta?.label || 'Ops'}
         </h1>
       </div>
@@ -82,14 +82,14 @@ export default function OpsExtrasPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4"
+            className="card grid gap-2 p-4"
           >
             <input
               required
               value={consentForm.title}
               onChange={(e) => setConsentForm({ ...consentForm, title: e.target.value })}
               placeholder="Form title e.g. Photo consent"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <textarea
               required
@@ -97,9 +97,9 @@ export default function OpsExtrasPage() {
               value={consentForm.body}
               onChange={(e) => setConsentForm({ ...consentForm, body: e.target.value })}
               placeholder="Consent text parents will sign"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Create form
             </button>
           </form>
@@ -116,7 +116,7 @@ export default function OpsExtrasPage() {
                   </div>
                   <button
                     type="button"
-                    className="text-xs text-rose-600"
+                    className="link-danger"
                     onClick={async () => {
                       await api.delete(`/ops/consent-forms/${f.id}`);
                       load();
@@ -129,7 +129,7 @@ export default function OpsExtrasPage() {
             ))}
           </ul>
           {signatures.length > 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <div className="card p-4">
               <p className="text-xs font-semibold uppercase text-slate-400">Recent signatures</p>
               <ul className="mt-2 space-y-1 text-sm">
                 {signatures.slice(0, 15).map((s) => (
@@ -162,13 +162,13 @@ export default function OpsExtrasPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4"
+            className="card grid gap-2 p-4"
           >
             <select
               required
               value={noteForm.studentId}
               onChange={(e) => setNoteForm({ ...noteForm, studentId: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             >
               <option value="">Select student</option>
               {students.map((s) => (
@@ -183,17 +183,17 @@ export default function OpsExtrasPage() {
               value={noteForm.body}
               onChange={(e) => setNoteForm({ ...noteForm, body: e.target.value })}
               placeholder="Progress note"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <select
               value={noteForm.visibility}
               onChange={(e) => setNoteForm({ ...noteForm, visibility: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             >
               <option value="parent">Visible to parent</option>
               <option value="staff">Staff only</option>
             </select>
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Add note
             </button>
           </form>
@@ -211,7 +211,7 @@ export default function OpsExtrasPage() {
                   </div>
                   <button
                     type="button"
-                    className="text-xs text-rose-600"
+                    className="link-danger"
                     onClick={async () => {
                       await api.delete(`/ops/progress-notes/${n.id}`);
                       load();
@@ -240,47 +240,47 @@ export default function OpsExtrasPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2"
+            className="card grid gap-2 p-4 md:grid-cols-2"
           >
             <input
               required
               value={routeForm.name}
               onChange={(e) => setRouteForm({ ...routeForm, name: e.target.value })}
               placeholder="Route name"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={routeForm.vehicle}
               onChange={(e) => setRouteForm({ ...routeForm, vehicle: e.target.value })}
               placeholder="Vehicle"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={routeForm.driverName}
               onChange={(e) => setRouteForm({ ...routeForm, driverName: e.target.value })}
               placeholder="Driver name"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={routeForm.driverPhone}
               onChange={(e) => setRouteForm({ ...routeForm, driverPhone: e.target.value })}
               placeholder="Driver phone"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={routeForm.stops}
               onChange={(e) => setRouteForm({ ...routeForm, stops: e.target.value })}
               placeholder="Stops"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm md:col-span-2"
+              className="input md:col-span-2"
             />
             <input
               type="number"
               value={routeForm.fee}
               onChange={(e) => setRouteForm({ ...routeForm, fee: e.target.value })}
               placeholder="Monthly fee"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Save route
             </button>
           </form>
@@ -299,7 +299,7 @@ export default function OpsExtrasPage() {
                 </div>
                 <button
                   type="button"
-                  className="text-xs text-rose-600"
+                  className="link-danger"
                   onClick={async () => {
                     await api.delete(`/ops/transport/${r.id}`);
                     load();
@@ -331,42 +331,42 @@ export default function OpsExtrasPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-3"
+            className="card grid gap-2 p-4 md:grid-cols-3"
           >
             <input
               required
               value={invForm.name}
               onChange={(e) => setInvForm({ ...invForm, name: e.target.value })}
               placeholder="Item name"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={invForm.sku}
               onChange={(e) => setInvForm({ ...invForm, sku: e.target.value })}
               placeholder="SKU"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               type="number"
               value={invForm.qty}
               onChange={(e) => setInvForm({ ...invForm, qty: e.target.value })}
               placeholder="Qty"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={invForm.unit}
               onChange={(e) => setInvForm({ ...invForm, unit: e.target.value })}
               placeholder="Unit"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               type="number"
               value={invForm.reorderAt}
               onChange={(e) => setInvForm({ ...invForm, reorderAt: e.target.value })}
               placeholder="Reorder at"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Save item
             </button>
           </form>
@@ -389,7 +389,7 @@ export default function OpsExtrasPage() {
                 </div>
                 <button
                   type="button"
-                  className="text-xs text-rose-600"
+                  className="link-danger"
                   onClick={async () => {
                     await api.delete(`/ops/inventory/${i.id}`);
                     load();
@@ -417,19 +417,19 @@ export default function OpsExtrasPage() {
                 toastError(err.response?.data?.message || 'Failed');
               }
             }}
-            className="grid gap-2 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-2"
+            className="card grid gap-2 p-4 md:grid-cols-2"
           >
             <input
               required
               value={lostForm.title}
               onChange={(e) => setLostForm({ ...lostForm, title: e.target.value })}
               placeholder="Item"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <select
               value={lostForm.kind}
               onChange={(e) => setLostForm({ ...lostForm, kind: e.target.value })}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             >
               <option value="found">Found</option>
               <option value="lost">Lost</option>
@@ -438,15 +438,15 @@ export default function OpsExtrasPage() {
               value={lostForm.location}
               onChange={(e) => setLostForm({ ...lostForm, location: e.target.value })}
               placeholder="Location"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
             <input
               value={lostForm.note}
               onChange={(e) => setLostForm({ ...lostForm, note: e.target.value })}
               placeholder="Note"
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input"
             />
-            <button type="submit" className="w-fit rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               Log item
             </button>
           </form>
@@ -467,7 +467,7 @@ export default function OpsExtrasPage() {
                 {i.status === 'open' ? (
                   <button
                     type="button"
-                    className="rounded bg-emerald-600 px-2 py-1 text-xs text-white"
+                    className="btn btn-success btn-sm"
                     onClick={async () => {
                       await api.patch(`/ops/lost-found/${i.id}`, { status: 'closed' });
                       load();

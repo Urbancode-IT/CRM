@@ -55,23 +55,23 @@ export default function ForgotPassword() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f7f9fc] px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="card w-full max-w-md p-8">
         <div className="mb-6 flex items-center gap-2.5">
           <BrandMark className="h-8 w-8" color={colors[600]} />
           <span className="font-display text-lg font-semibold">{BRAND_NAME}</span>
         </div>
-        <h1 className="font-display text-2xl font-semibold text-slate-900">Reset password</h1>
+        <h1 className="page-title">Reset password</h1>
         <p className="mt-1.5 text-sm text-slate-500">
           We will email a one-time code so you can set a new password.
         </p>
 
         {error ? (
-          <div className="mt-4 rounded-xl border border-red-100 bg-red-50 px-3.5 py-2.5 text-sm text-red-600">
+          <div className="alert alert-error mt-4">
             {error}
           </div>
         ) : null}
         {message ? (
-          <div className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
+          <div className="alert alert-success mt-4">
             {message}
           </div>
         ) : null}
@@ -85,14 +85,14 @@ export default function ForgotPassword() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+                className="input mt-1.5 w-full"
                 placeholder="you@institute.com"
               />
             </label>
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl px-3 py-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="btn btn-primary w-full"
               style={{ backgroundColor: colors[600] }}
             >
               {submitting ? 'Sending…' : 'Send reset code'}
@@ -109,7 +109,7 @@ export default function ForgotPassword() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+                className="input mt-1.5 w-full"
               />
             </label>
             <label className="block text-xs font-semibold text-slate-600">
@@ -118,7 +118,7 @@ export default function ForgotPassword() {
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm tracking-widest"
+                className="input mt-1.5 w-full tracking-widest"
                 placeholder="6-digit code"
               />
             </label>
@@ -130,7 +130,7 @@ export default function ForgotPassword() {
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+                className="input mt-1.5 w-full"
               />
             </label>
             <label className="block text-xs font-semibold text-slate-600">
@@ -141,13 +141,13 @@ export default function ForgotPassword() {
                 minLength={8}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
+                className="input mt-1.5 w-full"
               />
             </label>
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl px-3 py-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="btn btn-primary w-full"
               style={{ backgroundColor: colors[600] }}
             >
               {submitting ? 'Updating…' : 'Update password'}
@@ -167,7 +167,7 @@ export default function ForgotPassword() {
           <div className="mt-6">
             <Link
               to="/login"
-              className="inline-flex w-full items-center justify-center rounded-xl px-3 py-3 text-sm font-semibold text-white"
+              className="btn btn-primary w-full"
               style={{ backgroundColor: colors[600] }}
             >
               Back to sign in

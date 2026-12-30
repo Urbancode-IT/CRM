@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
+import { formatMoney } from '../../utils/format';
 import PlatformTable from './PlatformTable';
 
 const COLUMN_MAP = {
@@ -27,7 +28,7 @@ const COLUMN_MAP = {
   ],
   invoices: [
     { key: 'tenant.name', label: 'Client' },
-    { key: 'amount', label: 'Amount' },
+    { key: 'amount', label: 'Amount', render: (row) => formatMoney(row.amount) },
     { key: 'status', label: 'Status' },
     { key: 'provider', label: 'Provider' },
     { key: 'createdAt', label: 'Created' },
@@ -54,11 +55,11 @@ export default function PlatformSimpleList({ title, endpoint, dataKey }) {
       .finally(() => setLoading(false));
   }, [endpoint, dataKey]);
 
-  if (error) return <p className="text-sm text-rose-600">{error}</p>;
+  if (error) return <p className="alert alert-error">{error}</p>;
   if (loading) return <p className="text-sm text-slate-500">Loading...</p>;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {dataKey === 'integrations' ? (
         <p className="text-sm text-slate-600">
           Open a client and add WhatsApp, SMS, SMTP, or Gemini there. Clients can only view status.

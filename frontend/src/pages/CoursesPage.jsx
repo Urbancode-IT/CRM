@@ -30,35 +30,35 @@ export default function CoursesPage() {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold">Courses</h1>
-      {error ? <p className="mt-2 text-sm text-rose-600">{error}</p> : null}
-      <form onSubmit={createCourse} className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-4">
+      <h1 className="page-title">Courses</h1>
+      {error ? <p className="alert alert-error mt-2">{error}</p> : null}
+      <form onSubmit={createCourse} className="card mt-4 grid gap-3 p-4 md:grid-cols-4">
         <input
           required
           placeholder="Course name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          className="input"
         />
         <input
           placeholder="Subjects"
           value={form.subjects}
           onChange={(e) => setForm({ ...form, subjects: e.target.value })}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          className="input"
         />
         <input
           placeholder="Duration weeks"
           value={form.durationWeeks}
           onChange={(e) => setForm({ ...form, durationWeeks: e.target.value })}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          className="input"
         />
         <input
           placeholder="Fee"
           value={form.fee}
           onChange={(e) => setForm({ ...form, fee: e.target.value })}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+          className="input"
         />
-        <button type="submit" className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white md:col-span-4">
+        <button type="submit" className="btn btn-primary md:col-span-4">
           Add course
         </button>
       </form>

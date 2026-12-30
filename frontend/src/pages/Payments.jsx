@@ -302,7 +302,7 @@ export default function Payments() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="font-display text-xl font-semibold tracking-tight text-slate-900">Payments</h1>
+          <h1 className="page-title">Payments</h1>
           <p className="mt-1 text-sm text-slate-500">
             Collect fees, send UPI links, family billing, and download receipts.
           </p>
@@ -311,13 +311,13 @@ export default function Payments() {
           <button
             type="button"
             onClick={() => setShowUpiSettings((v) => !v)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="btn btn-secondary"
           >
             {feeSettings.upiId ? 'Edit UPI' : 'Set UPI ID'}
           </button>
           <button
             onClick={() => setShowForm((v) => !v)}
-            className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            className="btn btn-primary"
           >
             {showForm ? 'Cancel' : 'Collect fee'}
           </button>
@@ -327,7 +327,7 @@ export default function Payments() {
       {showUpiSettings ? (
         <form
           onSubmit={saveUpiSettings}
-          className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3"
+          className="card grid gap-3 p-4 sm:grid-cols-3"
         >
           <Field
             label="Centre UPI ID"
@@ -352,13 +352,13 @@ export default function Payments() {
             onChange={(v) => setFeeSettings({ ...feeSettings, gstRate: v })}
           />
           <div className="flex items-end gap-2">
-            <button type="submit" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white">
+            <button type="submit" className="btn btn-primary">
               Save
             </button>
             <button
               type="button"
               onClick={() => setShowUpiSettings(false)}
-              className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="btn btn-secondary"
             >
               Close
             </button>
@@ -396,13 +396,13 @@ export default function Payments() {
         <SummaryCard label="Overdue" value={String(summary.overdue)} hint={`${summary.count} shown`} />
       </div>
 
-      {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
-      {message && <div className="rounded-md bg-[#eaf7ea] px-3 py-2 text-sm text-[#0ca30c]">{message}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
+      {message && <div className="alert alert-success">{message}</div>}
 
       {showForm && (
         <form
           onSubmit={handleCreate}
-          className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 md:grid-cols-3 lg:grid-cols-6"
+          className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6"
         >
           <div className="md:col-span-2">
             <label className="mb-1 block text-xs font-medium text-slate-600">Student</label>
@@ -410,7 +410,7 @@ export default function Payments() {
               required
               value={form.student}
               onChange={(e) => onStudentPick(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input w-full"
             >
               <option value="">Select...</option>
               {students.map((s) => (
@@ -444,7 +444,7 @@ export default function Payments() {
             <select
               value={form.method}
               onChange={(e) => setForm({ ...form, method: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input w-full"
             >
               {METHODS.map((m) => (
                 <option key={m} value={m}>
@@ -456,7 +456,7 @@ export default function Payments() {
           <div className="col-span-full">
             <button
               type="submit"
-              className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+              className="btn btn-primary"
             >
               Save fee record
             </button>
@@ -470,7 +470,7 @@ export default function Payments() {
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full max-w-xs rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className="input w-full max-w-xs"
               aria-label="Filter by status"
             >
               <option value="">All statuses</option>
@@ -484,14 +484,14 @@ export default function Payments() {
                 <button
                   type="button"
                   onClick={() => setBulkConfirm({ type: 'remind', count: selected.length })}
-                  className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900"
+                  className="btn btn-soft-amber"
                 >
                   Remind + UPI ({selected.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setBulkConfirm({ type: 'paid', count: selected.length })}
-                  className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800"
+                  className="btn btn-soft-green"
                 >
                   Mark selected paid
                 </button>
@@ -507,9 +507,9 @@ export default function Payments() {
               onAction={() => setShowForm(true)}
             />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <div className="card overflow-x-auto">
+              <table className="w-full min-w-[860px] text-sm">
+                <thead className="table-head">
                   <tr>
                     <th className="px-4 py-2">
                       <input
@@ -566,7 +566,7 @@ export default function Payments() {
                               <select
                                 value={payMethod[p._id] || 'UPI'}
                                 onChange={(e) => setPayMethod({ ...payMethod, [p._id]: e.target.value })}
-                                className="rounded-md border border-slate-200 px-1.5 py-1 text-xs"
+                                className="input input-sm"
                               >
                                 {METHODS.map((m) => (
                                   <option key={m} value={m}>
@@ -576,7 +576,7 @@ export default function Payments() {
                               </select>
                               <button
                                 onClick={() => handleMarkPaid(p._id)}
-                                className="rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+                                className="btn btn-success btn-sm"
                               >
                                 Mark paid
                               </button>
@@ -594,7 +594,7 @@ export default function Payments() {
                                     toastError(err.response?.data?.message || 'Could not record partial payment');
                                   }
                                 }}
-                                className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900"
+                                className="btn btn-soft-amber btn-sm"
                               >
                                 Partial
                               </button>
@@ -602,7 +602,7 @@ export default function Payments() {
                                 type="button"
                                 disabled={linkBusy === p._id}
                                 onClick={() => sendPayLink(p._id)}
-                                className="rounded-md border border-sky-200 bg-sky-50 px-2 py-1 text-xs font-medium text-sky-800 disabled:opacity-50"
+                                className="btn btn-soft-sky btn-sm"
                               >
                                 {linkBusy === p._id ? '…' : 'Send UPI'}
                               </button>
@@ -611,7 +611,7 @@ export default function Payments() {
                           {p.status === 'paid' && (
                             <button
                               onClick={() => openReceipt(p._id)}
-                              className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                              className="btn btn-secondary btn-sm"
                             >
                               Receipt PDF
                             </button>
@@ -635,9 +635,9 @@ export default function Payments() {
           ) : families.length === 0 ? (
             <EmptyState title="No family dues" description="No unpaid fees grouped by parent contact." />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="card overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <thead className="table-head">
                   <tr>
                     <th className="px-4 py-2">Family</th>
                     <th className="px-4 py-2">Children</th>
@@ -669,7 +669,7 @@ export default function Payments() {
                             type="button"
                             disabled={bulkBusy}
                             onClick={() => remindFamily(f)}
-                            className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900"
+                            className="btn btn-soft-amber btn-sm"
                           >
                             Remind + UPI
                           </button>
@@ -677,7 +677,7 @@ export default function Payments() {
                             type="button"
                             disabled={bulkBusy}
                             onClick={() => markFamilyPaid(f)}
-                            className="rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white"
+                            className="btn btn-success btn-sm"
                           >
                             Mark all paid
                           </button>
@@ -711,8 +711,8 @@ export default function Payments() {
 
 function SummaryCard({ label, value, hint }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+    <div className="card px-4 py-3">
+      <p className="text-xs font-semibold text-slate-500">{label}</p>
       <p className="mt-1 font-display text-xl font-semibold text-slate-900">{value}</p>
       {hint ? <p className="mt-0.5 text-xs text-slate-500">{hint}</p> : null}
     </div>
@@ -728,7 +728,7 @@ function Field({ label, value, onChange, type = 'text', required = false }) {
         required={required}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-slate-400 focus:outline-none"
+        className="input w-full"
       />
     </div>
   );

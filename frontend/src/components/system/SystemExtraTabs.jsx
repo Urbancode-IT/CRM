@@ -14,12 +14,8 @@ function Field({ label, children, className = '', hint }) {
   );
 }
 
-function inputClass(night) {
-  return `w-full rounded-xl border px-3 py-2.5 text-sm outline-none transition focus:border-brand-500 ${
-    night
-      ? 'border-white/15 bg-slate-900 text-slate-100 placeholder:text-slate-500'
-      : 'border-slate-200 bg-white text-slate-900 placeholder:text-slate-400'
-  }`;
+function inputClass() {
+  return 'input w-full';
 }
 
 function CardShell({ children, night, className = '' }) {
@@ -39,7 +35,7 @@ function Panel({ title, subtitle, actions, children, night }) {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className={`text-2xl font-semibold tracking-tight ${night ? 'text-white' : 'text-slate-900'}`}>
+          <h1 className={`text-xl font-bold tracking-tight ${night ? 'text-white' : 'text-slate-900'}`}>
             {title}
           </h1>
           {subtitle ? (
@@ -96,7 +92,7 @@ function SaveBar({ dirty, saving, saved, onSave, onReset }) {
         </span>
       ) : null}
       {dirty ? (
-        <button type="button" onClick={onReset} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        <button type="button" onClick={onReset} className="btn btn-secondary">
           Reset
         </button>
       ) : null}
@@ -104,7 +100,7 @@ function SaveBar({ dirty, saving, saved, onSave, onReset }) {
         type="button"
         disabled={!dirty || saving}
         onClick={onSave}
-        className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        className="btn btn-primary"
       >
         {saving ? 'Saving…' : 'Save'}
       </button>
@@ -207,7 +203,7 @@ export function BranchesPanel({ overview, form, setForm, markDirty, dirty, savin
           <input className={inputClass(night)} placeholder="Phone" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
           <button
             type="button"
-            className="rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white"
+            className="btn btn-primary"
             onClick={() => {
               if (!draft.name.trim()) return;
               markDirty(() =>
@@ -257,7 +253,7 @@ export function BranchesPanel({ overview, form, setForm, markDirty, dirty, savin
                 ) : null}
                 <button
                   type="button"
-                  className="text-xs text-red-600"
+                  className="link-danger"
                   onClick={() => markDirty(() => setForm(form.filter((_, i) => i !== idx)))}
                 >
                   Remove
@@ -323,7 +319,7 @@ export function ReceiptTemplatePanel({
         </div>
         <CardShell night={night}>
           <p className={`mb-3 text-xs font-semibold uppercase tracking-wide ${muted}`}>Preview</p>
-          <div className="rounded-xl border border-dashed border-slate-200 bg-white p-4 text-slate-900">
+          <div className="card border-dashed p-4 text-slate-900">
             <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
               {form.showLogo ? (
                 brandForm?.logoUrl ? (
@@ -451,13 +447,13 @@ export function ChannelTemplatesPanel({
               <option value="inactive">Inactive</option>
             </select>
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setEditing(null)}>
+              <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)}>
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={saving}
-                className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                className="btn btn-primary"
                 onClick={async () => {
                   setSaving(true);
                   try {
@@ -627,7 +623,7 @@ export function BackupPanel({ overview, form, setForm, markDirty, dirty, saving,
           <button
             type="button"
             disabled={running}
-            className="mt-3 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            className="btn btn-primary mt-3"
             onClick={async () => {
               setRunning(true);
               try {
@@ -798,7 +794,7 @@ export function AiDigestPanel({ overview, form, setForm, markDirty, dirty, savin
           <button
             type="button"
             disabled={loading}
-            className="mt-4 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            className="btn btn-primary mt-4"
             onClick={async () => {
               setLoading(true);
               try {
@@ -844,7 +840,7 @@ export function DangerZonePanel({ night, tenantName, setMessage, setError }) {
           <button
             type="button"
             disabled={busy || !email}
-            className="mt-3 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="btn btn-primary mt-3"
             onClick={async () => {
               setBusy(true);
               try {
@@ -873,7 +869,7 @@ export function DangerZonePanel({ night, tenantName, setMessage, setError }) {
           <button
             type="button"
             disabled={busy || confirmName !== tenantName}
-            className="mt-3 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="btn btn-danger mt-3"
             onClick={async () => {
               setBusy(true);
               try {

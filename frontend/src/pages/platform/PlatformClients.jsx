@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import StatusBadge from '../../components/StatusBadge';
+
+const CLIENT_FIELDS = [
+  { key: 'name', label: 'Business name', required: true },
+  { key: 'ownerName', label: 'Owner name', required: true },
+  { key: 'ownerEmail', label: 'Owner email', required: true },
+  { key: 'phone', label: 'Phone' },
+  { key: 'address', label: 'Address' },
+];
 
 const emptyForm = {
   name: '',
@@ -67,68 +76,67 @@ export default function PlatformClients() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Clients</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="page-title">Clients</h1>
+        <p className="page-subtitle">
           Click a client to open full Super Admin setup: database, integrations, modules, and billing.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search clients"
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
-        />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
-        >
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="input" />
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input">
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
         </select>
       </div>
-      {error ? <p className="text-sm text-rose-600">{error}</p> : null}
-      {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
+      {error ? <p className="alert alert-error">{error}</p> : null}
+      {message ? <p className="alert alert-success">{message}</p> : null}
 
-      <form onSubmit={createClient} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-3">
-        {['name', 'ownerName', 'ownerEmail', 'phone', 'address'].map((key) => (
-          <input
-            key={key}
-            required={['name', 'ownerName', 'ownerEmail'].includes(key)}
-            placeholder={key}
-            value={form[key]}
-            onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
-          />
+      <form onSubmit={createClient} className="card grid gap-4 p-5 md:grid-cols-3">
+        <h2 className="section-title md:col-span-3">Add a client</h2>
+        {CLIENT_FIELDS.map(({ key, label, required }) => (
+          <label key={key} className="field-label">
+            {label}
+            {required ? ' *' : ''}
+            <input
+              required={required}
+              value={form[key]}
+              onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+              className="input mt-1 w-full font-normal"
+            />
+          </label>
         ))}
-        <select
-          value={form.planCode}
-          onChange={(e) => setForm({ ...form, planCode: e.target.value })}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
-        >
-          {plans.map((plan) => (
-            <option key={plan.id} value={plan.code}>
-              {plan.name}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white">
-          Add client
-        </button>
+        <label className="field-label">
+          Plan
+          <select
+            value={form.planCode}
+            onChange={(e) => setForm({ ...form, planCode: e.target.value })}
+            className="input mt-1 w-full font-normal"
+          >
+            {plans.map((plan) => (
+              <option key={plan.id} value={plan.code}>
+                {plan.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex justify-end md:col-span-3">
+          <button type="submit" className="btn btn-primary">
+            Add client
+          </button>
+        </div>
       </form>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+          <thead className="table-head">
             <tr>
-              <th className="px-4 py-2">Client</th>
-              <th className="px-4 py-2">Plan</th>
-              <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2">Onboarding</th>
-              <th className="px-4 py-2">Database</th>
-              <th className="px-4 py-2">Actions</th>
+              <th className="px-4 py-2.5">Client</th>
+              <th className="px-4 py-2.5">Plan</th>
+              <th className="px-4 py-2.5">Status</th>
+              <th className="px-4 py-2.5">Onboarding</th>
+              <th className="px-4 py-2.5">Database</th>
+              <th className="px-4 py-2.5">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -138,7 +146,7 @@ export default function PlatformClients() {
                 className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
                 onClick={() => navigate(`/platform/clients/${client.id}`)}
               >
-                <td className="px-4 py-2">
+                <td className="px-4 py-3">
                   <Link
                     to={`/platform/clients/${client.id}`}
                     className="font-medium text-slate-900 underline-offset-2 hover:underline"
@@ -148,11 +156,11 @@ export default function PlatformClients() {
                   </Link>
                   <div className="text-xs text-slate-500">{client.owner?.email}</div>
                 </td>
-                <td className="px-4 py-2" onClick={(e) => e.stopPropagation()}>
+                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   <select
                     value={client.subscription?.plan?.code || ''}
                     onChange={(e) => assignPlan(client.id, e.target.value, e)}
-                    className="rounded border border-slate-200 px-2 py-1 text-xs"
+                    className="input input-sm"
                   >
                     {plans.map((plan) => (
                       <option key={plan.id} value={plan.code}>
@@ -161,22 +169,35 @@ export default function PlatformClients() {
                     ))}
                   </select>
                 </td>
-                <td className="px-4 py-2">{client.status}</td>
-                <td className="px-4 py-2">{client.onboardingStatus || '—'}</td>
-                <td className="px-4 py-2">{client.database?.statusLabel || 'Not Configured'}</td>
-                <td className="px-4 py-2 space-x-2" onClick={(e) => e.stopPropagation()}>
-                  <Link to={`/platform/clients/${client.id}`} className="text-xs underline">
-                    Open full detail
+                <td className="px-4 py-3">
+                  <StatusBadge status={client.status} />
+                </td>
+                <td className="px-4 py-3">
+                  <StatusBadge status={client.onboardingStatus} />
+                </td>
+                <td className="px-4 py-3">
+                  <StatusBadge status={client.database?.statusLabel || 'Not Configured'} />
+                </td>
+                <td className="whitespace-nowrap px-4 py-2 space-x-3" onClick={(e) => e.stopPropagation()}>
+                  <Link to={`/platform/clients/${client.id}`} className="link-action">
+                    Open
                   </Link>
-                  <button type="button" className="text-xs underline" onClick={(e) => setStatus(client.id, 'suspended', e)}>
+                  <button type="button" className="link-danger" onClick={(e) => setStatus(client.id, 'suspended', e)}>
                     Suspend
                   </button>
-                  <button type="button" className="text-xs underline" onClick={(e) => setStatus(client.id, 'active', e)}>
+                  <button type="button" className="link-action" onClick={(e) => setStatus(client.id, 'active', e)}>
                     Activate
                   </button>
                 </td>
               </tr>
             ))}
+            {!clients.length ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-500">
+                  {q || statusFilter ? 'No clients match these filters.' : 'No clients yet. Add the first one above.'}
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

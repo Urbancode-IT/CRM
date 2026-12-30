@@ -142,7 +142,7 @@ export default function GoogleSignInButton({ onCredential, onError, label = 'Con
       <button
         type="button"
         onClick={handleFallbackClick}
-        className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50"
+        className="btn btn-secondary w-full"
       >
         <GoogleIcon />
         {label}

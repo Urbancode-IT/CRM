@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import { NavIcon } from './icons';
 
 export default function NotificationBell({ night = false }) {
   const [open, setOpen] = useState(false);
@@ -34,21 +35,22 @@ export default function NotificationBell({ night = false }) {
           setOpen((v) => !v);
           if (!open) load();
         }}
-        className={`relative rounded-lg px-2 py-1 text-xs font-medium transition ${
-          night ? 'text-slate-300 hover:bg-white/10' : 'text-slate-500 hover:bg-brand-50'
+        className={`relative inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${
+          night ? 'text-slate-300 hover:bg-white/10' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
         }`}
         title="Notifications"
+        aria-label={count > 0 ? `Notifications, ${count} new` : 'Notifications'}
       >
-        Alerts
+        <NavIcon name="bell" />
         {count > 0 ? (
-          <span className="absolute -right-0.5 -top-0.5 rounded-full bg-rose-600 px-1 text-[9px] font-semibold text-white">
+          <span className="absolute right-0.5 top-0.5 rounded-full bg-rose-600 px-1 text-[9px] font-semibold text-white">
             {count > 9 ? '9+' : count}
           </span>
         ) : null}
       </button>
       {open ? (
         <div
-          className={`absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-xl border shadow-lg ${
+          className={`fixed inset-x-4 top-14 z-40 mt-1 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 overflow-hidden rounded-xl border shadow-lg ${
             night ? 'border-white/10 bg-slate-950' : 'border-slate-200 bg-white'
           }`}
         >

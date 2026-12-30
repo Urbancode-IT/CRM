@@ -75,24 +75,24 @@ export default function WorkflowsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900">Workflows</h1>
+        <h1 className="page-title">Workflows</h1>
         <p className="text-sm text-slate-500">Automate follow-ups when records change.</p>
       </div>
 
-      {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
 
-      <form onSubmit={createWorkflow} className="grid gap-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm md:grid-cols-2">
+      <form onSubmit={createWorkflow} className="card grid gap-3 p-4 md:grid-cols-2">
         <input
           required
           placeholder="Workflow name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         />
         <select
           value={form.trigger}
           onChange={(e) => setForm({ ...form, trigger: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         >
           <option value="create">On create</option>
           <option value="update">On update</option>
@@ -101,7 +101,7 @@ export default function WorkflowsPage() {
         <select
           value={form.module}
           onChange={(e) => setForm({ ...form, module: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         >
           <option value="">Any / system modules</option>
           {modules.map((m) => (
@@ -113,7 +113,7 @@ export default function WorkflowsPage() {
         <select
           value={form.actionType}
           onChange={(e) => setForm({ ...form, actionType: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm"
+          className="input"
         >
           <option value="create_task">Create task</option>
           <option value="notify">Notify (email)</option>
@@ -122,17 +122,17 @@ export default function WorkflowsPage() {
         <input
           value={form.actionTitle}
           onChange={(e) => setForm({ ...form, actionTitle: e.target.value })}
-          className="rounded-md border border-brand-200 px-3 py-2 text-sm md:col-span-2"
+          className="input md:col-span-2"
           placeholder="Action title (e.g. Welcome call) — student name auto-added"
         />
-        <button type="submit" className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white md:col-span-2">
+        <button type="submit" className="btn btn-primary md:col-span-2">
           Create workflow
         </button>
       </form>
 
-      <div className="overflow-hidden rounded-xl border border-brand-100 bg-white shadow-sm">
+      <div className="card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-brand-50 text-left text-xs uppercase text-slate-500">
+          <thead className="table-head">
             <tr>
               <th className="px-4 py-2">Name</th>
               <th className="px-4 py-2">Trigger</th>

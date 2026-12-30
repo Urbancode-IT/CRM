@@ -206,26 +206,26 @@ export default function FormBuilder() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Form builder</h1>
+          <h1 className="page-title">Form builder</h1>
           <p className="text-sm text-slate-500">Templates, fields, preview, and publish.</p>
         </div>
         <button
           type="button"
           onClick={openNewForm}
-          className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white"
+          className="btn btn-primary"
         >
           New form
         </button>
       </div>
 
-      {error && <div className="rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
-      {message && <div className="rounded-md bg-[#eaf7ea] px-3 py-2 text-sm text-[#0ca30c]">{message}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
+      {message && <div className="alert alert-success">{message}</div>}
 
       {showTemplates && (
-        <div className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+        <div className="card p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Form templates</h2>
+              <h2 className="section-title">Form templates</h2>
               <p className="text-xs text-slate-500">Pick a template to create a new form</p>
             </div>
             <button
@@ -238,7 +238,7 @@ export default function FormBuilder() {
             </button>
           </div>
 
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-400">Built-in</p>
+          <p className="mb-2 text-xs font-semibold text-slate-500">Built-in</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {(templates.builtIn || []).map((s) => (
               <button
@@ -259,7 +259,7 @@ export default function FormBuilder() {
 
           {(templates.saved || []).length > 0 ? (
             <>
-              <p className="mb-2 mt-4 text-[11px] font-medium uppercase tracking-wide text-slate-400">
+              <p className="mb-2 mt-4 text-xs font-semibold text-slate-500">
                 Your templates
               </p>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -336,7 +336,7 @@ export default function FormBuilder() {
             <button
               type="button"
               onClick={openNewForm}
-              className="mt-3 rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white"
+              className="btn btn-primary mt-3"
             >
               Browse templates
             </button>
@@ -347,12 +347,12 @@ export default function FormBuilder() {
               <input
                 value={selected.name}
                 onChange={(e) => setSelected({ ...selected, name: e.target.value })}
-                className="rounded-md border border-brand-200 px-3 py-2 text-sm font-medium"
+                className="input"
               />
               <select
                 value={selected.status}
                 onChange={(e) => setSelected({ ...selected, status: e.target.value })}
-                className="rounded-md border border-brand-200 px-2 py-2 text-sm"
+                className="input input-sm"
               >
                 <option value="draft">draft</option>
                 <option value="published">published</option>
@@ -365,13 +365,13 @@ export default function FormBuilder() {
                 />
                 Public link
               </label>
-              <button type="button" onClick={saveForm} className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white">
+              <button type="button" onClick={saveForm} className="btn btn-primary">
                 Save
               </button>
               <button
                 type="button"
                 onClick={saveAsTemplate}
-                className="rounded-md border border-brand-200 px-3 py-2 text-sm text-slate-700"
+                className="btn btn-secondary"
               >
                 Save as template
               </button>
@@ -380,7 +380,7 @@ export default function FormBuilder() {
                   href={`/f/${selected.publicToken}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-md border border-brand-100 px-3 py-2 text-sm text-brand-700"
+                  className="btn btn-secondary"
                 >
                   Open public form
                 </a>
@@ -388,7 +388,7 @@ export default function FormBuilder() {
               <button
                 type="button"
                 onClick={() => setPreview((v) => !v)}
-                className="rounded-md border border-brand-100 px-3 py-2 text-sm"
+                className="btn btn-secondary"
               >
                 {preview ? 'Edit' : 'Preview'}
               </button>
@@ -399,7 +399,7 @@ export default function FormBuilder() {
                   await loadForms();
                   if (res.data.form) setSelected(res.data.form);
                 }}
-                className="rounded-md border border-brand-100 px-3 py-2 text-sm"
+                className="btn btn-secondary"
               >
                 Duplicate
               </button>
@@ -407,16 +407,16 @@ export default function FormBuilder() {
                 label="Delete form"
                 tone="danger"
                 onClick={() => setDeleteTarget(selected)}
-                className="border border-[#d03b3b]/30"
+                className="border border-red-600/30"
               >
                 <TrashIcon />
               </IconButton>
             </div>
 
             {!preview ? (
-              <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+              <section className="card p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold">Fields</h2>
+                  <h2 className="section-title">Fields</h2>
                   <button type="button" onClick={addField} className="text-sm font-medium text-slate-700">
                     + Add field
                   </button>
@@ -432,7 +432,7 @@ export default function FormBuilder() {
                       <button
                         type="button"
                         onClick={addField}
-                        className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white"
+                        className="btn btn-primary"
                       >
                         + Add field
                       </button>
@@ -441,7 +441,7 @@ export default function FormBuilder() {
                           key={`${s.source}-${s.id}`}
                           type="button"
                           onClick={() => applyTemplateFields(s)}
-                          className="rounded-md border border-brand-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-brand-50"
+                          className="btn btn-secondary"
                         >
                           Use {s.name}
                         </button>
@@ -472,12 +472,12 @@ export default function FormBuilder() {
                                 key: e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
                               })
                             }
-                            className="rounded border border-brand-200 px-2 py-1 text-sm"
+                            className="input input-sm"
                           />
                           <select
                             value={fieldItem.type}
                             onChange={(e) => updateField(id, { type: e.target.value })}
-                            className="rounded border border-brand-200 px-2 py-1 text-sm"
+                            className="input input-sm"
                           >
                             {FIELD_TYPES.map((t) => (
                               <option key={t} value={t}>
@@ -496,7 +496,7 @@ export default function FormBuilder() {
                                   .filter(Boolean),
                               })
                             }
-                            className="rounded border border-brand-200 px-2 py-1 text-sm"
+                            className="input input-sm"
                           />
                           <label className="flex items-center gap-2 text-sm">
                             <input
@@ -513,8 +513,8 @@ export default function FormBuilder() {
                 )}
               </section>
             ) : (
-              <form onSubmit={submitPreview} className="space-y-3 rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                <h2 className="text-sm font-semibold">{selected.name} preview</h2>
+              <form onSubmit={submitPreview} className="card space-y-3 p-4">
+                <h2 className="section-title">{selected.name} preview</h2>
                 {(selected.fields || []).map((field) => {
                   const key = field.key;
                   return (
@@ -528,7 +528,7 @@ export default function FormBuilder() {
                           required={field.required}
                           value={values[key] || ''}
                           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-                          className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                          className="input w-full"
                         />
                       ) : (
                         <input
@@ -537,13 +537,13 @@ export default function FormBuilder() {
                           value={values[key] || ''}
                           onChange={(e) => setValues({ ...values, [key]: e.target.value })}
                           placeholder={field.placeholder}
-                          className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                          className="input w-full"
                         />
                       )}
                     </div>
                   );
                 })}
-                <button type="submit" className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white">
+                <button type="submit" className="btn btn-primary">
                   Submit
                 </button>
               </form>

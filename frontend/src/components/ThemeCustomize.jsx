@@ -183,7 +183,7 @@ export default function ThemeCustomize() {
               <Link
                 to="/app/billing"
                 onClick={closeCustomize}
-                className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                className="btn btn-primary shrink-0"
                 style={{ backgroundColor: colors[600] }}
               >
                 Upgrade
@@ -214,7 +214,7 @@ export default function ThemeCustomize() {
                   key={item.to}
                   to={item.to}
                   onClick={closeCustomize}
-                  className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-white hover:text-slate-900"
+                  className="btn btn-secondary w-full"
                 >
                   {item.label}
                 </Link>
@@ -261,7 +261,7 @@ export default function ThemeCustomize() {
                     onClick={() => setAppearanceId(a.id)}
                     className={`flex-1 rounded-lg border px-3 py-2 text-xs font-medium transition ${
                       active
-                        ? 'border-slate-900 bg-slate-900 text-white'
+                        ? 'border-brand-600 bg-brand-600 text-white'
                         : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                     }`}
                   >

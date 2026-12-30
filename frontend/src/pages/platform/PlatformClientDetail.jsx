@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../../services/api';
+import { formatMoney } from '../../utils/format';
+import StatusBadge from '../../components/StatusBadge';
 import DatabaseConfigPanel from './DatabaseConfigPanel';
 import IntegrationConfigPanel from './IntegrationConfigPanel';
 
@@ -33,7 +35,7 @@ export default function PlatformClientDetail() {
     await load();
   }
 
-  if (error) return <p className="text-sm text-rose-600">{error}</p>;
+  if (error) return <p className="alert alert-error">{error}</p>;
   if (!client) return <p className="text-sm text-slate-500">Loading client...</p>;
 
   const enabledModules = (client.modules || []).filter((mod) => mod.enabled);
@@ -43,40 +45,43 @@ export default function PlatformClientDetail() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to="/platform/clients" className="text-sm underline">
+          <Link to="/platform/clients" className="link-action">
             Back to clients
           </Link>
-          <h1 className="mt-2 text-xl font-semibold">{client.name}</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <h1 className="page-title">{client.name}</h1>
+            <StatusBadge status={client.status} />
+          </div>
+          <p className="page-subtitle">
             Super Admin setup only. Client users see connection status, not API keys or database URLs.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setClientStatus('active')}>
+          <button type="button" className="btn btn-secondary" onClick={() => setClientStatus('active')}>
             Activate client
           </button>
-          <button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setClientStatus('suspended')}>
+          <button type="button" className="btn btn-soft-red" onClick={() => setClientStatus('suspended')}>
             Suspend client
           </button>
         </div>
       </div>
 
-      {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
+      {message ? <p className="alert alert-success">{message}</p> : null}
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Overview</h2>
+        <h2 className="text-base font-bold text-slate-900">Overview</h2>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <Info label="Status" value={client.status} />
+          <Info label="Status" value={<StatusBadge status={client.status} />} />
           <Info label="Plan" value={client.subscription?.plan?.name || '—'} />
-          <Info label="Subscription" value={client.subscription?.status || '—'} />
-          <Info label="Database" value={client.database?.statusLabel || 'Not Configured'} />
+          <Info label="Subscription" value={<StatusBadge status={client.subscription?.status} />} />
+          <Info label="Database" value={<StatusBadge status={client.database?.statusLabel || 'Not Configured'} />} />
           <Info label="Owner" value={client.owner?.email || '—'} />
           <Info label="Slug" value={client.slug || '—'} />
         </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">1. Database</h2>
+        <h2 className="text-base font-bold text-slate-900">Database</h2>
         <DatabaseConfigPanel
           tenantId={client.id}
           database={client.database}
@@ -86,10 +91,10 @@ export default function PlatformClientDetail() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">2. Integrations</h2>
+        <h2 className="text-base font-bold text-slate-900">Integrations</h2>
         <IntegrationConfigPanel tenantId={client.id} onChanged={load} />
         {integrationRows.length ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="card p-4">
             <h3 className="text-sm font-semibold">Saved integration records</h3>
             <div className="mt-3 grid gap-2 md:grid-cols-2">
               {integrationRows.map((row) => (
@@ -97,7 +102,9 @@ export default function PlatformClientDetail() {
                   <div className="font-medium">
                     {row.type} · {row.provider}
                   </div>
-                  <div className="text-xs text-slate-500">Status: {row.status}</div>
+                  <div className="mt-1 text-xs text-slate-500">
+                    <StatusBadge status={row.status} />
+                  </div>
                   {row.lastError ? <div className="text-xs text-rose-600">{row.lastError}</div> : null}
                 </div>
               ))}
@@ -107,32 +114,35 @@ export default function PlatformClientDetail() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">3. Modules & billing</h2>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <h2 className="text-base font-bold text-slate-900">Modules and billing</h2>
+        <div className="card p-4">
           <h3 className="text-sm font-semibold">Enabled modules</h3>
-          <p className="mt-2 text-sm text-slate-600">
-            {enabledModules.map((mod) => mod.name).join(', ') || 'None'}
-          </p>
+          <p className="mt-2 text-sm text-slate-600">{enabledModules.length ? null : 'None'}</p>
+          <div className="flex flex-wrap gap-2">
+            {enabledModules.map((mod) => (
+              <span key={mod.key || mod.name} className="badge badge-neutral">
+                {mod.name}
+              </span>
+            ))}
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setSubscription('active')}>
+          <button type="button" className="btn btn-secondary" onClick={() => setSubscription('active')}>
             Reactivate subscription
           </button>
-          <button
-            type="button"
-            className="rounded-lg border px-3 py-2 text-sm"
-            onClick={() => setSubscription('suspended')}
-          >
+          <button type="button" className="btn btn-soft-red" onClick={() => setSubscription('suspended')}>
             Suspend subscription
           </button>
         </div>
         {(client.invoices || []).length ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="card p-4">
             <h3 className="text-sm font-semibold">Recent invoices</h3>
-            <ul className="mt-2 space-y-1 text-sm text-slate-600">
+            <ul className="mt-2 divide-y divide-slate-100 text-sm text-slate-600">
               {client.invoices.slice(0, 5).map((invoice) => (
-                <li key={invoice.id}>
-                  {invoice.status} · {invoice.amount} · {invoice.createdAt ? new Date(invoice.createdAt).toLocaleDateString() : '—'}
+                <li key={invoice.id} className="flex items-center justify-between gap-3 py-2">
+                  <span>{invoice.createdAt ? new Date(invoice.createdAt).toLocaleDateString() : '—'}</span>
+                  <span className="ml-auto font-semibold text-slate-900">{formatMoney(invoice.amount)}</span>
+                  <StatusBadge status={invoice.status} />
                 </li>
               ))}
             </ul>
@@ -149,9 +159,9 @@ export default function PlatformClientDetail() {
 
 function Info({ label, value }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
-      <div className="mt-1 text-sm font-medium">{value}</div>
+    <div className="card p-4">
+      <div className="text-xs font-semibold text-slate-500">{label}</div>
+      <div className="mt-1.5 break-words text-sm font-semibold text-slate-900">{value}</div>
     </div>
   );
 }

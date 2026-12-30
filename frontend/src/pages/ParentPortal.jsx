@@ -92,12 +92,12 @@ export default function ParentPortal() {
           </div>
         </div>
 
-        {error && <div className="mb-4 rounded-md bg-[#fdeaea] px-3 py-2 text-sm text-[#d03b3b]">{error}</div>}
-        {message && <div className="mb-4 rounded-md bg-[#eaf7ea] px-3 py-2 text-sm text-[#0ca30c]">{message}</div>}
+        {error && <div className="alert alert-error mb-4">{error}</div>}
+        {message && <div className="alert alert-success mb-4">{message}</div>}
 
         {!token && step === 'request' && (
-          <form onSubmit={requestCode} className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-            <h1 className="text-lg font-semibold">View your child’s fees & attendance</h1>
+          <form onSubmit={requestCode} className="card p-6">
+            <h1 className="page-title">View your child’s fees & attendance</h1>
             <p className="mt-1 text-sm text-slate-500">
               Use the parent email or phone saved on the student profile at your centre.
             </p>
@@ -108,7 +108,7 @@ export default function ParentPortal() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                  className="input mt-1 w-full"
                   placeholder="parent@email.com"
                 />
               </label>
@@ -117,14 +117,14 @@ export default function ParentPortal() {
                 <input
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-brand-200 px-3 py-2 text-sm"
+                  className="input mt-1 w-full"
                   placeholder="+91…"
                 />
               </label>
               <button
                 type="submit"
                 disabled={submitting || (!email && !phone)}
-                className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white disabled:opacity-60"
+                className="btn btn-primary"
               >
                 {submitting ? 'Sending…' : 'Send access code'}
               </button>
@@ -133,8 +133,8 @@ export default function ParentPortal() {
         )}
 
         {!token && step === 'verify' && (
-          <form onSubmit={verify} className="rounded-2xl border border-brand-100 bg-white p-6 shadow-sm">
-            <h1 className="text-lg font-semibold">Enter code</h1>
+          <form onSubmit={verify} className="card p-6">
+            <h1 className="page-title">Enter code</h1>
             <p className="mt-1 text-sm text-slate-500">We sent a 6-digit code to your email or phone.</p>
             <label className="mt-4 block text-xs font-semibold text-slate-600">
               Access code
@@ -142,14 +142,14 @@ export default function ParentPortal() {
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="mt-1 w-full rounded-md border border-brand-200 px-3 py-2 text-sm tracking-widest"
+                className="input mt-1 w-full tracking-widest"
                 placeholder="123456"
               />
             </label>
             <button
               type="submit"
               disabled={submitting}
-              className="mt-3 w-full rounded-md bg-brand-600 px-3 py-2 text-sm text-white disabled:opacity-60"
+              className="btn btn-primary mt-3 w-full"
             >
               {submitting ? 'Opening…' : 'Open portal'}
             </button>
@@ -179,10 +179,10 @@ export default function ParentPortal() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-lg font-semibold">Your children</h1>
+                <h1 className="page-title">Your children</h1>
                 <p className="text-xs text-slate-500">{centreName}</p>
               </div>
-              <button type="button" onClick={logout} className="text-sm text-slate-500 underline">
+              <button type="button" onClick={logout} className="link-action">
                 Sign out
               </button>
             </div>
@@ -207,7 +207,7 @@ export default function ParentPortal() {
                 {data.feeCollection?.familyUpiUrl ? (
                   <a
                     href={data.feeCollection.familyUpiUrl}
-                    className="inline-flex rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+                    className="btn btn-primary btn-sm"
                   >
                     Open UPI pay
                   </a>
@@ -216,7 +216,7 @@ export default function ParentPortal() {
             ) : null}
 
             {(data.students || []).map((s) => (
-              <div key={s._id} className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
+              <div key={s._id} className="card p-4">
                 <p className="font-medium">{s.name}</p>
                 <p className="text-xs text-slate-500">
                   {s.grade || '—'} · {s.batch || '—'} · fee {formatMoney(s.monthlyFee)}
@@ -224,8 +224,8 @@ export default function ParentPortal() {
               </div>
             ))}
             {(data.announcements || []).length > 0 ? (
-              <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                <h2 className="text-sm font-semibold">Announcements</h2>
+              <section className="card p-4">
+                <h2 className="section-title">Announcements</h2>
                 <ul className="mt-2 space-y-2 text-sm">
                   {data.announcements.map((a) => (
                     <li key={a.id} className="border-b border-slate-50 pb-2">
@@ -238,8 +238,8 @@ export default function ParentPortal() {
             ) : null}
 
             {(data.onlineClasses || []).length > 0 ? (
-              <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                <h2 className="text-sm font-semibold">Online classes</h2>
+              <section className="card p-4">
+                <h2 className="section-title">Online classes</h2>
                 <ul className="mt-2 space-y-2 text-sm">
                   {data.onlineClasses.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-2 border-b border-slate-50 py-1">
@@ -253,7 +253,7 @@ export default function ParentPortal() {
                         href={c.link}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-md bg-slate-900 px-2 py-1 text-xs text-white"
+                        className="btn btn-primary btn-sm"
                       >
                         Join
                       </a>
@@ -264,8 +264,8 @@ export default function ParentPortal() {
             ) : null}
 
             {(data.homework || []).length > 0 ? (
-              <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                <h2 className="text-sm font-semibold">Homework</h2>
+              <section className="card p-4">
+                <h2 className="section-title">Homework</h2>
                 <ul className="mt-2 space-y-2 text-sm">
                   {data.homework.map((h) => (
                     <li key={h.id} className="border-b border-slate-50 pb-2">
@@ -281,8 +281,8 @@ export default function ParentPortal() {
             ) : null}
 
             {(data.timetable || []).length > 0 ? (
-              <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                <h2 className="text-sm font-semibold">Timetable</h2>
+              <section className="card p-4">
+                <h2 className="section-title">Timetable</h2>
                 <ul className="mt-2 space-y-1 text-sm">
                   {data.timetable.map((s) => (
                     <li key={s.id} className="flex justify-between border-b border-slate-50 py-1">
@@ -297,8 +297,8 @@ export default function ParentPortal() {
             ) : null}
 
             {(data.progressNotes || []).length > 0 ? (
-              <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                <h2 className="text-sm font-semibold">Progress notes</h2>
+              <section className="card p-4">
+                <h2 className="section-title">Progress notes</h2>
                 <ul className="mt-2 space-y-2 text-sm">
                   {data.progressNotes.map((n) => (
                     <li key={n.id} className="border-b border-slate-50 pb-2">
@@ -314,8 +314,8 @@ export default function ParentPortal() {
             ) : null}
 
             {(data.transportRoutes || []).length > 0 ? (
-              <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-                <h2 className="text-sm font-semibold">Transport</h2>
+              <section className="card p-4">
+                <h2 className="section-title">Transport</h2>
                 <ul className="mt-2 space-y-1 text-sm">
                   {data.transportRoutes.map((r) => (
                     <li key={r.id} className="border-b border-slate-50 py-1">
@@ -330,8 +330,8 @@ export default function ParentPortal() {
               </section>
             ) : null}
 
-            <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-semibold">Recent payments</h2>
+            <section className="card p-4">
+              <h2 className="section-title">Recent payments</h2>
               {(data.payments || []).length === 0 ? (
                 <p className="mt-2 text-sm text-slate-500">No payment records yet.</p>
               ) : (
@@ -347,8 +347,8 @@ export default function ParentPortal() {
                 </ul>
               )}
             </section>
-            <section className="rounded-xl border border-brand-100 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-semibold">Last 30 days attendance</h2>
+            <section className="card p-4">
+              <h2 className="section-title">Last 30 days attendance</h2>
               {(data.attendance || []).length === 0 ? (
                 <p className="mt-2 text-sm text-slate-500">No attendance marked yet.</p>
               ) : (
