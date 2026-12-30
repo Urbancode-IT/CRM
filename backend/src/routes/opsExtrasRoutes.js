@@ -1,9 +1,10 @@
 const express = require('express');
 const ctrl = require('../controllers/opsExtrasController');
-const { protect, requireTenant, requireRole, requireActiveSubscription } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('dashboard'));
 
 router.get('/consent-forms', ctrl.listConsentForms);
 router.post('/consent-forms', requireRole('owner', 'admin', 'staff'), ctrl.createConsentForm);

@@ -1,5 +1,5 @@
 const asyncHandler = require('../utils/asyncHandler');
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma, prisma: tenantPrisma } = require('../config/db');
 const { toApi } = require('../utils/toApi');
 const { writeAudit } = require('../utils/audit');
 const {
@@ -26,7 +26,6 @@ const {
   isWhatsAppEnabled,
   isSmsEnabled,
   publicMessagingApis,
-  mergeMessagingApis,
 } = require('../services/messagingService');
 
 function emailEnabled() {
@@ -164,9 +163,38 @@ const getOverview = asyncHandler(async (req, res) => {
 const getIntegrations = asyncHandler(async (req, res) => {
   const settings = req.tenant?.settings || {};
   const messaging = publicMessagingApis(settings);
+  const clientIntegrations = await require('../integrations/tenantIntegrations').listTenantIntegrations(
+    req.tenantId
+  );
+  const smtp = clientIntegrations.find((row) => row.type === 'email');
+  const gemini = clientIntegrations.find((row) => row.type === 'ai');
+
   res.json({
     messagingApis: messaging,
+    clientIntegrations,
     integrations: [
+      {
+        id: 'client_email',
+        name: 'Client SMTP',
+        category: 'messaging',
+        status: smtp?.hasSecret ? 'connected' : emailEnabled() ? 'connected' : 'not_configured',
+        hint: smtp?.hasSecret
+          ? `Client SMTP ${smtp.configMeta?.host || ''}`.trim()
+          : emailEnabled()
+            ? `Platform SMTP ${process.env.SMTP_HOST}`
+            : 'UrbanCode platform will configure SMTP for this centre',
+      },
+      {
+        id: 'client_gemini',
+        name: 'Client Gemini',
+        category: 'ai',
+        status: gemini?.hasSecret ? 'connected' : aiEnabled() ? 'connected' : 'not_configured',
+        hint: gemini?.hasSecret
+          ? 'Client Gemini key saved'
+          : aiEnabled()
+            ? 'Using platform Gemini key'
+            : 'UrbanCode platform will configure Gemini for this centre',
+      },
       {
         id: 'email',
         name: 'Email (SMTP)',
@@ -183,7 +211,7 @@ const getIntegrations = asyncHandler(async (req, res) => {
         status: isWhatsAppEnabled(settings) ? 'connected' : 'not_configured',
         hint: messaging.whatsapp.connected
           ? `Connected via ${messaging.whatsapp.source}`
-          : 'Add WHATSAPP_TOKEN + PHONE_NUMBER_ID below (or server env)',
+          : 'UrbanCode platform will configure WhatsApp for this centre',
       },
       {
         id: 'sms',
@@ -192,7 +220,7 @@ const getIntegrations = asyncHandler(async (req, res) => {
         status: isSmsEnabled(settings) ? 'connected' : 'not_configured',
         hint: messaging.sms.connected
           ? `Connected via ${messaging.sms.source} (${messaging.sms.provider})`
-          : 'Add Twilio or MSG91 API keys below',
+          : 'UrbanCode platform will configure SMS for this centre',
       },
       {
         id: 'razorpay',
@@ -226,38 +254,9 @@ const getIntegrations = asyncHandler(async (req, res) => {
   });
 });
 
-const updateMessagingApis = asyncHandler(async (req, res) => {
-  const incoming = req.body?.messagingApis;
-  if (!incoming || typeof incoming !== 'object') {
-    res.status(400);
-    throw new Error('messagingApis object required');
-  }
-
-  const settings = { ...(req.tenant.settings || {}) };
-  settings.messagingApis = mergeMessagingApis(settings, incoming);
-
-  await prisma.tenant.update({
-    where: { id: req.tenant.id },
-    data: { settings },
-  });
-
-  await writeAudit({
-    tenantId: req.tenant.id,
-    userId: req.user.id,
-    action: 'integrations.messaging_apis.update',
-    entityType: 'Tenant',
-    entityId: req.tenant.id,
-    meta: {
-      whatsappEnabled: Boolean(settings.messagingApis?.whatsapp?.enabled),
-      smsEnabled: Boolean(settings.messagingApis?.sms?.enabled),
-      smsProvider: settings.messagingApis?.sms?.provider || 'twilio',
-    },
-  });
-
-  res.json({
-    ok: true,
-    messagingApis: publicMessagingApis(settings),
-  });
+const updateMessagingApis = asyncHandler(async (_req, res) => {
+  res.status(403);
+  throw new Error('Integrations are configured by the platform');
 });
 
 const listEmailTemplates = asyncHandler(async (req, res) => {
@@ -715,10 +714,10 @@ const runBackupNow = asyncHandler(async (req, res) => {
 
   const [students, payments, attendances] = await Promise.all([
     backup.includeStudents
-      ? prisma.student.count({ where: { tenantId: req.tenant.id, deletedAt: null } })
+      ? tenantPrisma.student.count({ where: { tenantId: req.tenant.id, deletedAt: null } })
       : Promise.resolve(0),
-    backup.includePayments ? prisma.payment.count({ where: { tenantId: req.tenant.id } }) : Promise.resolve(0),
-    backup.includeAttendance ? prisma.attendance.count({ where: { tenantId: req.tenant.id } }) : Promise.resolve(0),
+    backup.includePayments ? tenantPrisma.payment.count({ where: { tenantId: req.tenant.id } }) : Promise.resolve(0),
+    backup.includeAttendance ? tenantPrisma.attendance.count({ where: { tenantId: req.tenant.id } }) : Promise.resolve(0),
   ]);
 
   await writeAudit({
@@ -741,9 +740,9 @@ const runBackupNow = asyncHandler(async (req, res) => {
 const previewAiDigest = asyncHandler(async (req, res) => {
   const tenantId = req.tenant.id;
   const [studentCount, overdueFees, absentToday] = await Promise.all([
-    prisma.student.count({ where: { tenantId, deletedAt: null, status: 'active' } }),
-    prisma.payment.count({ where: { tenantId, status: 'overdue' } }),
-    prisma.attendance.count({
+    tenantPrisma.student.count({ where: { tenantId, deletedAt: null, status: 'active' } }),
+    tenantPrisma.payment.count({ where: { tenantId, status: 'overdue' } }),
+    tenantPrisma.attendance.count({
       where: {
         tenantId,
         status: 'absent',

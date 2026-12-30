@@ -8,10 +8,11 @@ const {
   getInstructorAttendance,
   markInstructorAttendanceBulk,
 } = require('../controllers/instructorController');
-const { protect, requireTenant, requireActiveSubscription, requireRole } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('staff'));
 
 router.get('/attendance', getInstructorAttendance);
 router.post('/attendance/mark-bulk', requireRole('owner', 'admin', 'staff'), markInstructorAttendanceBulk);

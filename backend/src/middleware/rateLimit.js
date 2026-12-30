@@ -26,4 +26,12 @@ const otpLimiter = rateLimit({
   message: { message: 'Too many OTP requests. Please try again later.' },
 });
 
-module.exports = { globalLimiter, authLimiter, otpLimiter };
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.AI_RATE_LIMIT_MAX || 40),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many AI requests. Please try again later.' },
+});
+
+module.exports = { globalLimiter, authLimiter, otpLimiter, aiLimiter };

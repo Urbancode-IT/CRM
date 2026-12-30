@@ -1,11 +1,12 @@
 const crypto = require('crypto');
+const { masterPrisma } = require('../config/db');
 
 function newId() {
   return crypto.randomBytes(10).toString('hex');
 }
 
-async function readTenantSettings(prisma, tenantId) {
-  const tenant = await prisma.tenant.findUnique({
+async function readTenantSettings(_prisma, tenantId) {
+  const tenant = await masterPrisma.tenant.findUnique({
     where: { id: tenantId },
     select: { id: true, name: true, slug: true, settings: true, branding: true },
   });
@@ -14,8 +15,8 @@ async function readTenantSettings(prisma, tenantId) {
   return { tenant, settings };
 }
 
-async function writeTenantSettings(prisma, tenantId, settings) {
-  return prisma.tenant.update({
+async function writeTenantSettings(_prisma, tenantId, settings) {
+  return masterPrisma.tenant.update({
     where: { id: tenantId },
     data: { settings },
   });

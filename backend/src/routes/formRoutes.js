@@ -11,10 +11,11 @@ const {
   deleteForm,
   submitForm,
 } = require('../controllers/formController');
-const { protect, requireTenant, requireRole, requireActiveSubscription } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('forms'));
 
 router.get('/templates', listTemplates);
 router.post('/from-template', requireRole('owner', 'admin'), createFromTemplate);

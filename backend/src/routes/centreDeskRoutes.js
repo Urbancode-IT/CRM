@@ -37,10 +37,11 @@ const {
   createHomework,
   deleteHomework,
 } = require('../controllers/centreDeskController');
-const { protect, requireTenant, requireRole, requireActiveSubscription } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('dashboard'));
 
 router.get('/branches', listBranches);
 router.get('/notifications', getNotifications);

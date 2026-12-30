@@ -81,7 +81,7 @@ const SYSTEM_SECTION_TO_TAB = {
 };
 
 const SYSTEM_HUB_LINKS = [
-  { label: 'Integrations', hint: 'Email, WhatsApp, payments, AI', section: 'sys-integrations' },
+  { label: 'Integrations', hint: 'Connection status only', section: 'sys-integrations' },
   { label: 'Brand & company', hint: 'Logo, GSTIN, address, receipts', section: 'sys-brand' },
   { label: 'Roles & permissions', hint: 'What each role can do', section: 'sys-roles' },
   { label: 'WhatsApp & SMS templates', hint: 'Channel message copy', section: 'sys-channel' },

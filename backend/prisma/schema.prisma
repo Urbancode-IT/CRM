@@ -53,6 +53,18 @@ model User {
   deletedStudents       Student[]              @relation("StudentDeletedBy")
   createdRecords        Record[]               @relation("RecordCreatedBy")
   updatedRecords        Record[]               @relation("RecordUpdatedBy")
+  platformAdmin         PlatformAdmin?
+}
+
+model PlatformAdmin {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  role      String   @default("admin")
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Tenant {
@@ -85,6 +97,14 @@ model Tenant {
   workflows              Workflow[]
   modules                Module[]
   auditLogs              AuditLog[]
+  owner                  TenantOwner?
+  tenantModules          TenantModule[]
+  databaseConnection     DatabaseConnectionMetadata?
+  integrations           Integration[]
+  usageRecords           UsageRecord[]
+  supportTickets         SupportTicket[]
+  courses                Course[]
+  parents                Parent[]
 }
 
 model Membership {
@@ -275,6 +295,7 @@ model Payment {
   tenantId           String
   studentId          String
   amount             Float
+  paidAmount         Float     @default(0)
   month              Int
   year               Int
   dueDate            DateTime
@@ -336,6 +357,7 @@ model Plan {
   updatedAt    DateTime @updatedAt
 
   subscriptions Subscription[]
+  planModules   PlanModule[]
 }
 
 model Subscription {
@@ -537,6 +559,235 @@ model AuditLog {
 
   tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+}
+
+model TenantOwner {
+  id        String   @id @default(cuid())
+  tenantId  String   @unique
+  name      String
+  email     String
+  phone     String   @default("")
+  address   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model PlatformModule {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  name         String
+  description  String   @default("")
+  icon         String   @default("grid")
+  route        String   @default("")
+  permissions  String[] @default([])
+  dependencies String[] @default([])
+  isActive     Boolean  @default(true)
+  isAvailable  Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  planModules   PlanModule[]
+  tenantModules TenantModule[]
+}
+
+model PlanModule {
+  id          String   @id @default(cuid())
+  planId      String
+  moduleId    String
+  permissions Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  plan   Plan           @relation(fields: [planId], references: [id], onDelete: Cascade)
+  module PlatformModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, moduleId])
+  @@index([planId])
+  @@index([moduleId])
+}
+
+model TenantModule {
+  id        String   @id @default(cuid())
+  tenantId  String
+  moduleId  String
+  source    String   @default("plan")
+  enabled   Boolean  @default(true)
+  config    Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  module PlatformModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, moduleId])
+  @@index([tenantId])
+  @@index([moduleId])
+}
+
+model SecretReference {
+  id         String    @id @default(cuid())
+  kind       String
+  ciphertext String
+  keyVersion Int       @default(1)
+  rotatedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  databaseConnections DatabaseConnectionMetadata[]
+  integrations        Integration[]
+}
+
+model DatabaseConnectionMetadata {
+  id            String    @id @default(cuid())
+  tenantId      String    @unique
+  provider      String    @default("postgresql")
+  host          String    @default("")
+  port          Int       @default(5432)
+  databaseName  String    @default("")
+  username      String    @default("")
+  sslMode         String    @default("prefer")
+  status          String    @default("not_configured")
+  lastSuccessAt   DateTime?
+  lastTestedAt    DateTime?
+  lastError       String    @default("")
+  schemaVersion   String    @default("")
+  migrationStatus String    @default("not_initialized")
+  routingVerifiedAt DateTime?
+  secretRefId     String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  secretRef SecretReference? @relation(fields: [secretRefId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model Integration {
+  id           String    @id @default(cuid())
+  tenantId     String
+  type         String
+  provider     String
+  status       String    @default("not_configured")
+  configMeta   Json      @default("{}")
+  lastTestedAt DateTime?
+  lastError    String    @default("")
+  secretRefId  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  secretRef SecretReference? @relation(fields: [secretRefId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, type, provider])
+  @@index([tenantId])
+  @@index([status])
+}
+
+model UsageRecord {
+  id        String   @id @default(cuid())
+  tenantId  String
+  metric    String
+  value     Float    @default(0)
+  period    String   @default("")
+  meta      Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, metric])
+  @@index([createdAt])
+}
+
+model SupportTicket {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  subject     String
+  body        String   @default("")
+  status      String   @default("open")
+  priority    String   @default("normal")
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([status])
+}
+
+model PlatformSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Course {
+  id           String   @id @default(cuid())
+  tenantId     String
+  name         String
+  subjects     String[] @default([])
+  durationWeeks Int     @default(0)
+  fee          Float    @default(0)
+  status       String   @default("active")
+  notes        String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, name])
+}
+
+model Parent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  email     String   @default("")
+  phone     String   @default("")
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  students ParentStudent[]
+
+  @@index([tenantId])
+  @@index([tenantId, phone])
+}
+
+model ParentStudent {
+  id        String   @id @default(cuid())
+  parentId  String
+  studentId String
+  createdAt DateTime @default(now())
+
+  parent Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, studentId])
+  @@index([studentId])
+}
+
+model TenantDocument {
+  id           String   @id @default(cuid())
+  tenantId     String
+  title        String
+  fileName     String
+  mimeType     String   @default("application/pdf")
+  storagePath  String
+  extractedText String  @default("")
+  uploadedById String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   @@index([tenantId])
 }

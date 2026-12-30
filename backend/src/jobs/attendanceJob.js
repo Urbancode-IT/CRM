@@ -1,6 +1,8 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
 const { studentWhere } = require('../utils/studentQuery');
 const { notifyAbsentMany } = require('../services/absentNotifyService');
+const { forEachActiveTenant } = require('./tenantJobRunner');
+const { getTenantContext } = require('../tenancy/tenantContext');
 
 function todayStart() {
   const d = new Date();
@@ -12,11 +14,12 @@ function ymd(d) {
   return d.toISOString().slice(0, 10);
 }
 
-async function autoMarkMissingAttendance() {
+async function autoMarkMissingAttendanceForCurrentTenant() {
   const date = todayStart();
   const today = ymd(date);
+  const tenantId = getTenantContext()?.tenantId;
   const activeStudents = await prisma.student.findMany({
-    where: studentWhere({ status: 'active' }),
+    where: studentWhere({ status: 'active', ...(tenantId ? { tenantId } : {}) }),
     select: {
       id: true,
       tenantId: true,
@@ -28,7 +31,7 @@ async function autoMarkMissingAttendance() {
     },
   });
   const marked = await prisma.attendance.findMany({
-    where: { date },
+    where: { date, ...(tenantId ? { tenantId } : {}) },
     select: { studentId: true, tenantId: true, status: true },
   });
   const markedIds = new Set(marked.map((m) => m.studentId));
@@ -41,7 +44,7 @@ async function autoMarkMissingAttendance() {
   // Also honour System → Work calendar holidays when skipAttendanceOnHolidays is on.
   const tenantIds = [...new Set(activeStudents.map((s) => s.tenantId))];
   if (tenantIds.length) {
-    const tenants = await prisma.tenant.findMany({
+    const tenants = await masterPrisma.tenant.findMany({
       where: { id: { in: tenantIds } },
       select: { id: true, settings: true },
     });
@@ -88,6 +91,14 @@ async function autoMarkMissingAttendance() {
     `[attendanceJob] auto-marked ${missing.length} student(s) absent; notified ${notified} parent(s)`
   );
   return missing.length;
+}
+
+async function autoMarkMissingAttendance() {
+  let total = 0;
+  await forEachActiveTenant(async () => {
+    total += (await autoMarkMissingAttendanceForCurrentTenant()) || 0;
+  });
+  return total;
 }
 
 module.exports = { autoMarkMissingAttendance };

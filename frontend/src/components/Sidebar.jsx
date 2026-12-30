@@ -203,6 +203,8 @@ const NAV_FOLDERS = [
     items: [
       { name: 'Home', path: '/app' },
       { name: 'Students', path: '/app/students' },
+      { name: 'Parents', path: '/app/parents' },
+      { name: 'Courses', path: '/app/courses' },
       { name: 'Batches', path: '/app/batches' },
       { name: 'Instructors', path: '/app/instructors' },
       { name: 'Attendance', path: '/app/attendance' },
@@ -220,6 +222,7 @@ const NAV_FOLDERS = [
       { name: 'Expenses', path: '/app/centre-desk?tab=expenses' },
       { name: 'Messages', path: '/app/messages' },
       { name: 'Reports', path: '/app/reports' },
+      { name: 'AI', path: '/app/ai' },
     ],
   },
   {
@@ -311,6 +314,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
   const borderSubtle = sidebarLite ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)';
   const hoverBg = BRAND_COLOR.sidebarHover;
   const [modules, setModules] = useState([]);
+  const [enabledModules, setEnabledModules] = useState(null);
   const [openMap, setOpenMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -357,6 +361,14 @@ export default function Sidebar({ user, logout, open, onClose }) {
     }
 
     loadModules();
+    api
+      .get('/platform/entitlements')
+      .then((res) => {
+        if (!cancelled) setEnabledModules(res.data.modules || []);
+      })
+      .catch(() => {
+        if (!cancelled) setEnabledModules(null);
+      });
     const onModulesChanged = () => loadModules();
     window.addEventListener('tusion:modules-changed', onModulesChanged);
     return () => {
@@ -575,6 +587,32 @@ export default function Sidebar({ user, logout, open, onClose }) {
             {NAV_FOLDERS.map((folder) => {
               const folderKey = `folder:${folder.id}`;
               const isOpen = openMap[folderKey] !== false;
+              const pathModule = {
+                '/app': 'dashboard',
+                '/app/students': 'students',
+                '/app/parents': 'parents',
+                '/app/courses': 'courses',
+                '/app/batches': 'batches',
+                '/app/instructors': 'staff',
+                '/app/attendance': 'attendance',
+                '/app/payments': 'payments',
+                '/app/tasks': 'tasks',
+                '/app/reports': 'reports',
+                '/app/ai': 'ai_assistant',
+                '/app/messages': 'messages',
+                '/app/modules': 'custom_modules',
+                '/app/forms': 'forms',
+                '/app/workflows': 'workflows',
+                '/app/recycle-bin': 'recycle_bin',
+                '/app/centre-desk': 'dashboard',
+                '/app/ops': 'dashboard',
+              };
+              const visibleItems = folder.items.filter((item) => {
+                if (!enabledModules || !enabledModules.length) return true;
+                const key = pathModule[String(item.path).split('?')[0]];
+                return !key || enabledModules.includes(key);
+              });
+              if (!visibleItems.length) return null;
               return (
                 <div key={folder.id}>
                   <div
@@ -611,7 +649,7 @@ export default function Sidebar({ user, logout, open, onClose }) {
                   </div>
                   {isOpen ? (
                     <div className="mt-0.5 space-y-0.5">
-                      {folder.items.map((item) => {
+                      {visibleItems.map((item) => {
                         const basePath = String(item.path).split('?')[0];
                         const { color, Icon } = sectionVisual(
                           {

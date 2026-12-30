@@ -5,10 +5,10 @@ const {
   studentsExport,
   overviewReport,
 } = require('../controllers/reportController');
-const { protect, requireTenant, requireActiveSubscription } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('reports'));
 
 router.get('/overview', overviewReport);
 router.get('/fees', feesReport);

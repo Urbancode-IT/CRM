@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
 
 function hashToken(token) {
   return crypto.createHash('sha256').update(String(token)).digest('hex');

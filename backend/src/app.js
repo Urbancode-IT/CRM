@@ -131,6 +131,10 @@ app.use('/api/recycle-bin', recycleBinRoutes);
 app.use('/api/instructors', instructorRoutes);
 app.use('/api/system-settings', require('./routes/systemSettingsRoutes'));
 app.use('/api/admin', adminRoutes);
+app.use('/api/platform', require('./routes/platformRoutes'));
+app.use('/api/courses', require('./routes/courseRoutes'));
+app.use('/api/parents', require('./routes/parentCrmRoutes'));
+app.use('/api/ai', require('./routes/aiRoutes'));
 app.use('/api/owner-vault', ownerVaultRoutes);
 
 app.use(notFound);

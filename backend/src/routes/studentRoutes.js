@@ -10,11 +10,12 @@ const {
   downloadCertificate,
   downloadIdCard,
 } = require('../controllers/studentController');
-const { protect, requireTenant, requireRole, requireActiveSubscription } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 const { attachInstructorScope } = require('../middleware/instructorScope');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription, attachInstructorScope);
+router.use(...crmGuards('students'), attachInstructorScope);
 
 router.route('/').get(getStudents).post(createStudent);
 router.post('/import', requireRole('owner', 'admin', 'staff'), importStudents);

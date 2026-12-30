@@ -46,7 +46,7 @@ export default function Home() {
               className="rounded-md px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
               style={{ backgroundColor: BLUE[500] }}
             >
-              Open dashboard
+              {user?.isSuperAdmin ? 'Open Super Admin' : 'Open dashboard'}
             </Link>
           ) : (
             <>
@@ -82,7 +82,7 @@ export default function Home() {
               className="rounded-md px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 hover:opacity-95"
               style={{ backgroundColor: BLUE[500] }}
             >
-              {loggedIn ? 'Open dashboard' : 'Start free trial'}
+              {loggedIn ? (user?.isSuperAdmin ? 'Open Super Admin' : 'Open dashboard') : 'Start free trial'}
             </Link>
             {!loggedIn && (
               <Link

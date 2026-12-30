@@ -1,4 +1,5 @@
-const { prisma } = require('../config/db');
+const PDFDocument = require('pdfkit');
+const { prisma, masterPrisma } = require('../config/db');
 const { studentWhere } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -13,6 +14,51 @@ function toCsv(rows, headers) {
     lines.push(headers.map((h) => escape(row[h])).join(','));
   }
   return lines.join('\n');
+}
+
+function toExcelXml(rows, headers) {
+  const cell = (value) =>
+    `<Cell><Data ss:Type="String">${String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')}</Data></Cell>`;
+  const body = [
+    `<Row>${headers.map((h) => cell(h)).join('')}</Row>`,
+    ...rows.map((row) => `<Row>${headers.map((h) => cell(row[h])).join('')}</Row>`),
+  ].join('');
+  return `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Report"><Table>${body}</Table></Worksheet></Workbook>`;
+}
+
+function sendPdf(res, filename, title, rows, headers) {
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  const doc = new PDFDocument({ margin: 36, size: 'A4' });
+  doc.pipe(res);
+  doc.fontSize(14).text(title);
+  doc.moveDown();
+  doc.fontSize(8);
+  for (const row of rows) {
+    doc.text(headers.map((h) => `${h}: ${row[h] ?? ''}`).join(' | '));
+  }
+  doc.end();
+}
+
+function sendTabular(req, res, { filename, title, rows, headers }) {
+  const format = String(req.query.format || '').toLowerCase();
+  if (format === 'csv') {
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}.csv"`);
+    return res.send(toCsv(rows, headers));
+  }
+  if (format === 'xlsx' || format === 'excel') {
+    res.setHeader('Content-Type', 'application/vnd.ms-excel');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}.xls"`);
+    return res.send(toExcelXml(rows, headers));
+  }
+  if (format === 'pdf') {
+    return sendPdf(res, `${filename}.pdf`, title, rows, headers);
+  }
+  return null;
 }
 
 const feesReport = asyncHandler(async (req, res) => {
@@ -44,23 +90,14 @@ const feesReport = asyncHandler(async (req, res) => {
 
   const wantGst = req.query.gst === '1' || req.query.view === 'gst';
 
-  if (req.query.format === 'csv' && !wantGst) {
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="fees-${year}.csv"`);
-    return res.send(
-      toCsv(rows, [
-        'student',
-        'grade',
-        'batch',
-        'month',
-        'year',
-        'amount',
-        'status',
-        'dueDate',
-        'paidDate',
-        'method',
-      ])
-    );
+  if (!wantGst) {
+    const exported = sendTabular(req, res, {
+      filename: `fees-${year}`,
+      title: `Fee report ${year}`,
+      rows,
+      headers: ['student', 'grade', 'batch', 'month', 'year', 'amount', 'status', 'dueDate', 'paidDate', 'method'],
+    });
+    if (exported) return exported;
   }
 
   const collected = rows.filter((r) => r.status === 'paid').reduce((s, r) => s + Number(r.amount || 0), 0);
@@ -76,7 +113,7 @@ const feesReport = asyncHandler(async (req, res) => {
 
   // Optional GST-style year summary (tax is advisory — centres set gstRate)
   if (wantGst) {
-    const tenant = await prisma.tenant.findUnique({
+    const tenant = await masterPrisma.tenant.findUnique({
       where: { id: req.tenantId },
       select: { name: true, settings: true, branding: true },
     });
@@ -163,13 +200,13 @@ const attendanceReport = asyncHandler(async (req, res) => {
     attendancePercent: r.total ? Math.round((r.present / r.total) * 100) : 0,
   }));
 
-  if (req.query.format === 'csv') {
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="attendance-${year}-${month}.csv"`);
-    return res.send(
-      toCsv(rows, ['student', 'grade', 'batch', 'present', 'absent', 'late', 'total', 'attendancePercent'])
-    );
-  }
+  const attendanceExport = sendTabular(req, res, {
+    filename: `attendance-${year}-${month}`,
+    title: `Attendance report ${year}-${month}`,
+    rows,
+    headers: ['student', 'grade', 'batch', 'present', 'absent', 'late', 'total', 'attendancePercent'],
+  });
+  if (attendanceExport) return attendanceExport;
 
   res.json({ year, month, rows });
 });
@@ -192,24 +229,24 @@ const studentsExport = asyncHandler(async (req, res) => {
     status: s.status,
   }));
 
-  if (req.query.format === 'csv') {
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', 'attachment; filename="students.csv"');
-    return res.send(
-      toCsv(rows, [
-        'name',
-        'email',
-        'phone',
-        'parentName',
-        'parentEmail',
-        'parentPhone',
-        'grade',
-        'batch',
-        'monthlyFee',
-        'status',
-      ])
-    );
-  }
+  const studentExport = sendTabular(req, res, {
+    filename: 'students',
+    title: 'Student report',
+    rows,
+    headers: [
+      'name',
+      'email',
+      'phone',
+      'parentName',
+      'parentEmail',
+      'parentPhone',
+      'grade',
+      'batch',
+      'monthlyFee',
+      'status',
+    ],
+  });
+  if (studentExport) return studentExport;
   res.json({ rows });
 });
 

@@ -1,4 +1,5 @@
 const { PrismaClient } = require('@prisma/client');
+const { getContextPrisma } = require('../tenancy/tenantContext');
 
 let cached = global.__tuitionPrisma;
 if (!cached) {
@@ -26,26 +27,38 @@ async function connectDB() {
   return cached.promise;
 }
 
-function getPrisma() {
+function getMasterPrisma() {
   if (!cached.client) {
     cached.client = createPrismaClient();
   }
   return cached.client;
 }
 
-/** Lazy proxy so `const { prisma } = require('../config/db')` always works. */
-const prisma = new Proxy(
-  {},
-  {
-    get(_target, prop) {
-      const client = getPrisma();
-      const value = client[prop];
-      return typeof value === 'function' ? value.bind(client) : value;
-    },
-  }
-);
+function getPrisma() {
+  return getContextPrisma() || getMasterPrisma();
+}
+
+function makeProxy(getter) {
+  return new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        const client = getter();
+        const value = client[prop];
+        return typeof value === 'function' ? value.bind(client) : value;
+      },
+    }
+  );
+}
+
+/** Tenant-aware proxy. CRM requests resolve to the tenant client when configured. */
+const prisma = makeProxy(getPrisma);
+/** Always the UrbanCode / shared master connection. */
+const masterPrisma = makeProxy(getMasterPrisma);
 
 module.exports = connectDB;
 module.exports.connectDB = connectDB;
 module.exports.prisma = prisma;
+module.exports.masterPrisma = masterPrisma;
 module.exports.getPrisma = getPrisma;
+module.exports.getMasterPrisma = getMasterPrisma;

@@ -8,10 +8,10 @@ const {
   updateSection,
   deleteSection,
 } = require('../controllers/moduleController');
-const { protect, requireTenant, requireActiveSubscription } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('custom_modules'));
 
 router.get('/', listModules);
 router.post('/', createModule);

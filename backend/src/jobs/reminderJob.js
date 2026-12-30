@@ -2,6 +2,12 @@ const { prisma } = require('../config/db');
 const { studentWhere, notificationEmail } = require('../utils/studentQuery');
 const emailService = require('../services/emailService');
 const messagingService = require('../services/messagingService');
+const { forEachActiveTenant } = require('./tenantJobRunner');
+const { getTenantContext } = require('../tenancy/tenantContext');
+
+function currentTenantId() {
+  return getTenantContext()?.tenantId || null;
+}
 
 function monthDueDate(year, month) {
   const day = Math.min(Number(process.env.FEE_DUE_DAY) || 5, 28);
@@ -13,8 +19,9 @@ async function generateMonthlyPaymentRecords() {
   const month = now.getMonth() + 1;
   const year = now.getFullYear();
 
+  const tenantId = currentTenantId();
   const activeStudents = await prisma.student.findMany({
-    where: studentWhere({ status: 'active' }),
+    where: studentWhere({ status: 'active', ...(tenantId ? { tenantId } : {}) }),
   });
   let created = 0;
 
@@ -56,9 +63,11 @@ async function flagAndSendOverdueReminders() {
   const graceCutoff = new Date(now);
   graceCutoff.setDate(graceCutoff.getDate() - graceDays);
 
+  const tenantId = currentTenantId();
   const overdueCandidates = await prisma.payment.findMany({
     where: {
-      status: { in: ['pending', 'overdue'] },
+      ...(tenantId ? { tenantId } : {}),
+      status: { in: ['pending', 'overdue', 'partial'] },
       dueDate: { lt: graceCutoff },
       student: studentWhere(),
     },
@@ -119,8 +128,10 @@ async function flagAndSendOverdueReminders() {
 }
 
 async function runPaymentAutomation() {
-  await generateMonthlyPaymentRecords();
-  await flagAndSendOverdueReminders();
+  await forEachActiveTenant(async () => {
+    await generateMonthlyPaymentRecords();
+    await flagAndSendOverdueReminders();
+  });
 }
 
 module.exports = { runPaymentAutomation, generateMonthlyPaymentRecords, flagAndSendOverdueReminders };

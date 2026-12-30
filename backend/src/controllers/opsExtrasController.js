@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const { studentWhere } = require('../utils/studentQuery');
 const {
@@ -59,7 +59,7 @@ const listConsentSignatures = asyncHandler(async (req, res) => {
 const publicConsentMeta = asyncHandler(async (req, res) => {
   const slug = String(req.params.slug || '').toLowerCase();
   const formId = String(req.params.formId || '');
-  const tenant = await prisma.tenant.findFirst({
+  const tenant = await masterPrisma.tenant.findFirst({
     where: { slug, status: { not: 'suspended' } },
     select: { id: true, name: true, settings: true },
   });
@@ -84,7 +84,7 @@ const publicConsentSign = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Signer name required');
   }
-  const tenant = await prisma.tenant.findFirst({
+  const tenant = await masterPrisma.tenant.findFirst({
     where: { slug, status: { not: 'suspended' } },
     select: { id: true, name: true, settings: true },
   });

@@ -45,7 +45,7 @@ async function issueTokenPair(res, user, membership, req, { sessionId } = {}) {
 async function refreshTokenPair(req, res) {
   const { readRefreshToken } = require('../utils/authCookie');
   const { verifyToken } = require('../utils/generateToken');
-  const { prisma } = require('../config/db');
+  const { masterPrisma: prisma } = require('../config/db');
 
   const refreshToken = readRefreshToken(req);
   if (!refreshToken) {

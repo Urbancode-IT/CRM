@@ -475,6 +475,7 @@ export default function Payments() {
             >
               <option value="">All statuses</option>
               <option value="pending">Pending</option>
+              <option value="partial">Partial</option>
               <option value="paid">Paid</option>
               <option value="overdue">Overdue</option>
             </select>
@@ -578,6 +579,24 @@ export default function Payments() {
                                 className="rounded-md bg-emerald-600 px-2 py-1 text-xs font-medium text-white hover:bg-emerald-700"
                               >
                                 Mark paid
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const raw = window.prompt('Partial amount received');
+                                  const amount = Number(raw);
+                                  if (!amount) return;
+                                  try {
+                                    await api.patch(`/payments/${p._id}/partial`, { amount });
+                                    toastSuccess('Partial payment recorded');
+                                    window.location.reload();
+                                  } catch (err) {
+                                    toastError(err.response?.data?.message || 'Could not record partial payment');
+                                  }
+                                }}
+                                className="rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900"
+                              >
+                                Partial
                               </button>
                               <button
                                 type="button"

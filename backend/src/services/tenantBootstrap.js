@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
 const slugify = require('../utils/slugify');
 
 /** Mega pages replaced by per-feature sidebar links — keep out of Workspace nav. */
@@ -53,7 +53,7 @@ async function ensurePlans() {
       description: '14-day trial for new workspaces',
       priceMonthly: 0,
       priceYearly: 0,
-      limits: { users: 3, modules: 8, records: 200, workflows: 2, forms: 5, batches: 5 },
+      limits: { users: 3, modules: 8, records: 200, workflows: 2, forms: 5, batches: 5, students: 50, staff: 5, branches: 1 },
       features: ['core_crm', 'forms', 'parent_portal'],
       sortOrder: 0,
     },
@@ -63,7 +63,7 @@ async function ensurePlans() {
       description: 'For small tuition centres',
       priceMonthly: 499,
       priceYearly: 4990,
-      limits: { users: 5, modules: 15, records: 2000, workflows: 5, forms: 20, batches: 15 },
+      limits: { users: 5, modules: 15, records: 2000, workflows: 5, forms: 20, batches: 15, students: 150, staff: 8, branches: 2 },
       features: ['core_crm', 'forms', 'export', 'parent_portal'],
       sortOrder: 1,
     },
@@ -73,7 +73,7 @@ async function ensurePlans() {
       description: 'Growing teams and multi-batch centres',
       priceMonthly: 999,
       priceYearly: 9990,
-      limits: { users: 15, modules: 40, records: 10000, workflows: 25, forms: 50, batches: 40 },
+      limits: { users: 15, modules: 40, records: 10000, workflows: 25, forms: 50, batches: 40, students: 500, staff: 20, branches: 5 },
       features: ['core_crm', 'forms', 'export', 'workflows', 'branding', 'parent_portal', 'whatsapp'],
       sortOrder: 2,
     },
@@ -83,7 +83,7 @@ async function ensurePlans() {
       description: 'Full platform limits for larger institutes',
       priceMonthly: 1999,
       priceYearly: 19990,
-      limits: { users: 100, modules: 200, records: 100000, workflows: 200, forms: 200, batches: 200 },
+      limits: { users: 100, modules: 200, records: 100000, workflows: 200, forms: 200, batches: 200, students: 5000, staff: 100, branches: 20 },
       features: ['core_crm', 'forms', 'export', 'workflows', 'branding', 'priority_support', 'parent_portal', 'whatsapp'],
       sortOrder: 3,
     },
@@ -218,6 +218,32 @@ async function createTenantForOwner({
 
   user.activeTenantId = tenant.id;
   user.instituteName = user.instituteName || tenant.name;
+
+  try {
+    const { applyPlanModulesToTenant } = require('./platformBootstrap');
+    await applyPlanModulesToTenant(tenant.id, trialPlan.id, { keepOverrides: false });
+  } catch (err) {
+    console.warn('[tenant] plan modules not applied yet', err.message);
+  }
+
+  try {
+    await prisma.tenantOwner.upsert({
+      where: { tenantId: tenant.id },
+      update: {
+        name: user.name || '',
+        email: user.email || '',
+        phone: user.mobile || '',
+      },
+      create: {
+        tenantId: tenant.id,
+        name: user.name || tenant.name,
+        email: user.email || '',
+        phone: user.mobile || '',
+      },
+    });
+  } catch (err) {
+    console.warn('[tenant] owner row skipped', err.message);
+  }
 
   return { tenant, membership };
 }

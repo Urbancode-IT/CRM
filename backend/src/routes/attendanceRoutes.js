@@ -9,11 +9,11 @@ const {
   quickPresent,
   getStudentCheckInQr,
 } = require('../controllers/attendanceController');
-const { protect, requireTenant, requireActiveSubscription } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 const { attachInstructorScope } = require('../middleware/instructorScope');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription, attachInstructorScope);
+router.use(...crmGuards('attendance'), attachInstructorScope);
 
 router.get('/report/monthly', getMonthlyReport);
 router.get('/check-in-qr', getCheckInQr);

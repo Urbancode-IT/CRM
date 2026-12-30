@@ -1,9 +1,10 @@
 const express = require('express');
 const ctrl = require('../controllers/messagingController');
-const { protect, requireTenant, requireRole, requireActiveSubscription } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('messages'));
 
 router.get('/templates', ctrl.listTemplates);
 router.get('/history', ctrl.listMessageHistory);

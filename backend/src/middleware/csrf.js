@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { readCsrfCookie } = require('../utils/authCookie');
+const { readCsrfCookie, readAccessToken } = require('../utils/authCookie');
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -39,8 +39,14 @@ function csrfProtect(req, res, next) {
   }
 
   const cookieToken = readCsrfCookie(req);
-  // No CSRF cookie yet → unauthenticated mutating call (login already skipped)
-  if (!cookieToken) return next();
+  const sessionPresent = Boolean(readAccessToken(req));
+  if (!cookieToken) {
+    if (sessionPresent) {
+      res.status(403);
+      return next(new Error('CSRF validation failed'));
+    }
+    return next();
+  }
 
   const headerToken = req.get('x-csrf-token') || req.get('x-xsrf-token') || '';
   if (!headerToken || !timingSafeEqualStr(cookieToken, headerToken)) {

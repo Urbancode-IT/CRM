@@ -1,21 +1,23 @@
-const { callGemini, isAiEnabled } = require('../config/ai');
+const { callGemini, isAiAvailable } = require('../config/ai');
 const { prisma } = require('../config/db');
 
 async function buildStudentStats(student) {
   const studentId = student.id || student._id;
+  const tenantId = student.tenantId;
+  const scoped = tenantId ? { studentId, tenantId } : { studentId };
   const [attendanceRecords, payments, tasks] = await Promise.all([
     prisma.attendance.findMany({
-      where: { studentId },
+      where: scoped,
       orderBy: { date: 'desc' },
       take: 60,
     }),
     prisma.payment.findMany({
-      where: { studentId },
+      where: scoped,
       orderBy: [{ year: 'desc' }, { month: 'desc' }],
       take: 12,
     }),
     prisma.task.findMany({
-      where: { relatedStudentId: studentId },
+      where: tenantId ? { relatedStudentId: studentId, tenantId } : { relatedStudentId: studentId },
       orderBy: { createdAt: 'desc' },
       take: 20,
     }),
@@ -56,11 +58,11 @@ Analyze the following student data and respond with:
 2. A "Strengths" bullet list (max 3 items).
 3. An "Areas to Improve" bullet list (max 3 items).
 4. A "Suggested Actions for the Tutor" bullet list (max 3 concrete, actionable items).
+5. Students needing attention should be implied only from the numbers below.
 
-Student: ${student.name}
+Student reference: ${student.id || 'unknown'}
 Grade/Level: ${student.grade || 'N/A'}
 Subjects: ${(student.subjects || []).join(', ') || 'N/A'}
-Notes on file: ${student.notes || 'None'}
 
 Attendance (last ${stats.attendanceRecordsConsidered} recorded days):
 - Attendance rate: ${stats.attendanceRate ?? 'N/A'}%
@@ -76,10 +78,10 @@ Tasks (last ${stats.tasksConsidered} tasks assigned to this student):
 Keep the tone constructive and specific to this data. Do not invent facts not implied by the numbers above.`;
 }
 
-async function analyzeStudentProgress(student) {
-  const stats = await buildStudentStats(student);
+async function analyzeStudentProgress(student, tenantId) {
+  const stats = await buildStudentStats({ ...student, tenantId: tenantId || student.tenantId || student.tenant });
 
-  if (!isAiEnabled()) {
+  if (!(await isAiAvailable())) {
     return {
       aiGenerated: false,
       stats,

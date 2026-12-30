@@ -1,5 +1,7 @@
 const crypto = require('crypto');
 const { prisma } = require('../config/db');
+const { findPublicForm } = require('../tenancy/crmLookup');
+const { attachResolvedTenant } = require('../middleware/tenantDatabase');
 const { toApi, toApiList } = require('../utils/toApi');
 const asyncHandler = require('../utils/asyncHandler');
 const pick = require('../utils/pick');
@@ -323,41 +325,31 @@ const submitForm = asyncHandler(async (req, res) => {
 });
 
 const getPublicForm = asyncHandler(async (req, res) => {
-  const form = await prisma.form.findFirst({
-    where: {
-      publicToken: req.params.token,
-      allowPublic: true,
-      status: 'published',
-    },
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      fields: true,
-      status: true,
-      allowPublic: true,
-      publicToken: true,
-    },
-  });
+  const form = await findPublicForm(req.params.token);
   if (!form) {
     res.status(404);
     throw new Error('Public form not found');
   }
-  res.json({ form: toApi(form) });
+  res.json({
+    form: toApi({
+      id: form.id,
+      name: form.name,
+      description: form.description,
+      fields: form.fields,
+      status: form.status,
+      allowPublic: form.allowPublic,
+      publicToken: form.publicToken,
+    }),
+  });
 });
 
 const submitPublicForm = asyncHandler(async (req, res) => {
-  const form = await prisma.form.findFirst({
-    where: {
-      publicToken: req.params.token,
-      allowPublic: true,
-      status: 'published',
-    },
-  });
+  const form = await findPublicForm(req.params.token);
   if (!form) {
     res.status(404);
     throw new Error('Public form not found');
   }
+  await attachResolvedTenant(req, form.tenantId);
   const result = await createSubmission({
     form,
     values: req.body.values || {},

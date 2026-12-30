@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
 const { toApi } = require('../utils/toApi');
 const { hashPassword, comparePassword } = require('../utils/password');
 const { generateMfaToken, verifyMfaToken } = require('../utils/generateToken');

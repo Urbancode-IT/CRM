@@ -1,4 +1,5 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
+const { attachResolvedTenant } = require('../middleware/tenantDatabase');
 const { toApi, toApiList } = require('../utils/toApi');
 const asyncHandler = require('../utils/asyncHandler');
 const {
@@ -41,7 +42,9 @@ const previewCheckIn = asyncHandler(async (req, res) => {
     throw new Error(`This QR is for ${payload.date}. Generate a fresh QR for today.`);
   }
 
-  const tenant = await prisma.tenant.findUnique({
+  await attachResolvedTenant(req, payload.tenantId);
+
+  const tenant = await masterPrisma.tenant.findUnique({
     where: { id: payload.tenantId },
     select: { id: true, name: true, status: true },
   });
@@ -107,6 +110,8 @@ const submitCheckIn = asyncHandler(async (req, res) => {
     res.status(403);
     throw new Error('This QR is for a different student');
   }
+
+  await attachResolvedTenant(req, payload.tenantId);
 
   const student = await prisma.student.findFirst({
     where: {

@@ -1,5 +1,7 @@
 const crypto = require('crypto');
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
+const { findStudentsAcrossTenants } = require('../tenancy/crmLookup');
+const { attachResolvedTenant } = require('../middleware/tenantDatabase');
 const { toApiList } = require('../utils/toApi');
 const { studentWhere } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
@@ -25,10 +27,7 @@ const requestAccess = asyncHandler(async (req, res) => {
   if (email) extra.parentEmail = email;
   if (phone) extra.parentPhone = phone;
 
-  const students = await prisma.student.findMany({
-    where: studentWhere(extra),
-    take: 50,
-  });
+  const students = await findStudentsAcrossTenants(studentWhere(extra), { take: 50 });
   if (!students.length) {
     res.status(404);
     throw new Error('No students found for this parent contact');
@@ -36,7 +35,7 @@ const requestAccess = asyncHandler(async (req, res) => {
 
   const code = String(Math.floor(100000 + Math.random() * 900000));
   const destination = email || messagingService.normalizePhone(phone);
-  await prisma.otpChallenge.create({
+  await masterPrisma.otpChallenge.create({
     data: {
       channel: email ? 'email' : 'sms',
       destination,
@@ -62,7 +61,7 @@ const requestAccess = asyncHandler(async (req, res) => {
     });
   }
   if (phone) {
-    const tenantRow = await prisma.tenant.findUnique({
+    const tenantRow = await masterPrisma.tenant.findUnique({
       where: { id: students[0].tenantId },
       select: { settings: true },
     });
@@ -94,7 +93,7 @@ const verifyAccess = asyncHandler(async (req, res) => {
   const code = String(req.body.code || '').trim();
   const destination = email || messagingService.normalizePhone(phone);
 
-  const challenge = await prisma.otpChallenge.findFirst({
+  const challenge = await masterPrisma.otpChallenge.findFirst({
     where: {
       destination,
       purpose: 'parent_login',
@@ -109,7 +108,7 @@ const verifyAccess = asyncHandler(async (req, res) => {
   }
   const attempts = challenge.attempts + 1;
   if (attempts > 5) {
-    await prisma.otpChallenge.update({
+    await masterPrisma.otpChallenge.update({
       where: { id: challenge.id },
       data: { attempts, consumed: true },
     });
@@ -117,14 +116,14 @@ const verifyAccess = asyncHandler(async (req, res) => {
     throw new Error('Too many attempts');
   }
   if (challenge.codeHash !== hashCode(code)) {
-    await prisma.otpChallenge.update({
+    await masterPrisma.otpChallenge.update({
       where: { id: challenge.id },
       data: { attempts },
     });
     res.status(400);
     throw new Error('Invalid code');
   }
-  await prisma.otpChallenge.update({
+  await masterPrisma.otpChallenge.update({
     where: { id: challenge.id },
     data: { attempts, consumed: true },
   });
@@ -137,8 +136,10 @@ const verifyAccess = asyncHandler(async (req, res) => {
     studentIds,
   });
 
+  if (meta.tenantId) await attachResolvedTenant(req, meta.tenantId);
+
   const students = await prisma.student.findMany({
-    where: studentWhere({ id: { in: studentIds } }),
+    where: studentWhere({ id: { in: studentIds }, tenantId: meta.tenantId }),
     select: {
       id: true,
       name: true,
@@ -167,8 +168,9 @@ function parentAuth(req) {
 const parentDashboard = asyncHandler(async (req, res) => {
   const decoded = parentAuth(req);
   const studentIds = decoded.studentIds || [];
+  if (decoded.tenantId) await attachResolvedTenant(req, decoded.tenantId);
   const students = await prisma.student.findMany({
-    where: studentWhere({ id: { in: studentIds } }),
+    where: studentWhere({ id: { in: studentIds }, tenantId: decoded.tenantId }),
     select: {
       id: true,
       name: true,
@@ -213,7 +215,7 @@ const parentDashboard = asyncHandler(async (req, res) => {
 
   const tenantId = decoded.tenantId || students[0]?.tenantId;
   const tenant = tenantId
-    ? await prisma.tenant.findUnique({
+    ? await masterPrisma.tenant.findUnique({
         where: { id: String(tenantId) },
         select: { id: true, name: true, settings: true },
       })

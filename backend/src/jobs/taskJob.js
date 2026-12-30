@@ -1,9 +1,14 @@
 const { prisma } = require('../config/db');
+const { forEachActiveTenant } = require('./tenantJobRunner');
+const { getTenantContext } = require('../tenancy/tenantContext');
 
 const PATTERN_DAYS = { daily: 1, weekly: 7, monthly: 30 };
 
-async function generateRecurringTasks() {
-  const templates = await prisma.task.findMany({ where: { recurring: true } });
+async function generateRecurringTasksForCurrentTenant() {
+  const tenantId = getTenantContext()?.tenantId;
+  const templates = await prisma.task.findMany({
+    where: { recurring: true, ...(tenantId ? { tenantId } : {}) },
+  });
   const now = new Date();
   let created = 0;
 
@@ -40,6 +45,14 @@ async function generateRecurringTasks() {
   }
 
   if (created) console.log(`[taskJob] auto-generated ${created} recurring task instance(s)`);
+  return created;
+}
+
+async function generateRecurringTasks() {
+  let created = 0;
+  await forEachActiveTenant(async () => {
+    created += (await generateRecurringTasksForCurrentTenant()) || 0;
+  });
   return created;
 }
 

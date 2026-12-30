@@ -15,19 +15,20 @@ export default function ProtectedRoute({ children, allowIncomplete = false }) {
     return <Navigate to={loginTo} replace />;
   }
 
-  const target = postAuthPath(user);
-
-  if (!allowIncomplete && target !== '/app') {
-    return <Navigate to={target} replace />;
+  if (!allowIncomplete && !user.isSuperAdmin) {
+    const target = postAuthPath(user);
+    if (target !== '/app') {
+      return <Navigate to={target} replace />;
+    }
   }
 
   if (allowIncomplete) {
     if (location.pathname === '/onboarding' && user.onboardingCompleted) {
-      return <Navigate to={target} replace />;
+      return <Navigate to={postAuthPath(user)} replace />;
     }
     if (location.pathname === '/feature-intro') {
       if (!user.onboardingCompleted) return <Navigate to="/onboarding" replace />;
-      if (user.featureIntroSeen) return <Navigate to="/app" replace />;
+      if (user.featureIntroSeen) return <Navigate to={postAuthPath(user)} replace />;
     }
   }
 

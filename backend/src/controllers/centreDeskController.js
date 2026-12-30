@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const {
   newId,
@@ -466,7 +466,7 @@ const mapWhatsAppTemplate = asyncHandler(async (req, res) => {
 /** Public trial booking by tenant slug */
 const publicTrialMeta = asyncHandler(async (req, res) => {
   const slug = String(req.params.slug || '').toLowerCase();
-  const tenant = await prisma.tenant.findFirst({
+  const tenant = await masterPrisma.tenant.findFirst({
     where: { slug, status: { not: 'suspended' } },
     select: { id: true, name: true, slug: true },
   });
@@ -479,7 +479,7 @@ const publicTrialMeta = asyncHandler(async (req, res) => {
 
 const publicCreateTrial = asyncHandler(async (req, res) => {
   const slug = String(req.params.slug || '').toLowerCase();
-  const tenant = await prisma.tenant.findFirst({
+  const tenant = await masterPrisma.tenant.findFirst({
     where: { slug, status: { not: 'suspended' } },
     select: { id: true, name: true, settings: true },
   });

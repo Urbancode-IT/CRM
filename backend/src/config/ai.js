@@ -7,12 +7,33 @@ function isAiEnabled() {
   return process.env.AI_ENABLED === 'true' && !!process.env.GEMINI_API_KEY;
 }
 
+async function isAiAvailable() {
+  const key = await resolveGeminiKey();
+  return Boolean(key);
+}
+
+async function resolveGeminiKey() {
+  try {
+    const { getActiveTenantId, getTenantGeminiKey } = require('../integrations/tenantIntegrations');
+    const tenantId = await getActiveTenantId();
+    if (tenantId) {
+      const tenantKey = await getTenantGeminiKey(tenantId);
+      if (tenantKey) return tenantKey;
+    }
+  } catch {
+    /* tenant integration lookup must not break platform AI */
+  }
+  if (isAiEnabled()) return process.env.GEMINI_API_KEY;
+  return null;
+}
+
 async function callGemini(prompt) {
-  if (!isAiEnabled()) {
+  const apiKey = await resolveGeminiKey();
+  if (!apiKey) {
     throw new Error('AI analysis is disabled. Set AI_ENABLED=true and GEMINI_API_KEY in .env');
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${apiKey}`;
 
   const res = await fetch(url, {
     method: 'POST',
@@ -33,4 +54,4 @@ async function callGemini(prompt) {
   return text;
 }
 
-module.exports = { callGemini, isAiEnabled };
+module.exports = { callGemini, isAiEnabled, isAiAvailable, resolveGeminiKey };

@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import BrandMark from '../components/BrandMark';
 import { BRAND_NAME, verticalLabel } from '../constants/brand';
+import { postAuthPath } from '../utils/postAuthPath';
 
 function featureList(category) {
   const kind = verticalLabel(category);
@@ -33,15 +34,15 @@ export default function FeatureIntro() {
 
   if (!user) return <Navigate to="/login" replace />;
   if (!user.onboardingCompleted) return <Navigate to="/onboarding" replace />;
-  if (user.featureIntroSeen) return <Navigate to="/app" replace />;
+  if (user.featureIntroSeen) return <Navigate to={postAuthPath(user)} replace />;
 
   async function finish() {
     setSubmitting(true);
     try {
       await dismissFeatureIntro();
-      navigate('/app', { replace: true });
+      navigate(postAuthPath({ ...user, featureIntroSeen: true }), { replace: true });
     } catch {
-      navigate('/app', { replace: true });
+      navigate(postAuthPath({ ...user, featureIntroSeen: true }), { replace: true });
     } finally {
       setSubmitting(false);
     }

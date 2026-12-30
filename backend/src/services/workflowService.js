@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
 const emailService = require('./emailService');
 const messagingService = require('./messagingService');
 
@@ -95,7 +95,7 @@ async function runWorkflows({ tenantId, moduleId, systemKey, trigger, record, us
     OR: module ? [{ moduleId: module.id }, { moduleId: null }] : [{ moduleId: null }],
   };
 
-  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
+  const tenant = await masterPrisma.tenant.findUnique({ where: { id: tenantId } });
   const workflows = await prisma.workflow.findMany({ where });
   const label = recordLabel(record);
   const recordId = entityId(record);

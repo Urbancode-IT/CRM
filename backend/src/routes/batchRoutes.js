@@ -6,10 +6,11 @@ const {
   deleteBatch,
   getTimetable,
 } = require('../controllers/batchController');
-const { protect, requireTenant, requireRole, requireActiveSubscription } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('batches'));
 
 router.get('/timetable', getTimetable);
 router.get('/', listBatches);

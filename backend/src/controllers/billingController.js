@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
 const { toApi, toApiList } = require('../utils/toApi');
 const asyncHandler = require('../utils/asyncHandler');
 const { ensurePlans } = require('../services/tenantBootstrap');
@@ -350,6 +350,13 @@ const confirmPayment = asyncHandler(async (req, res) => {
 
   invoice.subscriptionId = subscription.id;
   await saveInvoice(invoice);
+
+  try {
+    const { applyPlanModulesToTenant } = require('../services/platformBootstrap');
+    await applyPlanModulesToTenant(req.tenantId, plan.id, { keepOverrides: true });
+  } catch (err) {
+    console.warn('[billing] plan modules not applied', err.message);
+  }
 
   await writeAudit({
     tenantId: req.tenantId,

@@ -10,7 +10,7 @@ import { getApiErrorMessage } from '../utils/apiError';
 
 function safeNextPath(raw, fallbackUser) {
   if (typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//')) {
-    if (raw.startsWith('/app') || raw.startsWith('/account')) return raw;
+    if (raw.startsWith('/app') || raw.startsWith('/account') || raw.startsWith('/platform')) return raw;
   }
   return postAuthPath(fallbackUser);
 }

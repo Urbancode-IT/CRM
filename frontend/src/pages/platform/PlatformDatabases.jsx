@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react';
+import api from '../../services/api';
+import PlatformTable from './PlatformTable';
+
+export default function PlatformDatabases() {
+  const [rows, setRows] = useState([]);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  async function load() {
+    const res = await api.get('/platform/databases');
+    setRows(res.data.databases || []);
+  }
+
+  useEffect(() => {
+    load().catch((err) => setError(err.response?.data?.message || 'Failed to load databases'));
+  }, []);
+
+  async function health() {
+    setError('');
+    try {
+      const res = await api.post('/platform/databases/health');
+      setMessage(`Health checks: ${(res.data.results || []).length}`);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Health check failed');
+    }
+  }
+
+  async function disconnect(tenantId) {
+    if (!window.confirm('Disconnect this client database? After dedicated routing is active, CRM returns 503 instead of using the shared database.')) return;
+    await api.post(`/platform/clients/${tenantId}/database/disconnect`);
+    await load();
+  }
+
+  return (
+    <div className="space-y-4">
+      {error ? <p className="text-sm text-rose-600">{error}</p> : null}
+      {message ? <p className="text-sm text-emerald-700">{message}</p> : null}
+      <button type="button" onClick={health} className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+        Run health checks
+      </button>
+      <PlatformTable
+        title="Database connections"
+        rows={rows}
+        searchKeys={['tenant.name', 'host', 'databaseName', 'status']}
+        columns={[
+          { key: 'tenant.name', label: 'Client' },
+          { key: 'host', label: 'Host' },
+          { key: 'databaseName', label: 'Database' },
+          { key: 'status', label: 'Status' },
+          { key: 'lastSuccessAt', label: 'Last success' },
+          {
+            key: 'actions',
+            label: 'Actions',
+            render: (row) => (
+              <button type="button" className="text-xs underline" onClick={() => disconnect(row.tenantId)}>
+                Disconnect
+              </button>
+            ),
+          },
+        ]}
+      />
+      <p className="text-xs text-slate-500">
+        Passwords are never shown. Saving credentials does not move live CRM traffic. Cutover stays blocked while shared student or fee rows exist.
+      </p>
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
 const { toApi, toApiList } = require('../utils/toApi');
 const { studentWhere, notificationEmail } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
@@ -67,7 +67,7 @@ const getPayments = asyncHandler(async (req, res) => {
 });
 
 async function loadTenantFeeSettings(tenantId) {
-  const tenant = await prisma.tenant.findUnique({
+  const tenant = await masterPrisma.tenant.findUnique({
     where: { id: tenantId },
     select: { id: true, name: true, settings: true },
   });
@@ -85,7 +85,7 @@ const getFeeCollectionSettings = asyncHandler(async (req, res) => {
 });
 
 const updateFeeCollectionSettings = asyncHandler(async (req, res) => {
-  const tenant = await prisma.tenant.findUnique({
+  const tenant = await masterPrisma.tenant.findUnique({
     where: { id: req.tenantId },
     select: { id: true, name: true, settings: true },
   });
@@ -107,7 +107,7 @@ const updateFeeCollectionSettings = asyncHandler(async (req, res) => {
     req.body.gstRate !== undefined ? Number(req.body.gstRate) || 0 : Number(prev.gstRate) || 0;
 
   settings.feeCollection = { ...prev, upiId, payeeName, gstin, gstRate };
-  await prisma.tenant.update({
+  await masterPrisma.tenant.update({
     where: { id: tenant.id },
     data: { settings },
   });
@@ -290,6 +290,7 @@ const markPaid = asyncHandler(async (req, res) => {
     where: { id: payment.id },
     data: {
       status: 'paid',
+      paidAmount: payment.amount,
       paidDate: req.body.paidDate ? new Date(req.body.paidDate) : new Date(),
       method: req.body.method || payment.method,
     },
@@ -544,6 +545,35 @@ const bulkRemind = asyncHandler(async (req, res) => {
   res.json({ ok: true, reminded: sent, skipped, upiConfigured: Boolean(fee.upiId) });
 });
 
+const recordPartialPayment = asyncHandler(async (req, res) => {
+  const payment = await prisma.payment.findFirst({
+    where: { id: req.params.id, tenantId: req.tenantId },
+    include: { student: true },
+  });
+  if (!payment) {
+    res.status(404);
+    throw new Error('Payment not found');
+  }
+  const add = Number(req.body.amount);
+  if (!Number.isFinite(add) || add <= 0) {
+    res.status(400);
+    throw new Error('Partial amount must be greater than zero');
+  }
+  const paidAmount = Math.min(Number(payment.amount), Number(payment.paidAmount || 0) + add);
+  const fullyPaid = paidAmount >= Number(payment.amount);
+  const updated = await prisma.payment.update({
+    where: { id: payment.id },
+    data: {
+      paidAmount,
+      status: fullyPaid ? 'paid' : 'partial',
+      paidDate: fullyPaid ? new Date() : payment.paidDate,
+      method: req.body.method || payment.method,
+    },
+    include: { student: true },
+  });
+  res.json(toApi(updated));
+});
+
 module.exports = {
   getPayments,
   createPayment,
@@ -557,4 +587,5 @@ module.exports = {
   updateFeeCollectionSettings,
   sendPayLink,
   getFamilyDues,
+  recordPartialPayment,
 };

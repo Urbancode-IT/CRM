@@ -100,6 +100,16 @@ export default function Layout() {
                 ))}
               </select>
             ) : null}
+            {user?.isSuperAdmin ? (
+              <Link
+                to="/platform"
+                className={`rounded-lg px-2 py-1 text-xs font-medium transition ${
+                  night ? 'text-slate-300 hover:bg-white/10' : 'text-slate-500 hover:bg-brand-50'
+                }`}
+              >
+                Platform
+              </Link>
+            ) : null}
             <NotificationBell night={night} />
             <Link
               to="/account?section=settings"

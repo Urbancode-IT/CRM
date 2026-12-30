@@ -12,11 +12,13 @@ const {
   updateFeeCollectionSettings,
   sendPayLink,
   getFamilyDues,
+  recordPartialPayment,
 } = require('../controllers/paymentController');
-const { protect, requireTenant, requireRole, requireActiveSubscription } = require('../middleware/auth');
+const { requireRole } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('payments'));
 
 router.route('/').get(getPayments).post(createPayment);
 router.get('/fee-collection', getFeeCollectionSettings);
@@ -26,6 +28,7 @@ router.post('/bulk-mark-paid', requireRole('owner', 'admin', 'staff'), bulkMarkP
 router.post('/bulk-remind', requireRole('owner', 'admin', 'staff'), bulkRemind);
 router.post('/:id/pay-link', requireRole('owner', 'admin', 'staff'), sendPayLink);
 router.patch('/:id/mark-paid', markPaid);
+router.patch('/:id/partial', recordPartialPayment);
 router.get('/:id/receipt', getReceipt);
 router.route('/:id').put(updatePayment).delete(requireRole('owner', 'admin'), deletePayment);
 

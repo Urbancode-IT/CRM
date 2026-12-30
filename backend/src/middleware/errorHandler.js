@@ -4,17 +4,22 @@ function notFound(req, res, next) {
 }
 
 function clientSafeMessage(err, statusCode) {
-  if (statusCode >= 500) return 'Something went wrong. Please try again.';
   const message = err && typeof err.message === 'string' ? err.message.trim() : '';
+  if (statusCode === 503) {
+    if (/tenant database unavailable|schema initialization|could not initialize tenant/i.test(message)) {
+      return /tenant database/i.test(message) ? 'Tenant database unavailable' : message;
+    }
+    return 'Tenant database unavailable';
+  }
+  if (statusCode >= 500) return 'Something went wrong. Please try again.';
   if (!message) return 'Request failed';
 
   // Hide driver/internal leakage; keep normal validation and auth UX copy
   // (e.g. "Password must be at least 8 characters").
-  if (
-    /prisma|database|econnrefused|econnreset|etimedout|jwt_secret|mfaSecret|tokenHash|passwordHash|\bstack\b|at Object\./i.test(
-      message
-    )
-  ) {
+  if (/postgres(ql)?:\/\/\S+:\S+@|password=|jwt_secret|mfaSecret|tokenHash|passwordHash/i.test(message)) {
+    return 'Request failed';
+  }
+  if (/prisma|econnrefused|econnreset|etimedout|\bstack\b|at Object\./i.test(message)) {
     return statusCode === 401 ? 'Not authorized' : 'Request failed';
   }
   return message;

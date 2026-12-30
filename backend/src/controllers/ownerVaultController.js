@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
 const { toApi } = require('../utils/toApi');
 const { studentWhere } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');

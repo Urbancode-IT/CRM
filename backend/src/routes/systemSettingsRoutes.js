@@ -17,13 +17,23 @@ const {
   requestWorkspaceDelete,
 } = require('../controllers/systemSettingsController');
 
+const tenantIntegrations = require('../controllers/tenantIntegrationController');
+const { attachTenantDatabase } = require('../middleware/tenantDatabase');
+
 const router = express.Router();
 
-router.use(protect, requireTenant);
+router.use(protect, requireTenant, attachTenantDatabase);
 router.use(requireRole('owner', 'admin'));
 
 router.get('/overview', getOverview);
 router.get('/integrations', getIntegrations);
+router.get('/client-integrations', tenantIntegrations.listMine);
+router.put('/client-integrations/smtp', tenantIntegrations.rejectClientWrite);
+router.post('/client-integrations/smtp/test', tenantIntegrations.rejectClientWrite);
+router.post('/client-integrations/smtp/disconnect', tenantIntegrations.rejectClientWrite);
+router.put('/client-integrations/gemini', tenantIntegrations.rejectClientWrite);
+router.post('/client-integrations/gemini/test', tenantIntegrations.rejectClientWrite);
+router.post('/client-integrations/gemini/disconnect', tenantIntegrations.rejectClientWrite);
 router.put('/messaging-apis', updateMessagingApis);
 router.get('/email-templates', listEmailTemplates);
 router.get('/email-templates/:code', getEmailTemplateByCode);

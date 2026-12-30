@@ -1,5 +1,5 @@
 require('dotenv').config();
-const { connectDB, prisma } = require('./config/db');
+const { connectDB, masterPrisma: prisma } = require('./config/db');
 const { hashPassword } = require('./utils/password');
 const { createTenantForOwner, ensurePlans } = require('./services/tenantBootstrap');
 

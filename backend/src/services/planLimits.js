@@ -1,5 +1,11 @@
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
+const { getTenantPrisma } = require('../integrations/database/databaseManager');
 const { toApi } = require('../utils/toApi');
+
+async function crmPrisma(tenantId) {
+  const resolved = await getTenantPrisma(tenantId);
+  return resolved.prisma;
+}
 
 const COUNTERS = {
   users: async (tenantId) =>
@@ -8,11 +14,13 @@ const COUNTERS = {
     }),
   // Only user-created custom modules count toward plan limits (not Students/Payments/etc.).
   modules: async (tenantId) =>
-    prisma.customModule.count({ where: { tenantId, isSystem: false } }),
-  records: async (tenantId) => prisma.record.count({ where: { tenantId } }),
-  workflows: async (tenantId) => prisma.workflow.count({ where: { tenantId } }),
-  forms: async (tenantId) => prisma.form.count({ where: { tenantId } }),
-  batches: async (tenantId) => prisma.batch.count({ where: { tenantId } }),
+    (await crmPrisma(tenantId)).customModule.count({ where: { tenantId, isSystem: false } }),
+  records: async (tenantId) => (await crmPrisma(tenantId)).record.count({ where: { tenantId } }),
+  workflows: async (tenantId) => (await crmPrisma(tenantId)).workflow.count({ where: { tenantId } }),
+  forms: async (tenantId) => (await crmPrisma(tenantId)).form.count({ where: { tenantId } }),
+  batches: async (tenantId) => (await crmPrisma(tenantId)).batch.count({ where: { tenantId } }),
+  students: async (tenantId) => (await crmPrisma(tenantId)).student.count({ where: { tenantId, deletedAt: null } }),
+  staff: async (tenantId) => (await crmPrisma(tenantId)).instructor.count({ where: { tenantId } }),
 };
 
 async function getPlanLimits(tenantId) {

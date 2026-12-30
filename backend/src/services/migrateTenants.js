@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
 const { createTenantForOwner, ensurePlans } = require('./tenantBootstrap');
 
 /**

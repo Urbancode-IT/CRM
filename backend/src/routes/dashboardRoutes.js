@@ -1,9 +1,9 @@
 const express = require('express');
 const { getDashboard } = require('../controllers/dashboardController');
-const { protect, requireTenant, requireActiveSubscription } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('dashboard'));
 router.get('/', getDashboard);
 
 module.exports = router;

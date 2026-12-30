@@ -2,6 +2,7 @@ const { prisma } = require('../config/db');
 const { toApi, toApiList } = require('../utils/toApi');
 const asyncHandler = require('../utils/asyncHandler');
 const pick = require('../utils/pick');
+const { assertWithinLimit } = require('../services/planLimits');
 
 const FIELDS = [
   'name',
@@ -126,6 +127,7 @@ const getInstructor = asyncHandler(async (req, res) => {
 });
 
 const createInstructor = asyncHandler(async (req, res) => {
+  await assertWithinLimit(req.tenantId, 'staff');
   const data = pick(req.body, FIELDS);
   if (!data.name || !String(data.name).trim()) {
     res.status(400);

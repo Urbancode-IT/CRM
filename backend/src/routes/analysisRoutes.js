@@ -1,8 +1,8 @@
 const express = require('express');
 const { getStudentAnalysis } = require('../controllers/analysisController');
-const { protect, requireTenant, requireActiveSubscription } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.get('/:id', protect, requireTenant, requireActiveSubscription, getStudentAnalysis);
+router.get('/:id', ...crmGuards('ai_analysis'), getStudentAnalysis);
 
 module.exports = router;

@@ -10,3 +10,6 @@ dist/
 .windsurf/
 skills-lock.json
 **/src/generated/
+backend/uploads/
+backend/backups/
+backend/var/tenant-migrations/

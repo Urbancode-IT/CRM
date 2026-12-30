@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const emailService = require('../services/emailService');
 const { hashPassword } = require('../utils/password');

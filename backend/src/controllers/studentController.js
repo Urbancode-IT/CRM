@@ -1,9 +1,10 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
 const { toApi, toApiList } = require('../utils/toApi');
 const { studentWhere } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
 const pick = require('../utils/pick');
 const { writeAudit } = require('../utils/audit');
+const { assertWithinLimit } = require('../services/planLimits');
 const { runWorkflows } = require('../services/workflowService');
 
 const STUDENT_FIELDS = [
@@ -185,6 +186,8 @@ const importStudents = asyncHandler(async (req, res) => {
     });
   }
 
+  await assertWithinLimit(req.tenantId, 'students', { extra: prepared.length });
+
   const created = [];
   for (const item of prepared) {
     try {
@@ -233,6 +236,7 @@ const getStudent = asyncHandler(async (req, res) => {
 });
 
 const createStudent = asyncHandler(async (req, res) => {
+  await assertWithinLimit(req.tenantId, 'students');
   const data = normalizeStudentData(pick(req.body, STUDENT_FIELDS));
   const student = await prisma.student.create({
     data: { ...data, tenantId: req.tenantId },
@@ -388,7 +392,7 @@ const downloadCertificate = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error('Student not found');
   }
-  const tenant = await prisma.tenant.findUnique({
+  const tenant = await masterPrisma.tenant.findUnique({
     where: { id: req.tenantId },
     select: { name: true },
   });
@@ -418,7 +422,7 @@ const downloadIdCard = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error('Student not found');
   }
-  const tenant = await prisma.tenant.findUnique({
+  const tenant = await masterPrisma.tenant.findUnique({
     where: { id: req.tenantId },
     select: { name: true },
   });

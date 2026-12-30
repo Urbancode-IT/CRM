@@ -35,6 +35,10 @@ import OpsExtrasPage from './pages/OpsExtrasPage';
 import PublicConsentPage from './pages/PublicConsentPage';
 import InviteAccept from './pages/InviteAccept';
 import PublicFormPage from './pages/PublicFormPage';
+import ParentsPage from './pages/ParentsPage';
+import CoursesPage from './pages/CoursesPage';
+import AiPage from './pages/AiPage';
+import PlatformApp from './pages/platform/PlatformApp';
 
 export default function App() {
   return (
@@ -50,6 +54,7 @@ export default function App() {
       <Route path="/invite/:token" element={<InviteAccept />} />
       <Route path="/f/:token" element={<PublicFormPage />} />
       <Route path="/owner-rent" element={<OwnerRentPage />} />
+      <Route path="/platform/*" element={<PlatformApp />} />
       <Route
         path="/onboarding"
         element={
@@ -93,6 +98,8 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="students" element={<Students />} />
         <Route path="students/:id" element={<StudentDetail />} />
+        <Route path="parents" element={<ParentsPage />} />
+        <Route path="courses" element={<CoursesPage />} />
         <Route path="batches" element={<BatchesPage />} />
         <Route path="instructors" element={<InstructorsPage />} />
         <Route path="attendance" element={<Attendance />} />
@@ -103,6 +110,7 @@ export default function App() {
         <Route path="forms" element={<FormBuilder />} />
         <Route path="workflows" element={<WorkflowsPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="ai" element={<AiPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="centre-desk" element={<CentreDeskPage />} />
         <Route path="ops" element={<OpsExtrasPage />} />

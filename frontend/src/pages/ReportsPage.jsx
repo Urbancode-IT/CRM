@@ -37,10 +37,10 @@ export default function ReportsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function download(path, filename) {
+  function download(path, filename, format = 'csv') {
     const base = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
     const tenant = localStorage.getItem('tuition_tenant');
-    const url = `${base}${path}${path.includes('?') ? '&' : '?'}format=csv`;
+    const url = `${base}${path}${path.includes('?') ? '&' : '?'}format=${format}`;
     fetch(url, {
       credentials: 'include',
       headers: {
@@ -158,7 +158,7 @@ export default function ReportsPage() {
 
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <h2 className="text-sm font-semibold text-slate-900">Exports</h2>
-              <p className="mt-1 text-xs text-slate-500">Download CSV for the selected month.</p>
+              <p className="mt-1 text-xs text-slate-500">Download CSV, Excel, or PDF for the selected month.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <ExportBtn
                   onClick={() =>
@@ -178,6 +178,20 @@ export default function ReportsPage() {
                 <ExportBtn
                   onClick={() => download('/reports/students', 'students.csv')}
                   label="Students CSV"
+                />
+                <ExportBtn
+                  onClick={() => download(`/reports/fees?year=${year}&month=${month}`, `fees-${year}-${month}.xls`, 'xlsx')}
+                  label="Fees Excel"
+                />
+                <ExportBtn
+                  onClick={() =>
+                    download(`/reports/attendance?year=${year}&month=${month}`, `attendance-${year}-${month}.pdf`, 'pdf')
+                  }
+                  label="Attendance PDF"
+                />
+                <ExportBtn
+                  onClick={() => download('/reports/students', 'students.pdf', 'pdf')}
+                  label="Students PDF"
                 />
                 <ExportBtn
                   onClick={() =>

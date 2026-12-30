@@ -6,10 +6,10 @@ const {
   updateTask,
   deleteTask,
 } = require('../controllers/taskController');
-const { protect, requireTenant, requireActiveSubscription } = require('../middleware/auth');
+const { crmGuards } = require('../middleware/crmGuards');
 
 const router = express.Router();
-router.use(protect, requireTenant, requireActiveSubscription);
+router.use(...crmGuards('tasks'));
 
 router.route('/').get(getTasks).post(createTask);
 router.post('/batch', createBatchTasks);

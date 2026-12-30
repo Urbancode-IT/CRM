@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
 const { studentWhere } = require('../utils/studentQuery');
 
 function startOfDay(date) {
@@ -150,7 +150,7 @@ async function getDashboardSummary(tenantId) {
   const attendancePending =
     activeStudents > 0 && todayAttendance.length === 0 && !isHolidayToday;
 
-  const tenant = await prisma.tenant.findUnique({
+  const tenant = await masterPrisma.tenant.findUnique({
     where: { id: tenantId },
     select: { settings: true },
   });

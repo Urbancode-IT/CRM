@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { prisma, masterPrisma } = require('../config/db');
 const asyncHandler = require('../utils/asyncHandler');
 const { studentWhere } = require('../utils/studentQuery');
 const { writeAudit } = require('../utils/audit');
@@ -20,7 +20,7 @@ function userIdOf(user) {
 }
 
 async function loadTenantSettings(tenantId) {
-  const tenant = await prisma.tenant.findUnique({
+  const tenant = await masterPrisma.tenant.findUnique({
     where: { id: tenantId },
     select: { name: true, settings: true },
   });

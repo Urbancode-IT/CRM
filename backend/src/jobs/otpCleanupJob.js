@@ -1,4 +1,4 @@
-const { prisma } = require('../config/db');
+const { masterPrisma: prisma } = require('../config/db');
 
 /** Delete expired OTP challenges (Postgres has no TTL indexes). */
 async function cleanupExpiredOtps() {

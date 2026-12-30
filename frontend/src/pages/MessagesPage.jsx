@@ -115,20 +115,20 @@ export default function MessagesPage() {
             channels.whatsapp ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
           }`}
         >
-          WhatsApp {channels.whatsapp ? 'connected' : 'off — Settings → Integrations'}
+          WhatsApp {channels.whatsapp ? 'connected' : 'off — waiting for platform setup'}
         </span>
         <span
           className={`rounded-md px-2 py-1 ${
             channels.sms ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
           }`}
         >
-          SMS {channels.sms ? 'connected' : 'off — Settings → Integrations'}
+          SMS {channels.sms ? 'connected' : 'off — waiting for platform setup'}
         </span>
         <Link
           to="/account?section=sys-integrations"
           className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50"
         >
-          Add API keys
+          View status
         </Link>
       </div>
 
