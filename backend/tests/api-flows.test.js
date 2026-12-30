@@ -129,7 +129,7 @@ describe('API flows', { skip: !local && 'TEST_DATABASE_URL (localhost) is not se
     global.fetch = async (target, options = {}) => {
       outbound.push({ url: String(target), body: String(options.body || ''), headers: options.headers });
       const answer = gateway[new URL(String(target)).hostname] || {};
-      return new Response(JSON.stringify(answer), { status: 200 });
+      return new Response(JSON.stringify(answer), { status: answer.httpStatus || 200 });
     };
     console.log = () => {};
     const app = require('../src/app');
@@ -423,6 +423,102 @@ describe('API flows', { skip: !local && 'TEST_DATABASE_URL (localhost) is not se
       await root.call('PUT', `/platform/clients/${other.tenantId}/modules`, { moduleKeys: ['students'] });
       assert.equal((await other.call('GET', '/students')).status, 200);
       assert.equal((await other.call('GET', '/payments')).status, 403);
+    });
+  });
+
+  describe('integrations', () => {
+    let root;
+    let at;
+    before(async () => {
+      root = await register('integrator');
+      await db.user.update({ where: { id: root.user.id }, data: { isSuperAdmin: true } });
+      at = `/platform/clients/${owner.tenantId}/integrations`;
+    });
+
+    it('lets only the Super Admin configure them', async () => {
+      for (const [method, route, body] of [
+        ['PUT', '/payment', { upiId: 'evil@upi' }],
+        ['PUT', '/gateway', { provider: 'razorpay', keyId: 'rzp_test_x', keySecret: 's' }],
+        ['PUT', '/webhook', { webhookUrl: 'https://evil.example' }],
+        ['PUT', '/workspace', { customDomain: { domain: 'evil.example' } }],
+      ]) {
+        assert.equal((await owner.call(method, at + route, body)).status, 403, route);
+        assert.equal((await client()(method, at + route, body)).status, 401, route);
+      }
+      const saved = [
+        ['/payment', { upiId: 'Centre@Bank', payeeName: 'Centre A' }],
+        ['/webhook', { webhookUrl: 'https://hook.example/x', webhooksEnabled: true }],
+        ['/workspace', { customDomain: { domain: 'a.example', status: 'active' }, storage: { provider: 's3' } }],
+      ];
+      for (const [route, body] of saved) {
+        const res = await root.call('PUT', at + route, body);
+        assert.equal(res.status, 200, JSON.stringify(res.body));
+      }
+      const { body } = await root.call('GET', at);
+      assert.deepEqual(body.feeCollection, { upiId: 'centre@bank', payeeName: 'Centre A' });
+      assert.equal(body.webhook.webhookUrl, 'https://hook.example/x');
+      assert.equal(body.workspace.customDomain.status, 'active');
+    });
+
+    it('accepts an unchanged form from the business and refuses a changed one', async () => {
+      const loaded = (await owner.call('GET', '/system-settings/overview')).body;
+      assert.equal(loaded.api.managedByPlatform, true);
+      const put = (settings) => owner.call('PUT', '/system-settings', { settings });
+      const { api, customDomain, storage } = loaded;
+      assert.equal((await put({ api, customDomain, storage: { ...storage, maxUploadMb: 9 } })).status, 200);
+      assert.equal((await put({ api: { ...api, webhookUrl: 'https://evil.example' } })).status, 403);
+      assert.equal((await put({ customDomain: { ...customDomain, domain: 'evil.example' } })).status, 403);
+      assert.equal((await put({ storage: { provider: 'url' } })).status, 403);
+
+      const fees = (await owner.call('GET', '/payments/fee-collection')).body;
+      assert.equal((await owner.call('PUT', '/payments/fee-collection', { ...fees, gstRate: 18 })).body.gstRate, 18);
+      const swap = await owner.call('PUT', '/payments/fee-collection', { ...fees, upiId: 'evil@upi' });
+      assert.equal(swap.status, 403);
+
+      const { settings } = await db.tenant.findUnique({ where: { id: owner.tenantId } });
+      assert.equal(settings.feeCollection.upiId, 'centre@bank');
+      assert.equal(settings.api.webhookUrl, 'https://hook.example/x');
+      assert.deepEqual([settings.storage.provider, settings.storage.maxUploadMb], ['s3', 9]);
+    });
+
+    it('keeps gateway secrets and shows the business a status only', async () => {
+      const keys = { provider: 'razorpay', keyId: 'rzp_test_abc', keySecret: 'GW-SECRET', webhookSecret: 'GW-HOOK' };
+      const first = await root.call('PUT', `${at}/gateway`, keys);
+      assert.equal(first.status, 200, JSON.stringify(first.body));
+      assert.doesNotMatch(JSON.stringify(first.body), /GW-/);
+      const same = await root.call('PUT', `${at}/gateway`, { provider: 'razorpay', keyId: 'rzp_test_abc' });
+      assert.equal(same.body.integration.configMeta.hasWebhookSecret, true);
+      const other = await root.call('PUT', `${at}/gateway`, { provider: 'razorpay', keyId: 'rzp_test_new' });
+      assert.equal(other.status, 400);
+
+      gateway['api.razorpay.com'] = {};
+      assert.equal((await root.call('POST', `${at}/gateway/test`, { provider: 'razorpay' })).status, 200);
+      const sent = Buffer.from(outbound.at(-1).headers.Authorization.slice(6), 'base64').toString();
+      assert.equal(sent, 'rzp_test_abc:GW-SECRET');
+
+      await root.call('PUT', `${at}/messaging`, {
+        messagingApis: { whatsapp: { enabled: true, phoneNumberId: 'PN-VIEW', token: 'WA-VIEW-9876' } },
+      });
+      const view = (await owner.call('GET', '/system-settings/integrations')).body;
+      const list = (await owner.call('GET', '/system-settings/client-integrations')).body;
+      assert.doesNotMatch(JSON.stringify([view, list]), /rzp_test|GW-|PN-VIEW|9876/);
+      const status = Object.fromEntries(view.integrations.map((i) => [i.id, i.status]));
+      assert.deepEqual([status.razorpay, status.whatsapp, status.cashfree], ['connected', 'connected', 'not_configured']);
+
+      gateway['api.razorpay.com'] = { httpStatus: 401 };
+      assert.equal((await root.call('POST', `${at}/gateway/test`, { provider: 'razorpay' })).status, 400);
+      await root.call('POST', `${at}/gateway/disconnect`, { provider: 'razorpay' });
+      const after = (await owner.call('GET', '/system-settings/integrations')).body.integrations;
+      assert.equal(after.find((i) => i.id === 'razorpay').status, 'not_configured');
+    });
+
+    it('does not save the "from server env" placeholder as an account id', () => {
+      const { mergeMessagingApis } = require('../src/services/messagingService');
+      const next = mergeMessagingApis({}, {
+        whatsapp: { phoneNumberId: '(from server env)' },
+        sms: { accountSid: '(from server env)' },
+      });
+      assert.deepEqual([next.whatsapp.phoneNumberId, next.sms.accountSid], ['', '']);
     });
   });
 

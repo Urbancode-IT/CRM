@@ -1,6 +1,6 @@
 /**
  * WhatsApp + SMS messaging.
- * Credentials: tenant settings (System → Integrations) first, then server env fallback.
+ * Credentials: tenant settings (set by the Super Admin) first, then server env fallback.
  * WhatsApp: Meta Cloud API. SMS: Twilio (optional MSG91 auth key mode).
  */
 
@@ -10,6 +10,7 @@ const { encryptSecret, decryptSecret } = require('../secrets/secretStore');
 const { loadTenantProfile, featureOn } = require('./tenantPrefs');
 
 const ENCRYPTED = 'enc:v1:';
+const FROM_ENV = '(from server env)';
 
 function sealToken(value) {
   return `${ENCRYPTED}${encryptSecret(value)}`;
@@ -134,7 +135,7 @@ function publicMessagingApis(tenantSettings) {
       enabled: wa.enabledFlag,
       connected: wa.enabled,
       source: wa.source,
-      phoneNumberId: storedWa.phoneNumberId || (wa.phoneNumberId && wa.source === 'env' ? '(from server env)' : ''),
+      phoneNumberId: storedWa.phoneNumberId || (wa.phoneNumberId && wa.source === 'env' ? FROM_ENV : ''),
       businessAccountId: storedWa.businessAccountId || '',
       tokenSet: Boolean(storedWa.token) || (wa.source === 'env' && Boolean(process.env.WHATSAPP_TOKEN)),
       tokenHint: secretHint(openToken(storedWa.token) || (wa.source === 'env' ? process.env.WHATSAPP_TOKEN : '')),
@@ -144,7 +145,7 @@ function publicMessagingApis(tenantSettings) {
       connected: sms.enabled,
       source: sms.source,
       provider: sms.provider,
-      accountSid: storedSms.accountSid || (sms.accountSid && sms.source === 'env' ? '(from server env)' : ''),
+      accountSid: storedSms.accountSid || (sms.accountSid && sms.source === 'env' ? FROM_ENV : ''),
       from: storedSms.from || '',
       msg91SenderId: storedSms.msg91SenderId || '',
       authTokenSet: Boolean(storedSms.authToken) || (sms.source === 'env' && Boolean(process.env.TWILIO_AUTH_TOKEN)),
@@ -152,6 +153,20 @@ function publicMessagingApis(tenantSettings) {
       msg91AuthKeySet: Boolean(storedSms.msg91AuthKey) || (sms.source === 'env' && Boolean(process.env.MSG91_AUTH_KEY)),
       msg91AuthKeyHint: secretHint(openToken(storedSms.msg91AuthKey) || (sms.source === 'env' ? process.env.MSG91_AUTH_KEY : '')),
     },
+  };
+}
+
+/** The form shows FROM_ENV for a value that comes from the server; sending it back must not save it. */
+function plainId(value) {
+  const id = String(value || '').trim();
+  return id === FROM_ENV ? '' : id;
+}
+
+/** What a business may see about its own messaging: status only, no ids or token hints. */
+function messagingStatus(tenantSettings) {
+  return {
+    whatsapp: { connected: isWhatsAppEnabled(tenantSettings) },
+    sms: { connected: isSmsEnabled(tenantSettings) },
   };
 }
 
@@ -169,7 +184,7 @@ function mergeMessagingApis(existingSettings, incoming) {
   if (incoming?.whatsapp && typeof incoming.whatsapp === 'object') {
     const w = incoming.whatsapp;
     if (w.enabled !== undefined) next.whatsapp.enabled = truthy(w.enabled);
-    if (w.phoneNumberId !== undefined) next.whatsapp.phoneNumberId = String(w.phoneNumberId || '').trim();
+    if (w.phoneNumberId !== undefined) next.whatsapp.phoneNumberId = plainId(w.phoneNumberId);
     if (w.businessAccountId !== undefined) {
       next.whatsapp.businessAccountId = String(w.businessAccountId || '').trim();
     }
@@ -183,7 +198,7 @@ function mergeMessagingApis(existingSettings, incoming) {
     if (s.provider !== undefined) {
       next.sms.provider = String(s.provider).toLowerCase() === 'msg91' ? 'msg91' : 'twilio';
     }
-    if (s.accountSid !== undefined) next.sms.accountSid = String(s.accountSid || '').trim();
+    if (s.accountSid !== undefined) next.sms.accountSid = plainId(s.accountSid);
     if (s.from !== undefined) next.sms.from = String(s.from || '').trim();
     if (s.msg91SenderId !== undefined) next.sms.msg91SenderId = String(s.msg91SenderId || '').trim();
     if (s.clearAuthToken) next.sms.authToken = '';
@@ -269,12 +284,12 @@ async function deliverWhatsApp({
 async function fetchWhatsAppMessageTemplates(tenantSettings) {
   const cfg = getWhatsAppConfig(tenantSettings);
   if (!cfg.enabled) {
-    return { ok: false, reason: 'whatsapp disabled — add API keys in Settings → Integrations', templates: [] };
+    return { ok: false, reason: 'whatsapp disabled — ask the platform to connect it', templates: [] };
   }
   if (!cfg.businessAccountId) {
     return {
       ok: false,
-      reason: 'Set WHATSAPP_BUSINESS_ACCOUNT_ID (WABA id) in Settings → Integrations',
+      reason: 'The WhatsApp business account id is not set. Ask the platform to add it.',
       templates: [],
     };
   }
@@ -408,6 +423,7 @@ module.exports = {
   getSmsConfig,
   publicMessagingApis,
   mergeMessagingApis,
+  messagingStatus,
   sendWhatsApp,
   sendSms,
   notifyParent,

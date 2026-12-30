@@ -3,6 +3,8 @@ const { masterPrisma: prisma, prisma: tenantPrisma } = require('../config/db');
 const { toApi } = require('../utils/toApi');
 const { publicTenant } = require('../utils/publicSettings');
 const { readTenantSettings, writeTenantSettings } = require('../utils/tenantSettingsList');
+const { listTenantIntegrations } = require('../integrations/tenantIntegrations');
+const { platformManagedChange } = require('../utils/platformManaged');
 const { writeAudit } = require('../utils/audit');
 const {
   EMAIL_TEMPLATE_CATALOG,
@@ -27,7 +29,7 @@ const {
 const {
   isWhatsAppEnabled,
   isSmsEnabled,
-  publicMessagingApis,
+  messagingStatus,
 } = require('../services/messagingService');
 
 function emailEnabled() {
@@ -36,14 +38,6 @@ function emailEnabled() {
 
 function aiEnabled() {
   return String(process.env.AI_ENABLED || '').toLowerCase() === 'true' && Boolean(process.env.GEMINI_API_KEY);
-}
-
-function razorpayConfigured() {
-  return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
-}
-
-function cashfreeConfigured() {
-  return Boolean(process.env.CASHFREE_APP_ID && process.env.CASHFREE_SECRET_KEY);
 }
 
 function googleAuthConfigured() {
@@ -112,6 +106,7 @@ const getOverview = asyncHandler(async (req, res) => {
       webhookUrl: settings.api?.webhookUrl || '',
       webhooksEnabled: settings.api?.webhooksEnabled === true,
       publicFormsEnabled: settings.parentPortal?.enabled !== false,
+      managedByPlatform: true,
     },
     localization: {
       timeZone: settings.timeZone || 'Asia/Kolkata',
@@ -144,8 +139,8 @@ const getOverview = asyncHandler(async (req, res) => {
     },
     reminderRules: { ...DEFAULT_REMINDER_RULES, ...(settings.reminderRules || {}) },
     backup: { ...DEFAULT_BACKUP, ...(settings.backup || {}) },
-    customDomain: { ...DEFAULT_CUSTOM_DOMAIN, ...(settings.customDomain || {}) },
-    storage: { ...DEFAULT_STORAGE, ...(settings.storage || {}) },
+    customDomain: { ...DEFAULT_CUSTOM_DOMAIN, ...(settings.customDomain || {}), managedByPlatform: true },
+    storage: { ...DEFAULT_STORAGE, ...(settings.storage || {}), managedByPlatform: true },
     aiDigest: { ...DEFAULT_AI_DIGEST, ...(settings.aiDigest || {}) },
     receiptTemplate: { ...DEFAULT_RECEIPT_TEMPLATE, ...(settings.receiptTemplate || {}) },
     branches: normalizeBranches(settings.branches),
@@ -162,96 +157,50 @@ const getOverview = asyncHandler(async (req, res) => {
   });
 });
 
+/** Status only: account ids, hosts, keys and provider errors stay with the platform. */
 const getIntegrations = asyncHandler(async (req, res) => {
   const settings = req.tenant?.settings || {};
-  const messaging = publicMessagingApis(settings);
-  const clientIntegrations = await require('../integrations/tenantIntegrations').listTenantIntegrations(
-    req.tenantId
-  );
-  const smtp = clientIntegrations.find((row) => row.type === 'email');
-  const gemini = clientIntegrations.find((row) => row.type === 'ai');
+  const messaging = messagingStatus(settings);
+  const [rows, database] = await Promise.all([
+    listTenantIntegrations(req.tenantId),
+    prisma.databaseConnectionMetadata.findUnique({
+      where: { tenantId: req.tenantId },
+      select: { status: true },
+    }),
+  ]);
+  const own = (type, provider) => rows.find((r) => r.type === type && r.provider === provider && r.hasSecret);
+  const smtp = own('email', 'smtp');
+  const gemini = own('ai', 'gemini');
+
+  const item = (id, name, category, status, hint) => ({ id, name, category, status, hint });
+  const setUp = (connected) => (connected ? 'connected' : 'not_configured');
+  const state = (row, shared) => (row?.status === 'error' ? 'error' : setUp(row || shared));
+  const hint = (row, shared, purpose) => {
+    if (row?.status === 'error') return 'The last connection test failed. Contact support.';
+    if (row) return `${purpose}, with your own account`;
+    return shared ? `${purpose}, with the platform account` : 'Ask the platform to set this up';
+  };
+  const gateway = (id, name) => {
+    const row = own('payment', id);
+    return item(id, name, 'payments', state(row, false), hint(row, false, 'Payment gateway saved'));
+  };
 
   res.json({
+    managedByPlatform: true,
     messagingApis: messaging,
-    clientIntegrations,
     integrations: [
-      {
-        id: 'client_email',
-        name: 'Client SMTP',
-        category: 'messaging',
-        status: smtp?.hasSecret ? 'connected' : emailEnabled() ? 'connected' : 'not_configured',
-        hint: smtp?.hasSecret
-          ? `Client SMTP ${smtp.configMeta?.host || ''}`.trim()
-          : emailEnabled()
-            ? `Platform SMTP ${process.env.SMTP_HOST}`
-            : 'UrbanCode platform will configure SMTP for this centre',
-      },
-      {
-        id: 'client_gemini',
-        name: 'Client Gemini',
-        category: 'ai',
-        status: gemini?.hasSecret ? 'connected' : aiEnabled() ? 'connected' : 'not_configured',
-        hint: gemini?.hasSecret
-          ? 'Client Gemini key saved'
-          : aiEnabled()
-            ? 'Using platform Gemini key'
-            : 'UrbanCode platform will configure Gemini for this centre',
-      },
-      {
-        id: 'email',
-        name: 'Email (SMTP)',
-        category: 'messaging',
-        status: emailEnabled() ? 'connected' : 'not_configured',
-        hint: emailEnabled()
-          ? `SMTP host ${process.env.SMTP_HOST}`
-          : 'Set EMAIL_ENABLED + SMTP_* in server env',
-      },
-      {
-        id: 'whatsapp',
-        name: 'WhatsApp (Meta)',
-        category: 'messaging',
-        status: isWhatsAppEnabled(settings) ? 'connected' : 'not_configured',
-        hint: messaging.whatsapp.connected
-          ? `Connected via ${messaging.whatsapp.source}`
-          : 'UrbanCode platform will configure WhatsApp for this centre',
-      },
-      {
-        id: 'sms',
-        name: 'SMS',
-        category: 'messaging',
-        status: isSmsEnabled(settings) ? 'connected' : 'not_configured',
-        hint: messaging.sms.connected
-          ? `Connected via ${messaging.sms.source} (${messaging.sms.provider})`
-          : 'UrbanCode platform will configure SMS for this centre',
-      },
-      {
-        id: 'razorpay',
-        name: 'Razorpay',
-        category: 'payments',
-        status: razorpayConfigured() ? 'connected' : 'not_configured',
-        hint: 'Online fee collection checkout',
-      },
-      {
-        id: 'cashfree',
-        name: 'Cashfree',
-        category: 'payments',
-        status: cashfreeConfigured() ? 'connected' : 'not_configured',
-        hint: 'Alternate payment gateway',
-      },
-      {
-        id: 'gemini',
-        name: 'AI (Gemini)',
-        category: 'ai',
-        status: aiEnabled() ? 'connected' : 'not_configured',
-        hint: 'Student progress analysis',
-      },
-      {
-        id: 'google_auth',
-        name: 'Google sign-in',
-        category: 'auth',
-        status: googleAuthConfigured() ? 'connected' : 'not_configured',
-        hint: 'GOOGLE_CLIENT_ID for staff login',
-      },
+      item('email', 'Email', 'messaging', state(smtp, emailEnabled()), hint(smtp, emailEnabled(), 'Sends receipts and reminders')),
+      item('whatsapp', 'WhatsApp', 'messaging', setUp(messaging.whatsapp.connected),
+        messaging.whatsapp.connected ? 'Sends messages to parents' : 'Ask the platform to set this up'),
+      item('sms', 'SMS', 'messaging', setUp(messaging.sms.connected),
+        messaging.sms.connected ? 'Sends messages to parents' : 'Ask the platform to set this up'),
+      gateway('razorpay', 'Razorpay'),
+      gateway('cashfree', 'Cashfree'),
+      item('gemini', 'AI (Gemini)', 'ai', state(gemini, aiEnabled()), hint(gemini, aiEnabled(), 'Student progress analysis')),
+      item('google_auth', 'Google sign-in', 'auth', setUp(googleAuthConfigured()),
+        googleAuthConfigured() ? 'Staff can sign in with Google' : 'Ask the platform to set this up'),
+      item('database', 'Database', 'data', database?.status === 'error' ? 'error' : 'connected',
+        database?.status === 'error' ? 'The last connection test failed. Contact support.' : 'Managed by the platform'),
     ],
   });
 });
@@ -376,6 +325,10 @@ const updateSystemSettings = asyncHandler(async (req, res) => {
   let nextSettings = null;
   if (settingsIn) {
     const { settings: next } = await readTenantSettings(prisma, req.tenant.id);
+    if (platformManagedChange(next, settingsIn)) {
+      res.status(403);
+      throw new Error('Integrations are configured by the platform');
+    }
 
     if (settingsIn.timeZone != null) next.timeZone = String(settingsIn.timeZone);
     if (settingsIn.language != null) next.language = String(settingsIn.language);
@@ -454,19 +407,6 @@ const updateSystemSettings = asyncHandler(async (req, res) => {
       };
     }
 
-    if (settingsIn.api && typeof settingsIn.api === 'object') {
-      next.api = {
-        webhookUrl:
-          settingsIn.api.webhookUrl != null
-            ? String(settingsIn.api.webhookUrl).trim()
-            : next.api?.webhookUrl || '',
-        webhooksEnabled:
-          settingsIn.api.webhooksEnabled !== undefined
-            ? Boolean(settingsIn.api.webhooksEnabled)
-            : next.api?.webhooksEnabled === true,
-      };
-    }
-
     if (settingsIn.rolePermissions && typeof settingsIn.rolePermissions === 'object') {
       const matrix = mergeRolePermissions(settingsIn.rolePermissions);
       if (req.memberRole !== 'owner') {
@@ -523,25 +463,11 @@ const updateSystemSettings = asyncHandler(async (req, res) => {
       };
     }
 
-    if (settingsIn.customDomain && typeof settingsIn.customDomain === 'object') {
-      const d = settingsIn.customDomain;
-      const domain = d.domain != null ? String(d.domain).trim().toLowerCase() : next.customDomain?.domain || '';
-      next.customDomain = {
-        domain,
-        status: domain ? d.status || next.customDomain?.status || 'pending_dns' : 'not_configured',
-        parentPortalPath:
-          d.parentPortalPath != null
-            ? String(d.parentPortalPath).trim() || '/parent'
-            : next.customDomain?.parentPortalPath || '/parent',
-      };
-    }
-
     if (settingsIn.storage && typeof settingsIn.storage === 'object') {
       const s = settingsIn.storage;
       next.storage = {
         ...DEFAULT_STORAGE,
         ...(next.storage || {}),
-        provider: s.provider != null ? String(s.provider) : next.storage?.provider || 'url',
         maxUploadMb:
           s.maxUploadMb != null ? Math.min(50, Math.max(1, Number(s.maxUploadMb) || 5)) : next.storage?.maxUploadMb || 5,
         allowLogoUpload:

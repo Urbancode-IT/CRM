@@ -118,6 +118,7 @@ const getFeeCollectionSettings = asyncHandler(async (req, res) => {
     payeeName: fee.payeeName,
     gstin: fee.gstin || '',
     gstRate: fee.gstRate || 0,
+    managedByPlatform: true,
   });
 });
 
@@ -128,21 +129,21 @@ const updateFeeCollectionSettings = asyncHandler(async (req, res) => {
     throw new Error('Workspace not found');
   }
   const { tenant, settings } = current;
-  const prev = settings.feeCollection && typeof settings.feeCollection === 'object' ? settings.feeCollection : {};
-  const upiId =
-    req.body.upiId !== undefined ? sanitizeVpa(req.body.upiId) : sanitizeVpa(prev.upiId || prev.upiVpa || '');
-  const payeeName =
-    req.body.payeeName !== undefined
-      ? String(req.body.payeeName || tenant.name || 'Centre').trim().slice(0, 50)
-      : String(prev.payeeName || tenant.name || 'Centre').trim().slice(0, 50);
-  const gstin =
-    req.body.gstin !== undefined ? String(req.body.gstin || '').trim().slice(0, 20) : String(prev.gstin || '').trim();
-  const gstRate =
-    req.body.gstRate !== undefined ? Number(req.body.gstRate) || 0 : Number(prev.gstRate) || 0;
+  const saved = feeCollectionFromTenant({ ...tenant, settings });
+  const { upiId, payeeName } = req.body;
+  const changesAccount =
+    (upiId !== undefined && sanitizeVpa(upiId) !== saved.upiId) ||
+    (payeeName !== undefined && String(payeeName || tenant.name || 'Centre').trim().slice(0, 50) !== saved.payeeName);
+  if (changesAccount) {
+    res.status(403);
+    throw new Error('The UPI account is set up by the platform. Contact support to change it.');
+  }
 
-  settings.feeCollection = { ...prev, upiId, payeeName, gstin, gstRate };
+  const gstin = req.body.gstin !== undefined ? String(req.body.gstin || '').trim().slice(0, 20) : saved.gstin;
+  const gstRate = req.body.gstRate !== undefined ? Number(req.body.gstRate) || 0 : saved.gstRate;
+  settings.feeCollection = { ...(settings.feeCollection || {}), gstin, gstRate };
   await writeTenantSettings(masterPrisma, tenant.id, settings);
-  res.json({ upiId, payeeName, gstin, gstRate });
+  res.json({ upiId: saved.upiId, payeeName: saved.payeeName, gstin, gstRate, managedByPlatform: true });
 });
 
 function monthLabel(month, year) {
