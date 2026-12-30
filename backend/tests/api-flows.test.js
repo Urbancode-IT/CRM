@@ -316,6 +316,12 @@ describe('API flows', { skip: !local && 'TEST_DATABASE_URL (localhost) is not se
       delete process.env.CASHFREE_APP_ID;
     });
 
+    it('answers bad input with 400 and unknown ids with 404', async () => {
+      assert.equal((await owner.call('POST', '/students', {})).status, 400);
+      const missing = await owner.call('DELETE', '/batches/00000000-0000-0000-0000-000000000000');
+      assert.equal(missing.status, 404);
+    });
+
     it('refuses the simulated gateway in production and free "Custom" plans', async () => {
       const keyId = process.env.RAZORPAY_KEY_ID;
       delete process.env.RAZORPAY_KEY_ID;
