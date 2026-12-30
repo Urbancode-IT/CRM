@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
+import AddDialog, { FormField } from '../components/AddDialog';
+import EmptyState from '../components/EmptyState';
 
 const TABS = [
   { id: 'consent', label: 'Consent forms' },
@@ -62,15 +65,13 @@ export default function OpsExtrasPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="page-title">
-          {tabMeta?.label || 'Ops'}
-        </h1>
-      </div>
+      <PageHeader title={tabMeta?.label || 'Ops'} />
 
       {tab === 'consent' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="New consent form"
+            submitLabel="Create form"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -80,37 +81,42 @@ export default function OpsExtrasPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4"
           >
-            <input
-              required
-              value={consentForm.title}
-              onChange={(e) => setConsentForm({ ...consentForm, title: e.target.value })}
-              placeholder="Form title e.g. Photo consent"
-              className="input"
-            />
-            <textarea
-              required
-              rows={4}
-              value={consentForm.body}
-              onChange={(e) => setConsentForm({ ...consentForm, body: e.target.value })}
-              placeholder="Consent text parents will sign"
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Create form
-            </button>
-          </form>
+            <FormField label="Form title *">
+              <input
+                required
+                value={consentForm.title}
+                onChange={(e) => setConsentForm({ ...consentForm, title: e.target.value })}
+                placeholder="Form title e.g. Photo consent"
+                className="input"
+              />
+            </FormField>
+            <FormField label="Consent text parents will sign *" wide>
+              <textarea
+                required
+                rows={4}
+                value={consentForm.body}
+                onChange={(e) => setConsentForm({ ...consentForm, body: e.target.value })}
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {forms.map((f) => (
-              <li key={f.id} className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+              <li key={f.id} className="list-row text-sm">
                 <div className="flex justify-between gap-2">
                   <div>
-                    <p className="font-medium">{f.title}</p>
+                    <p className="text-[15px] font-semibold text-slate-900">{f.title}</p>
                     <p className="mt-1 text-xs text-slate-500">{f.signatureCount || 0} signature(s)</p>
-                    <a href={f.publicUrl} target="_blank" rel="noreferrer" className="text-xs text-brand-700 underline">
+                    <a
+                      href={f.publicUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs text-brand-700 underline"
+                    >
                       {f.publicUrl}
                     </a>
                   </div>
@@ -127,6 +133,14 @@ export default function OpsExtrasPage() {
                 </div>
               </li>
             ))}
+            {forms.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No consent forms yet"
+                  description="Create a form and share its link with parents to sign."
+                />
+              </li>
+            ) : null}
           </ul>
           {signatures.length > 0 ? (
             <div className="card p-4">
@@ -150,7 +164,10 @@ export default function OpsExtrasPage() {
 
       {tab === 'notes' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="Add note"
+            title="Add progress note"
+            submitLabel="Add note"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -160,49 +177,51 @@ export default function OpsExtrasPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4"
           >
-            <select
-              required
-              value={noteForm.studentId}
-              onChange={(e) => setNoteForm({ ...noteForm, studentId: e.target.value })}
-              className="input"
-            >
-              <option value="">Select student</option>
-              {students.map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <textarea
-              required
-              rows={3}
-              value={noteForm.body}
-              onChange={(e) => setNoteForm({ ...noteForm, body: e.target.value })}
-              placeholder="Progress note"
-              className="input"
-            />
-            <select
-              value={noteForm.visibility}
-              onChange={(e) => setNoteForm({ ...noteForm, visibility: e.target.value })}
-              className="input"
-            >
-              <option value="parent">Visible to parent</option>
-              <option value="staff">Staff only</option>
-            </select>
-            <button type="submit" className="btn btn-primary w-fit">
-              Add note
-            </button>
-          </form>
+            <FormField label="Student *">
+              <select
+                required
+                value={noteForm.studentId}
+                onChange={(e) => setNoteForm({ ...noteForm, studentId: e.target.value })}
+                className="input"
+              >
+                <option value="">Select student</option>
+                {students.map((s) => (
+                  <option key={s._id} value={s._id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label="Progress note *" wide>
+              <textarea
+                required
+                rows={3}
+                value={noteForm.body}
+                onChange={(e) => setNoteForm({ ...noteForm, body: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Who can see it">
+              <select
+                value={noteForm.visibility}
+                onChange={(e) => setNoteForm({ ...noteForm, visibility: e.target.value })}
+                className="input"
+              >
+                <option value="parent">Visible to parent</option>
+                <option value="staff">Staff only</option>
+              </select>
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {notes.map((n) => (
-              <li key={n.id} className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
+              <li key={n.id} className="list-row text-sm">
                 <div className="flex justify-between gap-2">
                   <div>
-                    <p className="font-medium">{n.studentName}</p>
+                    <p className="text-[15px] font-semibold text-slate-900">{n.studentName}</p>
                     <p className="mt-1 whitespace-pre-wrap text-slate-600">{n.body}</p>
                     <p className="mt-1 text-xs text-slate-400">
                       {n.visibility} · {n.createdBy} ·{' '}
@@ -222,13 +241,23 @@ export default function OpsExtrasPage() {
                 </div>
               </li>
             ))}
+            {notes.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No progress notes yet"
+                  description="Write how a student is doing and choose who can read it."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}
 
       {tab === 'transport' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="Add route"
+            submitLabel="Save route"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -238,60 +267,61 @@ export default function OpsExtrasPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4 md:grid-cols-2"
           >
-            <input
-              required
-              value={routeForm.name}
-              onChange={(e) => setRouteForm({ ...routeForm, name: e.target.value })}
-              placeholder="Route name"
-              className="input"
-            />
-            <input
-              value={routeForm.vehicle}
-              onChange={(e) => setRouteForm({ ...routeForm, vehicle: e.target.value })}
-              placeholder="Vehicle"
-              className="input"
-            />
-            <input
-              value={routeForm.driverName}
-              onChange={(e) => setRouteForm({ ...routeForm, driverName: e.target.value })}
-              placeholder="Driver name"
-              className="input"
-            />
-            <input
-              value={routeForm.driverPhone}
-              onChange={(e) => setRouteForm({ ...routeForm, driverPhone: e.target.value })}
-              placeholder="Driver phone"
-              className="input"
-            />
-            <input
-              value={routeForm.stops}
-              onChange={(e) => setRouteForm({ ...routeForm, stops: e.target.value })}
-              placeholder="Stops"
-              className="input md:col-span-2"
-            />
-            <input
-              type="number"
-              value={routeForm.fee}
-              onChange={(e) => setRouteForm({ ...routeForm, fee: e.target.value })}
-              placeholder="Monthly fee"
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Save route
-            </button>
-          </form>
+            <FormField label="Route name *">
+              <input
+                required
+                value={routeForm.name}
+                onChange={(e) => setRouteForm({ ...routeForm, name: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Vehicle">
+              <input
+                value={routeForm.vehicle}
+                onChange={(e) => setRouteForm({ ...routeForm, vehicle: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Driver name">
+              <input
+                value={routeForm.driverName}
+                onChange={(e) => setRouteForm({ ...routeForm, driverName: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Driver phone">
+              <input
+                value={routeForm.driverPhone}
+                onChange={(e) => setRouteForm({ ...routeForm, driverPhone: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Stops" wide>
+              <input
+                value={routeForm.stops}
+                onChange={(e) => setRouteForm({ ...routeForm, stops: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Monthly fee (₹)">
+              <input
+                type="number"
+                value={routeForm.fee}
+                onChange={(e) => setRouteForm({ ...routeForm, fee: e.target.value })}
+                placeholder="Monthly fee"
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {routes.map((r) => (
-              <li
-                key={r.id}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
-              >
+              <li key={r.id} className="flex items-center justify-between list-row text-sm">
                 <div>
-                  <p className="font-medium">{r.name}</p>
+                  <p className="text-[15px] font-semibold text-slate-900">{r.name}</p>
                   <p className="text-xs text-slate-500">
                     {r.driverName || '—'} · {r.vehicle || '—'} · ₹{Number(r.fee || 0).toLocaleString('en-IN')}
                   </p>
@@ -309,13 +339,24 @@ export default function OpsExtrasPage() {
                 </button>
               </li>
             ))}
+            {routes.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No transport routes yet"
+                  description="Add a route with its vehicle, driver and stops."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}
 
       {tab === 'inventory' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="Add item"
+            title="Add inventory item"
+            submitLabel="Save item"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -329,47 +370,50 @@ export default function OpsExtrasPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4 md:grid-cols-3"
           >
-            <input
-              required
-              value={invForm.name}
-              onChange={(e) => setInvForm({ ...invForm, name: e.target.value })}
-              placeholder="Item name"
-              className="input"
-            />
-            <input
-              value={invForm.sku}
-              onChange={(e) => setInvForm({ ...invForm, sku: e.target.value })}
-              placeholder="SKU"
-              className="input"
-            />
-            <input
-              type="number"
-              value={invForm.qty}
-              onChange={(e) => setInvForm({ ...invForm, qty: e.target.value })}
-              placeholder="Qty"
-              className="input"
-            />
-            <input
-              value={invForm.unit}
-              onChange={(e) => setInvForm({ ...invForm, unit: e.target.value })}
-              placeholder="Unit"
-              className="input"
-            />
-            <input
-              type="number"
-              value={invForm.reorderAt}
-              onChange={(e) => setInvForm({ ...invForm, reorderAt: e.target.value })}
-              placeholder="Reorder at"
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Save item
-            </button>
-          </form>
+            <FormField label="Item name *">
+              <input
+                required
+                value={invForm.name}
+                onChange={(e) => setInvForm({ ...invForm, name: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="SKU">
+              <input
+                value={invForm.sku}
+                onChange={(e) => setInvForm({ ...invForm, sku: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Quantity">
+              <input
+                type="number"
+                value={invForm.qty}
+                onChange={(e) => setInvForm({ ...invForm, qty: e.target.value })}
+                placeholder="Qty"
+                className="input"
+              />
+            </FormField>
+            <FormField label="Unit">
+              <input
+                value={invForm.unit}
+                onChange={(e) => setInvForm({ ...invForm, unit: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Reorder at">
+              <input
+                type="number"
+                value={invForm.reorderAt}
+                onChange={(e) => setInvForm({ ...invForm, reorderAt: e.target.value })}
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {inventory.map((i) => (
               <li
@@ -381,7 +425,7 @@ export default function OpsExtrasPage() {
                 }`}
               >
                 <div>
-                  <p className="font-medium">{i.name}</p>
+                  <p className="text-[15px] font-semibold text-slate-900">{i.name}</p>
                   <p className="text-xs text-slate-500">
                     {i.sku || '—'} · {i.qty} {i.unit}
                     {i.reorderAt ? ` · reorder ≤ ${i.reorderAt}` : ''}
@@ -399,13 +443,24 @@ export default function OpsExtrasPage() {
                 </button>
               </li>
             ))}
+            {inventory.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="No items yet"
+                  description="Track books and uniforms, and get a low-stock warning."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}
 
       {tab === 'lost' ? (
         <div className="space-y-4">
-          <form
+          <AddDialog
+            label="Log item"
+            title="Log lost or found item"
+            submitLabel="Log item"
             onSubmit={async (e) => {
               e.preventDefault();
               try {
@@ -415,49 +470,48 @@ export default function OpsExtrasPage() {
                 load();
               } catch (err) {
                 toastError(err.response?.data?.message || 'Failed');
+                return false;
               }
             }}
-            className="card grid gap-2 p-4 md:grid-cols-2"
           >
-            <input
-              required
-              value={lostForm.title}
-              onChange={(e) => setLostForm({ ...lostForm, title: e.target.value })}
-              placeholder="Item"
-              className="input"
-            />
-            <select
-              value={lostForm.kind}
-              onChange={(e) => setLostForm({ ...lostForm, kind: e.target.value })}
-              className="input"
-            >
-              <option value="found">Found</option>
-              <option value="lost">Lost</option>
-            </select>
-            <input
-              value={lostForm.location}
-              onChange={(e) => setLostForm({ ...lostForm, location: e.target.value })}
-              placeholder="Location"
-              className="input"
-            />
-            <input
-              value={lostForm.note}
-              onChange={(e) => setLostForm({ ...lostForm, note: e.target.value })}
-              placeholder="Note"
-              className="input"
-            />
-            <button type="submit" className="btn btn-primary w-fit">
-              Log item
-            </button>
-          </form>
+            <FormField label="Item *">
+              <input
+                required
+                value={lostForm.title}
+                onChange={(e) => setLostForm({ ...lostForm, title: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Type">
+              <select
+                value={lostForm.kind}
+                onChange={(e) => setLostForm({ ...lostForm, kind: e.target.value })}
+                className="input"
+              >
+                <option value="found">Found</option>
+                <option value="lost">Lost</option>
+              </select>
+            </FormField>
+            <FormField label="Location">
+              <input
+                value={lostForm.location}
+                onChange={(e) => setLostForm({ ...lostForm, location: e.target.value })}
+                className="input"
+              />
+            </FormField>
+            <FormField label="Note">
+              <input
+                value={lostForm.note}
+                onChange={(e) => setLostForm({ ...lostForm, note: e.target.value })}
+                className="input"
+              />
+            </FormField>
+          </AddDialog>
           <ul className="space-y-2">
             {lost.map((i) => (
-              <li
-                key={i.id}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"
-              >
+              <li key={i.id} className="flex items-center justify-between list-row text-sm">
                 <div>
-                  <p className="font-medium">
+                  <p className="text-[15px] font-semibold text-slate-900">
                     [{i.kind}] {i.title}
                   </p>
                   <p className="text-xs text-slate-500">
@@ -478,6 +532,14 @@ export default function OpsExtrasPage() {
                 ) : null}
               </li>
             ))}
+            {lost.length === 0 ? (
+              <li>
+                <EmptyState
+                  title="Nothing logged"
+                  description="Log lost or found items so staff can return them."
+                />
+              </li>
+            ) : null}
           </ul>
         </div>
       ) : null}

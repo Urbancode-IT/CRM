@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
+import PageHeader from '../components/PageHeader';
+import { NameCell } from '../components/Avatar';
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -243,30 +245,17 @@ export default function Attendance() {
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="page-title">Attendance</h1>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Mark students and instructors for the same date. Switch tabs below.
-            </p>
-          </div>
+        <PageHeader
+          title="Attendance"
+          subtitle="Mark students and instructors for the same date. Switch tabs below."
+        >
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={loadCheckInQr}
-              disabled={qrBusy}
-              className="btn btn-secondary"
-            >
+            <button type="button" onClick={loadCheckInQr} disabled={qrBusy} className="btn btn-secondary">
               {qrBusy ? 'QR…' : showQr ? 'Refresh QR' : 'Show check-in QR'}
             </button>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="input"
-            />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input" />
           </div>
-        </div>
+        </PageHeader>
 
         {showQr && qr ? (
           <div className="card flex flex-wrap items-start gap-4 p-4">
@@ -278,7 +267,8 @@ export default function Attendance() {
             <div className="min-w-0 flex-1 space-y-2">
               <p className="text-sm font-medium text-slate-900">QR check-in · {qr.date}</p>
               <p className="text-xs text-slate-500">
-                Students/parents scan and mark present. Absent WhatsApp still sends from mark / evening auto-mark.
+                Students/parents scan and mark present. Absent WhatsApp still sends from mark / evening
+                auto-mark.
               </p>
               <a
                 href={qr.checkInUrl}
@@ -296,11 +286,7 @@ export default function Attendance() {
                 >
                   Copy link
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowQr(false)}
-                  className="btn btn-secondary btn-sm"
-                >
+                <button type="button" onClick={() => setShowQr(false)} className="btn btn-secondary btn-sm">
                   Hide
                 </button>
               </div>
@@ -308,24 +294,18 @@ export default function Attendance() {
           </div>
         ) : null}
 
-        <div className="flex flex-wrap gap-1 border-b border-slate-200">
+        <div className="tabs">
           <button
             type="button"
             onClick={() => setScope('students')}
-            className={`px-3 py-2 text-sm font-medium ${
-              scope === 'students' ? 'border-b-2 border-brand-600 text-slate-900' : 'text-slate-500 hover:text-slate-800'
-            }`}
+            className={`tab ${scope === 'students' ? 'is-active' : ''}`}
           >
             Students
           </button>
           <button
             type="button"
             onClick={() => setScope('instructors')}
-            className={`px-3 py-2 text-sm font-medium ${
-              scope === 'instructors'
-                ? 'border-b-2 border-brand-600 text-slate-900'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
+            className={`tab ${scope === 'instructors' ? 'is-active' : ''}`}
           >
             Instructors
           </button>
@@ -377,7 +357,9 @@ export default function Attendance() {
                     const current = instMarks[i._id] || 'present';
                     return (
                       <tr key={i._id} className="border-t border-slate-100">
-                        <td className="px-4 py-2.5 align-middle font-medium text-slate-900">{i.name}</td>
+                        <td className="px-4 py-2.5 align-middle">
+                          <NameCell name={i.name} />
+                        </td>
                         <td className="px-4 py-2.5 align-middle">
                           <div className="flex flex-wrap gap-2">
                             {STATUS_OPTIONS.map((opt) => (
@@ -415,7 +397,9 @@ export default function Attendance() {
                 disabled={instSaving || !instructors.length}
                 className="btn btn-primary"
               >
-                {instSaving ? 'Saving...' : `Save ${instructors.length} instructor${instructors.length === 1 ? '' : 's'}`}
+                {instSaving
+                  ? 'Saving...'
+                  : `Save ${instructors.length} instructor${instructors.length === 1 ? '' : 's'}`}
               </button>
               {instMessage ? <span className="text-sm text-slate-600">{instMessage}</span> : null}
             </div>
@@ -424,248 +408,250 @@ export default function Attendance() {
 
         {scope === 'students' ? (
           <>
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Batch</label>
-            <select
-              value={batchFilter}
-              onChange={(e) => setBatchFilter(e.target.value)}
-              className="input"
-            >
-              <option value="all">All batches ({students.length})</option>
-              {batches.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-              <option value="">No batch set</option>
-            </select>
-          </div>
-          <div className="min-w-[180px] flex-1">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Search</label>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name..."
-              className="input w-full"
-            />
-          </div>
-          <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
-            Showing <span className="font-semibold text-slate-900">{visibleStudents.length}</span>
-            {' · '}
-            <span className="text-emerald-700">{counts.present} P</span>
-            {' · '}
-            <span className="text-amber-700">{counts.late} L</span>
-            {' · '}
-            <span className="text-red-600">{counts.absent} A</span>
-            {' · '}
-            <span className="text-indigo-700">{counts.holiday} H</span>
-          </div>
-        </div>
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label className="field-label">Batch</label>
+                <select
+                  value={batchFilter}
+                  onChange={(e) => setBatchFilter(e.target.value)}
+                  className="input"
+                >
+                  <option value="all">All batches ({students.length})</option>
+                  {batches.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                  <option value="">No batch set</option>
+                </select>
+              </div>
+              <div className="min-w-[180px] flex-1">
+                <label className="field-label">Search</label>
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search by name..."
+                  className="input w-full"
+                />
+              </div>
+              <div className="rounded-xl bg-slate-100 px-3.5 py-2.5 text-sm text-slate-600">
+                Showing <span className="font-semibold text-slate-900">{visibleStudents.length}</span>
+                {' · '}
+                <span className="text-emerald-700">{counts.present} present</span>
+                {' · '}
+                <span className="text-amber-700">{counts.late} late</span>
+                {' · '}
+                <span className="text-red-600">{counts.absent} absent</span>
+                {' · '}
+                <span className="text-indigo-700">{counts.holiday} holiday</span>
+              </div>
+            </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => markVisible('present')}
-            disabled={visibleStudents.length === 0}
-            className="btn btn-soft-green btn-sm"
-          >
-            Mark listed Present
-          </button>
-          <button
-            type="button"
-            onClick={() => markVisible('absent')}
-            disabled={visibleStudents.length === 0}
-            className="btn btn-soft-red btn-sm"
-          >
-            Mark listed Absent
-          </button>
-          <button
-            type="button"
-            onClick={() => markVisible('holiday')}
-            disabled={visibleStudents.length === 0}
-            className="btn btn-soft-indigo btn-sm"
-          >
-            Mark listed Holiday
-          </button>
-        </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => markVisible('present')}
+                disabled={visibleStudents.length === 0}
+                className="btn btn-soft-green btn-sm"
+              >
+                Mark listed Present
+              </button>
+              <button
+                type="button"
+                onClick={() => markVisible('absent')}
+                disabled={visibleStudents.length === 0}
+                className="btn btn-soft-red btn-sm"
+              >
+                Mark listed Absent
+              </button>
+              <button
+                type="button"
+                onClick={() => markVisible('holiday')}
+                disabled={visibleStudents.length === 0}
+                className="btn btn-soft-indigo btn-sm"
+              >
+                Mark listed Holiday
+              </button>
+            </div>
 
-        <div className="card overflow-x-auto">
-          <table className="w-full table-fixed sm:min-w-[560px] text-sm">
-            <colgroup>
-              <col className="w-[34%] sm:w-[28%]" />
-              <col className="hidden sm:table-column sm:w-[20%]" />
-              <col className="w-[66%] sm:w-[52%]" />
-            </colgroup>
-            <thead className="table-head">
-              <tr>
-                <th className="px-4 py-2.5 text-left">Student</th>
-                <th className="hidden px-4 py-2.5 text-left sm:table-cell">Batch</th>
-                <th className="px-4 py-2.5 text-left">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleStudents.map((s) => {
-                const current = marks[s._id] || 'present';
-                return (
-                  <tr key={s._id} className="border-t border-slate-100">
-                    <td className="px-4 py-2.5 align-middle font-medium text-slate-900">
-                      {s.name}
-                      <span className="block text-xs font-normal text-slate-500 sm:hidden">{s.batch || '—'}</span>
-                    </td>
-                    <td className="hidden px-4 py-2.5 align-middle text-slate-600 sm:table-cell">{s.batch || '—'}</td>
-                    <td className="px-4 py-2.5 align-middle">
-                      <div className="flex flex-wrap gap-2">
-                        {STATUS_OPTIONS.map((opt) => {
-                          const selected = current === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => setMark(s._id, opt.id)}
-                              className={`rounded-full px-3 py-1.5 text-xs font-medium transition sm:py-1 ${
-                                selected ? opt.active : opt.idle
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
-                        <button
-                          type="button"
-                          onClick={() => oneTapPresent(s._id)}
-                          className="btn btn-soft-green btn-sm"
-                          title="Save present immediately"
-                        >
-                          One-tap
-                        </button>
-                      </div>
-                    </td>
+            <div className="card overflow-x-auto">
+              <table className="w-full table-fixed sm:min-w-[560px] text-sm">
+                <colgroup>
+                  <col className="w-[34%] sm:w-[28%]" />
+                  <col className="hidden sm:table-column sm:w-[20%]" />
+                  <col className="w-[66%] sm:w-[52%]" />
+                </colgroup>
+                <thead className="table-head">
+                  <tr>
+                    <th className="px-4 py-2.5 text-left">Student</th>
+                    <th className="hidden px-4 py-2.5 text-left sm:table-cell">Batch</th>
+                    <th className="px-4 py-2.5 text-left">Status</th>
                   </tr>
-                );
-              })}
-              {visibleStudents.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-slate-500">
-                    {students.length === 0
-                      ? 'No active students.'
-                      : 'No students in this batch / search.'}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {visibleStudents.map((s) => {
+                    const current = marks[s._id] || 'present';
+                    return (
+                      <tr key={s._id} className="border-t border-slate-100">
+                        <td className="px-4 py-2.5 align-middle font-medium text-slate-900">
+                          {s.name}
+                          <span className="block text-xs font-normal text-slate-500 sm:hidden">
+                            {s.batch || '—'}
+                          </span>
+                        </td>
+                        <td className="hidden px-4 py-2.5 align-middle text-slate-600 sm:table-cell">
+                          {s.batch || '—'}
+                        </td>
+                        <td className="px-4 py-2.5 align-middle">
+                          <div className="flex flex-wrap gap-2">
+                            {STATUS_OPTIONS.map((opt) => {
+                              const selected = current === opt.id;
+                              return (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => setMark(s._id, opt.id)}
+                                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition sm:py-1 ${
+                                    selected ? opt.active : opt.idle
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              );
+                            })}
+                            <button
+                              type="button"
+                              onClick={() => oneTapPresent(s._id)}
+                              className="btn btn-soft-green btn-sm"
+                              title="Save present immediately"
+                            >
+                              One-tap
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {visibleStudents.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-6 text-center text-slate-500">
+                        {students.length === 0
+                          ? 'No active students.'
+                          : 'No students in this batch / search.'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving || visibleStudents.length === 0}
-            className="btn btn-primary"
-          >
-            {saving
-              ? 'Saving...'
-              : `Save ${visibleStudents.length} student${visibleStudents.length === 1 ? '' : 's'}`}
-          </button>
-          <span className="text-xs text-slate-500">
-            Saves only the list on screen — other batches stay as they are.
-          </span>
-          {message && <span className="w-full text-sm text-slate-600 sm:w-auto">{message}</span>}
-        </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={saving || visibleStudents.length === 0}
+                className="btn btn-primary"
+              >
+                {saving
+                  ? 'Saving...'
+                  : `Save ${visibleStudents.length} student${visibleStudents.length === 1 ? '' : 's'}`}
+              </button>
+              <span className="text-xs text-slate-500">
+                Saves only the list on screen — other batches stay as they are.
+              </span>
+              {message && <span className="w-full text-sm text-slate-600 sm:w-auto">{message}</span>}
+            </div>
           </>
         ) : null}
       </section>
 
       {scope === 'students' ? (
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Monthly student report</h2>
-            <p className="text-xs text-slate-500">
-              Holiday days are excluded from attendance percentage.
-            </p>
-          </div>
-          <input
-            type="month"
-            value={reportMonth}
-            onChange={(e) => setReportMonth(e.target.value)}
-            className="input"
-          />
-        </div>
-
-        {reportError && <div className="text-sm text-red-600">{reportError}</div>}
-        {reportLoading && <div className="text-sm text-slate-500">Loading report...</div>}
-
-        {!reportLoading && report && (
-          <div className="card overflow-x-auto">
-            <div className="border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-800">
-              {reportLabel} · {report.daysInMonth} calendar days
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">Monthly student report</h2>
+              <p className="text-xs text-slate-500">Holiday days are excluded from attendance percentage.</p>
             </div>
-            <table className="w-full min-w-[640px] table-fixed text-sm">
-              <colgroup>
-                <col className="w-[32%]" />
-                <col className="w-[12%]" />
-                <col className="w-[12%]" />
-                <col className="w-[12%]" />
-                <col className="w-[12%]" />
-                <col className="w-[20%]" />
-              </colgroup>
-              <thead className="table-head">
-                <tr>
-                  <th className="px-4 py-2.5 text-left">Student</th>
-                  <th className="px-2 py-2.5 text-center">Present</th>
-                  <th className="px-2 py-2.5 text-center">Late</th>
-                  <th className="px-2 py-2.5 text-center">Absent</th>
-                  <th className="px-2 py-2.5 text-center">Holiday</th>
-                  <th className="px-4 py-2.5 text-center">Attendance %</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.students.map((row) => (
-                  <tr key={row.studentId} className="border-t border-slate-100">
-                    <td className="px-4 py-2.5 text-left align-middle">
-                      <Link
-                        to={`/app/students/${row.studentId}`}
-                        className="font-medium text-slate-900 hover:underline"
-                      >
-                        {row.name}
-                      </Link>
-                      {(row.grade || row.batch) && (
-                        <div className="text-xs text-slate-500">
-                          {[row.grade, row.batch].filter(Boolean).join(' · ')}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-2 py-2.5 text-center align-middle font-medium text-emerald-700">
-                      {row.present}
-                    </td>
-                    <td className="px-2 py-2.5 text-center align-middle font-medium text-amber-700">
-                      {row.late}
-                    </td>
-                    <td className="px-2 py-2.5 text-center align-middle font-medium text-red-600">
-                      {row.absent}
-                    </td>
-                    <td className="px-2 py-2.5 text-center align-middle font-medium text-indigo-700">
-                      {row.holiday}
-                    </td>
-                    <td className="px-4 py-2.5 text-center align-middle font-semibold text-slate-900">
-                      {row.attendanceRate !== null ? `${row.attendanceRate}%` : '—'}
-                    </td>
-                  </tr>
-                ))}
-                {report.students.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
-                      No active students for this month.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+            <input
+              type="month"
+              value={reportMonth}
+              onChange={(e) => setReportMonth(e.target.value)}
+              className="input"
+            />
           </div>
-        )}
-      </section>
+
+          {reportError && <div className="text-sm text-red-600">{reportError}</div>}
+          {reportLoading && <div className="text-sm text-slate-500">Loading report...</div>}
+
+          {!reportLoading && report && (
+            <div className="card overflow-x-auto">
+              <div className="border-b border-slate-100 px-4 py-3 text-sm font-medium text-slate-800">
+                {reportLabel} · {report.daysInMonth} calendar days
+              </div>
+              <table className="w-full min-w-[640px] table-fixed text-sm">
+                <colgroup>
+                  <col className="w-[32%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[12%]" />
+                  <col className="w-[20%]" />
+                </colgroup>
+                <thead className="table-head">
+                  <tr>
+                    <th className="px-4 py-2.5 text-left">Student</th>
+                    <th className="px-2 py-2.5 text-center">Present</th>
+                    <th className="px-2 py-2.5 text-center">Late</th>
+                    <th className="px-2 py-2.5 text-center">Absent</th>
+                    <th className="px-2 py-2.5 text-center">Holiday</th>
+                    <th className="px-4 py-2.5 text-center">Attendance %</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.students.map((row) => (
+                    <tr key={row.studentId} className="border-t border-slate-100">
+                      <td className="px-4 py-2.5 text-left align-middle">
+                        <Link
+                          to={`/app/students/${row.studentId}`}
+                          className="font-medium text-slate-900 hover:underline"
+                        >
+                          {row.name}
+                        </Link>
+                        {(row.grade || row.batch) && (
+                          <div className="text-xs text-slate-500">
+                            {[row.grade, row.batch].filter(Boolean).join(' · ')}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-2 py-2.5 text-center align-middle font-medium text-emerald-700">
+                        {row.present}
+                      </td>
+                      <td className="px-2 py-2.5 text-center align-middle font-medium text-amber-700">
+                        {row.late}
+                      </td>
+                      <td className="px-2 py-2.5 text-center align-middle font-medium text-red-600">
+                        {row.absent}
+                      </td>
+                      <td className="px-2 py-2.5 text-center align-middle font-medium text-indigo-700">
+                        {row.holiday}
+                      </td>
+                      <td className="px-4 py-2.5 text-center align-middle font-semibold text-slate-900">
+                        {row.attendanceRate !== null ? `${row.attendanceRate}%` : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                  {report.students.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
+                        No active students for this month.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       ) : null}
     </div>
   );

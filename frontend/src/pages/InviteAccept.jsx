@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import BrandMark from '../components/BrandMark';
-import { BRAND_NAME } from '../constants/brand';
+import AuthLayout from '../components/AuthLayout';
 import { postAuthPath } from '../utils/postAuthPath';
 
 export default function InviteAccept() {
@@ -47,41 +46,44 @@ export default function InviteAccept() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <form onSubmit={accept} className="card w-full max-w-md p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <BrandMark className="h-8 w-8" />
-          <span className="font-display text-lg font-semibold">{BRAND_NAME}</span>
-        </div>
-        <h1 className="page-title">Accept invite</h1>
-        {preview && (
-          <p className="mt-1 text-sm text-slate-500">
+    <AuthLayout
+      title="Accept invite"
+      subtitle={
+        preview ? (
+          <>
             Join <strong>{preview.workspaceName}</strong> as {preview.role} ({preview.email})
-          </p>
-        )}
-        {error && <div className="alert alert-error mt-3">{error}</div>}
+          </>
+        ) : null
+      }
+    >
+      <form onSubmit={accept}>
+        {error && <div className="alert alert-error">{error}</div>}
         <div className="mt-4 space-y-3">
-          <input
-            placeholder="Your name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="input w-full"
-          />
-          <input
-            type="password"
-            placeholder={preview?.existingAccount ? 'Your current password' : 'Set password (min 8)'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="input w-full"
-          />
+          <label className="field-label">
+            Your name
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="input mt-1.5 w-full font-normal"
+            />
+          </label>
+          <label className="field-label">
+            {preview?.existingAccount ? 'Your current password' : 'Set password (min 8)'}
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="input mt-1.5 w-full font-normal"
+            />
+          </label>
           <button type="submit" className="btn btn-primary w-full">
             Join workspace
           </button>
-          <Link to="/login" className="block text-center text-xs text-slate-500 underline">
+          <Link to="/login" className="link-action block text-center">
             Back to login
           </Link>
         </div>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

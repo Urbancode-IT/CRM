@@ -22,7 +22,13 @@ const ThemeContext = createContext(null);
 /** "#964F4C" → "150 79 76" for Tailwind alpha support */
 function hexToRgbChannels(hex) {
   const raw = hex.replace('#', '');
-  const full = raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+  const full =
+    raw.length === 3
+      ? raw
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : raw;
   const n = Number.parseInt(full, 16);
   return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
 }
@@ -35,6 +41,8 @@ function applyThemeVars(colors) {
   });
   root.style.setProperty('--brand-sidebar', colors.sidebar);
   root.style.setProperty('--brand-sidebar-active', colors.sidebarActive);
+  root.style.setProperty('--brand-sidebar-active-bg', colors.sidebarActiveBg);
+  root.style.setProperty('--brand-sidebar-active-text', colors.sidebarActiveText);
   root.style.setProperty('--brand-sidebar-hover', colors.sidebarHover);
   root.style.setProperty('--brand-sidebar-text', colors.sidebarText);
   root.style.setProperty('--brand-sidebar-muted', colors.sidebarMuted);
@@ -117,9 +125,7 @@ function writeStored(key, value) {
 }
 
 export function ThemeProvider({ children }) {
-  const [themeId, setThemeIdState] = useState(() =>
-    readStored(THEME_STORAGE_KEY, DEFAULT_THEME_ID)
-  );
+  const [themeId, setThemeIdState] = useState(() => readStored(THEME_STORAGE_KEY, DEFAULT_THEME_ID));
   const [fontSizeId, setFontSizeIdState] = useState(() =>
     readStored(FONT_SIZE_STORAGE_KEY, DEFAULT_FONT_SIZE_ID)
   );
@@ -133,8 +139,9 @@ export function ThemeProvider({ children }) {
   const theme = useMemo(() => getThemeById(themeId), [themeId]);
   const fontSize = useMemo(() => getFontSizeById(fontSizeId), [fontSizeId]);
   const colors = useMemo(
-    () => resolveThemeColors(theme, appearanceId),
-    [theme, appearanceId]
+    // A light menu next to dark pages is glaring, so night mode always uses the dark menu.
+    () => resolveThemeColors(theme, resolvedMode === 'night' ? 'dark' : appearanceId),
+    [theme, appearanceId, resolvedMode]
   );
 
   useEffect(() => {

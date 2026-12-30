@@ -8,9 +8,12 @@ import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import PhoneInput from '../components/PhoneInput';
 import { TableSkeleton } from '../components/Skeleton';
-import { IconButton, PencilIcon, TrashIcon } from '../components/icons';
+import { IconButton, PencilIcon, TrashIcon, NavIcon } from '../components/icons';
 import { toastError, toastSuccess } from '../utils/toast';
 import { isValidNationalNumber, parseStoredPhone } from '../utils/phone';
+import PageHeader from '../components/PageHeader';
+import { NameCell } from '../components/Avatar';
+import StatusBadge from '../components/StatusBadge';
 
 const FIELD_TYPES = ['text', 'number', 'email', 'phone', 'date', 'dropdown', 'textarea'];
 const PAGE_SIZE = 25;
@@ -69,7 +72,10 @@ function parseCsv(text) {
       row[key] = (cells[i] || '').trim();
     });
     if (row.subjects && typeof row.subjects === 'string') {
-      row.subjects = row.subjects.split(',').map((s) => s.trim()).filter(Boolean);
+      row.subjects = row.subjects
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
     }
     if (row.monthlyFee != null && row.monthlyFee !== '') row.monthlyFee = Number(row.monthlyFee) || 0;
     return row;
@@ -283,13 +289,20 @@ export default function Students() {
       if (!raw) continue;
       const parsed = parseStoredPhone(raw, phoneCountry);
       if (!isValidNationalNumber(parsed.national, parsed.countryId)) {
-        setError(`${label}: enter a valid number for ${parsed.countryId === 'OTHER' ? 'the selected country' : parsed.countryId}`);
+        setError(
+          `${label}: enter a valid number for ${parsed.countryId === 'OTHER' ? 'the selected country' : parsed.countryId}`
+        );
         return;
       }
     }
     const payload = {
       ...form,
-      subjects: form.subjects ? form.subjects.split(',').map((s) => s.trim()).filter(Boolean) : [],
+      subjects: form.subjects
+        ? form.subjects
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [],
       monthlyFee: Number(form.monthlyFee) || 0,
       customValues: form.customValues || {},
     };
@@ -319,7 +332,10 @@ export default function Students() {
         required: fieldForm.required,
         options:
           fieldForm.type === 'dropdown'
-            ? fieldForm.options.split(',').map((s) => s.trim()).filter(Boolean)
+            ? fieldForm.options
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
             : [],
       });
       setFieldForm(emptyFieldForm);
@@ -403,11 +419,7 @@ export default function Students() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="page-title">Students</h1>
-          <p className="text-sm text-slate-500">{pageLabel}</p>
-        </div>
+      <PageHeader title="Students" subtitle={pageLabel}>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -420,25 +432,25 @@ export default function Students() {
           >
             Import CSV
           </button>
-          <button
-            onClick={() => (showForm ? (setShowForm(false), setEditingId(null), setShowAddField(false)) : openCreate())}
-            className="btn btn-primary"
-          >
-            {showForm ? 'Cancel' : 'Add student'}
+          <button onClick={openCreate} className="btn btn-primary">
+            <NavIcon name="plus" className="h-4 w-4" />
+            Add student
           </button>
         </div>
-      </div>
+      </PageHeader>
 
-      {showForm && (
-        <form
-          onSubmit={handleSubmit}
-          className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 md:grid-cols-3"
-        >
-          {error && (
-            <div className="alert alert-error col-span-full">
-              {error}
-            </div>
-          )}
+      <Modal
+        open={showForm}
+        size="lg"
+        title={editingId ? 'Edit student' : 'Add student'}
+        onClose={() => {
+          setShowForm(false);
+          setEditingId(null);
+          setShowAddField(false);
+        }}
+      >
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {error && <div className="alert alert-error col-span-full">{error}</div>}
           <Field label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
           <Field label="Student email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
           <PhoneInput
@@ -447,15 +459,27 @@ export default function Students() {
             defaultCountry={phoneCountry}
             onChange={(v) => setForm({ ...form, phone: v })}
           />
-          <Field label="Parent name" value={form.parentName} onChange={(v) => setForm({ ...form, parentName: v })} />
-          <Field label="Parent email" value={form.parentEmail} onChange={(v) => setForm({ ...form, parentEmail: v })} />
+          <Field
+            label="Parent name"
+            value={form.parentName}
+            onChange={(v) => setForm({ ...form, parentName: v })}
+          />
+          <Field
+            label="Parent email"
+            value={form.parentEmail}
+            onChange={(v) => setForm({ ...form, parentEmail: v })}
+          />
           <PhoneInput
             label="Parent phone"
             value={form.parentPhone}
             defaultCountry={phoneCountry}
             onChange={(v) => setForm({ ...form, parentPhone: v })}
           />
-          <Field label="Subjects (comma separated)" value={form.subjects} onChange={(v) => setForm({ ...form, subjects: v })} />
+          <Field
+            label="Subjects (comma separated)"
+            value={form.subjects}
+            onChange={(v) => setForm({ ...form, subjects: v })}
+          />
           <Field label="Grade / level" value={form.grade} onChange={(v) => setForm({ ...form, grade: v })} />
           <Field label="Batch" value={form.batch} onChange={(v) => setForm({ ...form, batch: v })} />
           <Field
@@ -464,9 +488,15 @@ export default function Students() {
             value={form.customValues?.dateOfBirth || ''}
             onChange={(v) => setCustomValue('dateOfBirth', v)}
           />
-          <Field label="Monthly fee" type="number" value={form.monthlyFee} onChange={(v) => setForm({ ...form, monthlyFee: v })} required />
+          <Field
+            label="Monthly fee"
+            type="number"
+            value={form.monthlyFee}
+            onChange={(v) => setForm({ ...form, monthlyFee: v })}
+            required
+          />
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Branch</label>
+            <label className="field-label">Branch</label>
             <select
               value={form.customValues?.branchId || ''}
               onChange={(e) => setCustomValue('branchId', e.target.value)}
@@ -481,7 +511,7 @@ export default function Students() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Status</label>
+            <label className="field-label">Status</label>
             <select
               value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value })}
@@ -506,11 +536,7 @@ export default function Students() {
           {canManageFields && (
             <div className="col-span-full space-y-2 border-t border-brand-50 pt-3">
               {!showAddField ? (
-                <button
-                  type="button"
-                  onClick={() => setShowAddField(true)}
-                  className="btn btn-secondary"
-                >
+                <button type="button" onClick={() => setShowAddField(true)} className="btn btn-secondary">
                   + Add field
                 </button>
               ) : (
@@ -580,17 +606,13 @@ export default function Students() {
               {editingId ? 'Update student' : 'Save student'}
             </button>
             {editingId && (
-              <button
-                type="button"
-                onClick={() => setDeleteId(editingId)}
-                className="btn btn-soft-red"
-              >
+              <button type="button" onClick={() => setDeleteId(editingId)} className="btn btn-soft-red">
                 Delete student
               </button>
             )}
           </div>
         </form>
-      )}
+      </Modal>
 
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -658,11 +680,7 @@ export default function Students() {
           onAction={search || statusFilter ? undefined : openCreate}
         >
           {!search && !statusFilter ? (
-            <button
-              type="button"
-              onClick={() => setImportOpen(true)}
-              className="link-action mt-2"
-            >
+            <button type="button" onClick={() => setImportOpen(true)} className="link-action mt-2">
               Import CSV instead
             </button>
           ) : null}
@@ -686,7 +704,11 @@ export default function Students() {
                   ].map(([key, label]) => (
                     <th key={label} className="px-4 py-2">
                       {key ? (
-                        <button type="button" onClick={() => toggleSort(key)} className="hover:text-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(key)}
+                          className="hover:text-slate-800"
+                        >
                           {label}
                           {sort === key ? (order === 'asc' ? ' ↑' : ' ↓') : ''}
                         </button>
@@ -701,22 +723,18 @@ export default function Students() {
                 {students.map((s) => (
                   <tr key={s._id} className="border-t border-brand-50 hover:bg-brand-50/70">
                     <td className="px-4 py-2">
-                      <Link to={`/app/students/${s._id}`} className="font-medium text-slate-900 hover:underline">
-                        {s.name}
-                      </Link>
+                      <NameCell name={s.name} sub={s.phone || s.parentPhone}>
+                        <Link to={`/app/students/${s._id}`} className="hover:underline">
+                          {s.name}
+                        </Link>
+                      </NameCell>
                     </td>
                     <td className="px-4 py-2">{s.grade || '-'}</td>
                     <td className="px-4 py-2">{s.batch || '-'}</td>
                     <td className="px-4 py-2">{(s.subjects || []).join(', ') || '-'}</td>
                     <td className="px-4 py-2">{formatMoney(s.monthlyFee, user?.currencyLocale)}</td>
                     <td className="px-4 py-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs ${
-                          s.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-100 text-slate-500'
-                        }`}
-                      >
-                        {s.status}
-                      </span>
+                      <StatusBadge status={s.status} />
                     </td>
                     <td className="px-4 py-2">
                       <div className="flex items-center gap-1">
@@ -783,12 +801,7 @@ export default function Students() {
               Close
             </button>
             {importResult?.dryRun && importResult.valid > 0 ? (
-              <button
-                type="button"
-                disabled={importBusy}
-                onClick={confirmImport}
-                className="btn btn-primary"
-              >
+              <button type="button" disabled={importBusy} onClick={confirmImport} className="btn btn-primary">
                 {importBusy ? 'Importing…' : `Import ${importResult.valid} rows`}
               </button>
             ) : null}
@@ -796,8 +809,8 @@ export default function Students() {
         }
       >
         <p className="text-sm text-slate-500">
-          Headers supported: name, email, phone, parentName, parentEmail, parentPhone, subjects, grade,
-          batch, monthlyFee, status, notes.
+          Headers supported: name, email, phone, parentName, parentEmail, parentPhone, subjects, grade, batch,
+          monthlyFee, status, notes.
         </p>
         <input
           type="file"
@@ -829,7 +842,7 @@ export default function Students() {
 function Field({ label, value, onChange, type = 'text', required = false, maxLength, inputMode }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
+      <label className="field-label">{label}</label>
       <input
         type={type}
         required={required}
@@ -849,12 +862,18 @@ function CustomFieldInput({ field, value, onChange, onDelete, busy }) {
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label className="block text-xs font-medium text-slate-600">
+        <label className="field-label mb-0">
           {field.name}
           {field.required ? ' *' : ''}
         </label>
         {onDelete ? (
-          <IconButton label="Remove field" tone="danger" disabled={busy} onClick={onDelete} className="h-6 w-6">
+          <IconButton
+            label="Remove field"
+            tone="danger"
+            disabled={busy}
+            onClick={onDelete}
+            className="h-6 w-6"
+          >
             <TrashIcon className="h-3.5 w-3.5" />
           </IconButton>
         ) : null}
@@ -883,7 +902,15 @@ function CustomFieldInput({ field, value, onChange, onDelete, busy }) {
         </select>
       ) : (
         <input
-          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : field.type === 'email' ? 'email' : 'text'}
+          type={
+            field.type === 'number'
+              ? 'number'
+              : field.type === 'date'
+                ? 'date'
+                : field.type === 'email'
+                  ? 'email'
+                  : 'text'
+          }
           required={field.required}
           value={value}
           onChange={(e) => onChange(e.target.value)}

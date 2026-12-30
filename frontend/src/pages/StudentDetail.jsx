@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../services/api';
+import Avatar from '../components/Avatar';
+import StatusBadge from '../components/StatusBadge';
+import { NavIcon } from '../components/icons';
 
 export default function StudentDetail() {
   const { id } = useParams();
@@ -48,17 +51,24 @@ export default function StudentDetail() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link to="/app/students" className="text-sm text-slate-700 hover:underline">
-          &larr; Back to students
+        <Link to="/app/students" className="link-action inline-flex items-center gap-1.5">
+          <NavIcon name="back" className="h-4 w-4" />
+          Back to students
         </Link>
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="page-title">{student.name}</h1>
-            <p className="text-sm text-slate-500">
-              {student.grade || 'No grade set'}
-              {student.batch ? ` · Batch: ${student.batch}` : ''} ·{' '}
-              {(student.subjects || []).join(', ') || 'No subjects set'}
-            </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-4">
+            <Avatar name={student.name} className="h-14 w-14 text-lg" />
+            <div className="min-w-0">
+              <h1 className="page-title flex flex-wrap items-center gap-3">
+                {student.name}
+                <StatusBadge status={student.status} />
+              </h1>
+              <p className="text-sm text-slate-500">
+                {student.grade || 'No grade set'}
+                {student.batch ? ` · Batch: ${student.batch}` : ''} ·{' '}
+                {(student.subjects || []).join(', ') || 'No subjects set'}
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -69,7 +79,7 @@ export default function StudentDetail() {
                 window.open(url, '_blank', 'noopener');
                 setTimeout(() => URL.revokeObjectURL(url), 60_000);
               }}
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary"
             >
               Certificate PDF
             </button>
@@ -81,7 +91,7 @@ export default function StudentDetail() {
                 window.open(url, '_blank', 'noopener');
                 setTimeout(() => URL.revokeObjectURL(url), 60_000);
               }}
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary"
             >
               ID card PDF
             </button>
@@ -91,13 +101,16 @@ export default function StudentDetail() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <InfoCard title="Contact">
-          <p>Student: {student.email || '-'} / {student.phone || '-'}</p>
+          <p>
+            Student: {student.email || '-'} / {student.phone || '-'}
+          </p>
           <p>Parent: {student.parentName || '-'}</p>
-          <p>{student.parentEmail || '-'} / {student.parentPhone || '-'}</p>
+          <p>
+            {student.parentEmail || '-'} / {student.parentPhone || '-'}
+          </p>
         </InfoCard>
         <InfoCard title="Fees">
-          <p>Monthly fee: {student.monthlyFee}</p>
-          <p>Status: {student.status}</p>
+          <p>Monthly fee: ₹{Number(student.monthlyFee || 0).toLocaleString('en-IN')}</p>
         </InfoCard>
         <InfoCard title="Attendance (last 30 records)">
           <p>{attendanceRate !== null ? `${attendanceRate}% present` : 'No records yet'}</p>
@@ -105,10 +118,8 @@ export default function StudentDetail() {
       </div>
 
       {family && (family.students || []).length > 1 ? (
-        <section className="card p-4">
-          <h2 className="section-title mb-2">
-            Family / siblings · {family.label}
-          </h2>
+        <section className="card p-5">
+          <h2 className="section-title mb-2">Family / siblings · {family.label}</h2>
           <p className="mb-2 text-xs text-slate-500">
             Shared parent contact · unpaid family total: ₹
             {Number(family.unpaidTotal || 0).toLocaleString('en-IN')}
@@ -128,14 +139,10 @@ export default function StudentDetail() {
         </section>
       ) : null}
 
-      <section className="card p-4">
+      <section className="card p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="section-title">AI progress analysis</h2>
-          <button
-            onClick={runAnalysis}
-            disabled={analyzing}
-            className="btn btn-primary btn-sm"
-          >
+          <button onClick={runAnalysis} disabled={analyzing} className="btn btn-primary btn-sm">
             {analyzing ? 'Analyzing...' : 'Run analysis'}
           </button>
         </div>
@@ -149,48 +156,59 @@ export default function StudentDetail() {
           </div>
         )}
         {!analysis && !analysisError && (
-          <p className="text-sm text-slate-500">Run analysis to get an AI-generated progress summary and suggestions.</p>
+          <p className="text-sm text-slate-500">
+            Run analysis to get an AI-generated progress summary and suggestions.
+          </p>
         )}
       </section>
 
-      <section className="card overflow-x-auto p-4">
-        <h2 className="section-title mb-3">Payment history</h2>
+      <section className="card overflow-x-auto">
+        <h2 className="section-title p-5 pb-3">Payment history</h2>
         <table className="w-full text-sm">
           <thead className="table-head">
             <tr>
-              <th className="py-1">Period</th>
-              <th className="py-1">Amount</th>
-              <th className="py-1">Status</th>
-              <th className="py-1">Due</th>
-              <th className="py-1">Paid</th>
+              <th className="px-4">Period</th>
+              <th className="px-4">Amount</th>
+              <th className="px-4">Status</th>
+              <th className="px-4">Due</th>
+              <th className="px-4">Paid</th>
             </tr>
           </thead>
           <tbody>
             {payments.map((p) => (
               <tr key={p._id} className="border-t border-slate-100">
-                <td className="py-1">{p.month}/{p.year}</td>
-                <td className="py-1">{p.amount}</td>
-                <td className="py-1">
-                  <StatusPill status={p.status} />
+                <td className="px-4">
+                  {p.month}/{p.year}
                 </td>
-                <td className="py-1">{new Date(p.dueDate).toLocaleDateString()}</td>
-                <td className="py-1">{p.paidDate ? new Date(p.paidDate).toLocaleDateString() : '-'}</td>
+                <td className="px-4">₹{Number(p.amount || 0).toLocaleString('en-IN')}</td>
+                <td className="px-4">
+                  <StatusBadge status={p.status} />
+                </td>
+                <td className="px-4">{new Date(p.dueDate).toLocaleDateString()}</td>
+                <td className="px-4">{p.paidDate ? new Date(p.paidDate).toLocaleDateString() : '-'}</td>
               </tr>
             ))}
             {payments.length === 0 && (
-              <tr><td colSpan={5} className="py-4 text-center text-slate-500">No payment records yet.</td></tr>
+              <tr>
+                <td colSpan={5} className="empty-row">
+                  No payment records yet.
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </section>
 
-      <section className="card p-4">
+      <section className="card p-5">
         <h2 className="section-title mb-3">Tasks</h2>
         <ul className="flex flex-col gap-2 text-sm">
           {tasks.map((t) => (
-            <li key={t._id} className="flex items-center justify-between border-t border-slate-100 pt-2 first:border-t-0 first:pt-0">
+            <li
+              key={t._id}
+              className="flex items-center justify-between border-t border-slate-100 pt-2 first:border-t-0 first:pt-0"
+            >
               <span>{t.title}</span>
-              <StatusPill status={t.status} />
+              <StatusBadge status={t.status} />
             </li>
           ))}
           {tasks.length === 0 && <p className="text-slate-500">No tasks yet.</p>}
@@ -202,27 +220,9 @@ export default function StudentDetail() {
 
 function InfoCard({ title, children }) {
   return (
-    <div className="card p-4">
-      <h3 className="mb-2 text-xs font-semibold text-slate-500">{title}</h3>
-      <div className="text-sm text-slate-700">{children}</div>
+    <div className="card p-5">
+      <h3 className="section-title mb-2">{title}</h3>
+      <div className="space-y-1 break-words text-sm text-slate-700">{children}</div>
     </div>
-  );
-}
-
-const STATUS_COLORS = {
-  paid: 'bg-emerald-50 text-emerald-700',
-  completed: 'bg-emerald-50 text-emerald-700',
-  present: 'bg-emerald-50 text-emerald-700',
-  pending: 'bg-amber-50 text-amber-700',
-  in_progress: 'bg-amber-50 text-amber-700',
-  overdue: 'bg-red-50 text-red-600',
-  absent: 'bg-red-50 text-red-600',
-};
-
-function StatusPill({ status }) {
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_COLORS[status] || 'bg-brand-100 text-slate-500'}`}>
-      {status}
-    </span>
   );
 }

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import BrandMark from '../components/BrandMark';
-import { BRAND_NAME } from '../constants/brand';
+import AuthLayout from '../components/AuthLayout';
 import { postAuthPath } from '../utils/postAuthPath';
 
 const TIME_ZONES = [
@@ -73,153 +72,97 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen bg-brand-100">
-      <div className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-8 px-4 py-10 lg:flex-row lg:items-stretch lg:gap-0">
-        <aside className="flex flex-1 flex-col justify-between rounded-2xl bg-brand-700 p-8 text-white lg:rounded-r-none lg:px-10">
-          <div>
-            <div className="mb-10 flex items-center gap-3">
-              <BrandMark className="h-9 w-9" />
-              <span className="font-display text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
-            </div>
-            <p className="text-sm font-medium text-brand-100">Account setup</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Hi {user.name}</h1>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-brand-100">
-              Set your institute details once. {BRAND_NAME} uses them for student fees, attendance,
-              and class reports.
-            </p>
-          </div>
-          <ul className="mt-10 space-y-3 text-sm text-brand-100">
-            <li className="flex gap-2">
-              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
-              Students &amp; batches
-            </li>
-            <li className="flex gap-2">
-              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
-              Monthly fee tracking
-            </li>
-            <li className="flex gap-2">
-              <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
-              Attendance &amp; tasks
-            </li>
-          </ul>
-        </aside>
+    <AuthLayout
+      wide
+      title={`Hi ${user.name}`}
+      subtitle="Set your institute details once. They are used for student fees, attendance and class reports."
+    >
+      <form onSubmit={handleSubmit} noValidate>
+        {error && <div className="alert alert-error mb-4">{error}</div>}
 
-        <form
-          onSubmit={handleSubmit}
-          className="card w-full max-w-md self-center p-7 lg:max-w-none lg:flex-1 lg:rounded-l-none lg:self-stretch lg:p-10"
-          noValidate
+        <label className="field-label">Institute / class name</label>
+        <input
+          type="text"
+          value={instituteName}
+          onChange={(e) => setInstituteName(e.target.value)}
+          onBlur={() => setTouched(true)}
+          placeholder="e.g. Bright Minds Tuition / AquaSwim Academy"
+          className={`input w-full ${showNameError ? 'border-red-400 focus:border-red-400' : ''}`}
+        />
+        {showNameError && <p className="mt-1 text-xs text-red-600">Institute name is required.</p>}
+
+        <label className="field-label mt-4">Student count</label>
+        <input
+          type="number"
+          min="0"
+          value={studentCount}
+          onChange={(e) => setStudentCount(e.target.value)}
+          placeholder="Optional"
+          className="input mb-4 w-full"
+        />
+
+        <label className="field-label">Business category</label>
+        <select
+          value={businessCategory}
+          onChange={(e) => setBusinessCategory(e.target.value)}
+          className="input mb-4 w-full"
         >
-          <h2 className="mb-1 text-lg font-semibold text-slate-900">Institute setup</h2>
-          <p className="mb-6 text-sm text-slate-500">Required to open your tuition dashboard.</p>
+          <option value="tuition">Tuition / Coaching</option>
+          <option value="swimming">Swimming class</option>
+          <option value="dance">Dance class</option>
+          <option value="music">Music / Instrument class</option>
+          <option value="sports">Sports / Fitness class</option>
+          <option value="school">School / Education</option>
+          <option value="training">Training Institute</option>
+          <option value="service">Service Business</option>
+          <option value="other">Other</option>
+        </select>
 
-          {error && (
-            <div className="alert alert-error mb-4">{error}</div>
-          )}
+        <label className="field-label">Time zone</label>
+        <select value={timeZone} onChange={(e) => setTimeZone(e.target.value)} className="input mb-4 w-full">
+          {TIME_ZONES.map((tz) => (
+            <option key={tz.value} value={tz.value}>
+              {tz.label}
+            </option>
+          ))}
+        </select>
 
-          <label className="mb-1 block text-xs font-medium text-slate-600">Institute / class name</label>
+        <label className="field-label">Language</label>
+        <select value={language} onChange={(e) => setLanguage(e.target.value)} className="input mb-4 w-full">
+          {LANGUAGES.map((lang) => (
+            <option key={lang.value} value={lang.value}>
+              {lang.label}
+            </option>
+          ))}
+        </select>
+
+        <label className="field-label">Currency</label>
+        <select
+          value={currencyLocale}
+          onChange={(e) => setCurrencyLocale(e.target.value)}
+          className="input mb-5 w-full"
+        >
+          {CURRENCIES.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+
+        <label className="mb-6 flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
           <input
-            type="text"
-            value={instituteName}
-            onChange={(e) => setInstituteName(e.target.value)}
-            onBlur={() => setTouched(true)}
-            placeholder="e.g. Bright Minds Tuition / AquaSwim Academy"
-            className={`w-full rounded-md border px-3 py-2.5 text-sm outline-none transition ${
-              showNameError
-                ? 'border-red-400 focus:border-red-400'
-                : 'border-brand-200 focus:border-brand-500'
-            }`}
+            type="checkbox"
+            checked={loadSample}
+            onChange={(e) => setLoadSample(e.target.checked)}
+            className="h-4 w-4 rounded border-brand-200 text-brand-600 focus:ring-brand-500"
           />
-          {showNameError && (
-            <p className="mt-1 text-xs text-red-600">Institute name is required.</p>
-          )}
+          Load sample student data
+        </label>
 
-          <label className="mb-1 mt-4 block text-xs font-medium text-slate-600">
-            Student count
-          </label>
-          <input
-            type="number"
-            min="0"
-            value={studentCount}
-            onChange={(e) => setStudentCount(e.target.value)}
-            placeholder="Optional"
-            className="input mb-4 w-full"
-          />
-
-          <label className="mb-1 block text-xs font-medium text-slate-600">Business category</label>
-          <select
-            value={businessCategory}
-            onChange={(e) => setBusinessCategory(e.target.value)}
-            className="input mb-4 w-full"
-          >
-            <option value="tuition">Tuition / Coaching</option>
-            <option value="swimming">Swimming class</option>
-            <option value="dance">Dance class</option>
-            <option value="music">Music / Instrument class</option>
-            <option value="sports">Sports / Fitness class</option>
-            <option value="school">School / Education</option>
-            <option value="training">Training Institute</option>
-            <option value="service">Service Business</option>
-            <option value="other">Other</option>
-          </select>
-
-          <label className="mb-1 block text-xs font-medium text-slate-600">Time zone</label>
-          <select
-            value={timeZone}
-            onChange={(e) => setTimeZone(e.target.value)}
-            className="input mb-4 w-full"
-          >
-            {TIME_ZONES.map((tz) => (
-              <option key={tz.value} value={tz.value}>
-                {tz.label}
-              </option>
-            ))}
-          </select>
-
-          <label className="mb-1 block text-xs font-medium text-slate-600">Language</label>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            className="input mb-4 w-full"
-          >
-            {LANGUAGES.map((lang) => (
-              <option key={lang.value} value={lang.value}>
-                {lang.label}
-              </option>
-            ))}
-          </select>
-
-          <label className="mb-1 block text-xs font-medium text-slate-600">Currency</label>
-          <select
-            value={currencyLocale}
-            onChange={(e) => setCurrencyLocale(e.target.value)}
-            className="input mb-5 w-full"
-          >
-            {CURRENCIES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-
-          <label className="mb-6 flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={loadSample}
-              onChange={(e) => setLoadSample(e.target.checked)}
-              className="h-4 w-4 rounded border-brand-200 text-brand-600 focus:ring-brand-500"
-            />
-            Load sample student data
-          </label>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="btn btn-primary w-full"
-          >
-            {submitting ? 'Saving...' : 'Continue'}
-          </button>
-        </form>
-      </div>
-    </div>
+        <button type="submit" disabled={submitting} className="btn btn-primary w-full">
+          {submitting ? 'Saving...' : 'Continue'}
+        </button>
+      </form>
+    </AuthLayout>
   );
 }

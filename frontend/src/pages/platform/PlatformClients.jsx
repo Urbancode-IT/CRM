@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
+import PageHeader from '../../components/PageHeader';
+import AddDialog from '../../components/AddDialog';
+import { NameCell } from '../../components/Avatar';
 
 const CLIENT_FIELDS = [
   { key: 'name', label: 'Business name', required: true },
@@ -57,6 +60,7 @@ export default function PlatformClients() {
       if (id) navigate(`/platform/clients/${id}`);
     } catch (err) {
       setError(err.response?.data?.message || 'Could not create client');
+      return false;
     }
   }
 
@@ -75,14 +79,17 @@ export default function PlatformClients() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="page-title">Clients</h1>
-        <p className="page-subtitle">
-          Click a client to open full Super Admin setup: database, integrations, modules, and billing.
-        </p>
-      </div>
+      <PageHeader
+        title="Clients"
+        subtitle="Click a client to open full Super Admin setup: database, integrations, modules, and billing."
+      />
       <div className="flex flex-wrap gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="input" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search clients"
+          className="input"
+        />
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input">
           <option value="">All statuses</option>
           <option value="active">Active</option>
@@ -92,8 +99,7 @@ export default function PlatformClients() {
       {error ? <p className="alert alert-error">{error}</p> : null}
       {message ? <p className="alert alert-success">{message}</p> : null}
 
-      <form onSubmit={createClient} className="card grid gap-4 p-5 md:grid-cols-3">
-        <h2 className="section-title md:col-span-3">Add a client</h2>
+      <AddDialog label="Add client" submitLabel="Add client" error={error} onSubmit={createClient}>
         {CLIENT_FIELDS.map(({ key, label, required }) => (
           <label key={key} className="field-label">
             {label}
@@ -120,12 +126,7 @@ export default function PlatformClients() {
             ))}
           </select>
         </label>
-        <div className="flex justify-end md:col-span-3">
-          <button type="submit" className="btn btn-primary">
-            Add client
-          </button>
-        </div>
-      </form>
+      </AddDialog>
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
@@ -147,14 +148,15 @@ export default function PlatformClients() {
                 onClick={() => navigate(`/platform/clients/${client.id}`)}
               >
                 <td className="px-4 py-3">
-                  <Link
-                    to={`/platform/clients/${client.id}`}
-                    className="font-medium text-slate-900 underline-offset-2 hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {client.name}
-                  </Link>
-                  <div className="text-xs text-slate-500">{client.owner?.email}</div>
+                  <NameCell name={client.name} sub={client.owner?.email}>
+                    <Link
+                      to={`/platform/clients/${client.id}`}
+                      className="underline-offset-2 hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {client.name}
+                    </Link>
+                  </NameCell>
                 </td>
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   <select
@@ -182,10 +184,18 @@ export default function PlatformClients() {
                   <Link to={`/platform/clients/${client.id}`} className="link-action">
                     Open
                   </Link>
-                  <button type="button" className="link-danger" onClick={(e) => setStatus(client.id, 'suspended', e)}>
+                  <button
+                    type="button"
+                    className="link-danger"
+                    onClick={(e) => setStatus(client.id, 'suspended', e)}
+                  >
                     Suspend
                   </button>
-                  <button type="button" className="link-action" onClick={(e) => setStatus(client.id, 'active', e)}>
+                  <button
+                    type="button"
+                    className="link-action"
+                    onClick={(e) => setStatus(client.id, 'active', e)}
+                  >
                     Activate
                   </button>
                 </td>
@@ -194,7 +204,9 @@ export default function PlatformClients() {
             {!clients.length ? (
               <tr>
                 <td colSpan={6} className="px-4 py-12 text-center text-sm text-slate-500">
-                  {q || statusFilter ? 'No clients match these filters.' : 'No clients yet. Add the first one above.'}
+                  {q || statusFilter
+                    ? 'No clients match these filters.'
+                    : 'No clients yet. Add the first one with the Add client button.'}
                 </td>
               </tr>
             ) : null}

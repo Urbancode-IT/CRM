@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
+import { DoneMessage, PublicLayout } from '../components/AuthLayout';
 
 function apiBase() {
   const configured = import.meta.env.VITE_API_URL;
@@ -39,11 +40,16 @@ export default function PublicAttendanceCheckIn() {
     const list = preview?.students || [];
     const q = search.trim().toLowerCase();
     if (!q) return list;
-    return list.filter((s) => String(s.name || '').toLowerCase().includes(q));
+    return list.filter((s) =>
+      String(s.name || '')
+        .toLowerCase()
+        .includes(q)
+    );
   }, [preview, search]);
 
   async function submit() {
-    const studentId = picked || (preview?.mode === 'student' ? preview.students?.[0]?._id || preview.students?.[0]?.id : '');
+    const studentId =
+      picked || (preview?.mode === 'student' ? preview.students?.[0]?._id || preview.students?.[0]?.id : '');
     if (!studentId) {
       setError('Pick a student');
       return;
@@ -64,64 +70,62 @@ export default function PublicAttendanceCheckIn() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 px-4 py-10">
-      <div className="card mx-auto w-full max-w-md p-5">
-        <p className="text-xs font-semibold text-slate-500">Attendance check-in</p>
-        <h1 className="page-title mt-1">
-          {preview?.tenant?.name || 'Class check-in'}
-        </h1>
-        {preview?.date ? <p className="mt-1 text-sm text-slate-500">Date: {preview.date}</p> : null}
-
-        {error ? <div className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div> : null}
-        {done ? (
-          <div className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{done}</div>
-        ) : (
-          <>
-            {preview?.mode === 'day' ? (
-              <div className="mt-4 space-y-3">
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search your name"
-                  className="input w-full"
-                />
-                <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-100">
-                  {students.map((s) => {
-                    const id = s._id || s.id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setPicked(id)}
-                        className={`flex w-full items-center justify-between border-b border-slate-50 px-3 py-2 text-left text-sm ${
-                          picked === id ? 'bg-brand-50 text-brand-900' : 'hover:bg-slate-50'
-                        }`}
-                      >
-                        <span className="font-medium">{s.name}</span>
-                        <span className="text-xs text-slate-400">{s.batch || s.grade || ''}</span>
-                      </button>
-                    );
-                  })}
-                  {students.length === 0 ? (
-                    <p className="px-3 py-4 text-sm text-slate-500">No matching students.</p>
-                  ) : null}
-                </div>
+    <PublicLayout
+      eyebrow="Attendance check-in"
+      icon="check"
+      title={preview?.tenant?.name || 'Class check-in'}
+      subtitle={preview?.date ? `Date: ${preview.date}` : null}
+    >
+      {error ? <div className="alert alert-error mb-4">{error}</div> : null}
+      {done ? (
+        <DoneMessage title={done} />
+      ) : (
+        <>
+          {preview?.mode === 'day' ? (
+            <div className="mt-4 space-y-3">
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search your name"
+                aria-label="Search your name"
+                className="input w-full"
+              />
+              <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200">
+                {students.map((s) => {
+                  const id = s._id || s.id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setPicked(id)}
+                      className={`flex w-full items-center justify-between border-b border-slate-100 px-4 py-3 text-left last:border-b-0 text-sm ${
+                        picked === id ? 'bg-brand-50 text-brand-900' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="font-medium">{s.name}</span>
+                      <span className="text-xs text-slate-400">{s.batch || s.grade || ''}</span>
+                    </button>
+                  );
+                })}
+                {students.length === 0 ? (
+                  <p className="px-3 py-4 text-sm text-slate-500">No matching students.</p>
+                ) : null}
               </div>
-            ) : null}
+            </div>
+          ) : null}
 
-            {preview ? (
-              <button
-                type="button"
-                disabled={busy || !preview}
-                onClick={submit}
-                className="btn btn-primary mt-4 w-full"
-              >
-                {busy ? 'Marking…' : 'Mark me present'}
-              </button>
-            ) : null}
-          </>
-        )}
-      </div>
-    </div>
+          {preview ? (
+            <button
+              type="button"
+              disabled={busy || !preview}
+              onClick={submit}
+              className="btn btn-primary mt-4 w-full"
+            >
+              {busy ? 'Marking…' : 'Mark me present'}
+            </button>
+          ) : null}
+        </>
+      )}
+    </PublicLayout>
   );
 }

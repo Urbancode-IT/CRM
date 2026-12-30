@@ -20,21 +20,14 @@ export default function ConfirmDialog({
       }}
       footer={
         <>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onClose}
-            className="btn btn-secondary"
-          >
+          <button type="button" disabled={busy} onClick={onClose} className="btn btn-secondary">
             {cancelLabel}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`rounded-md px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 ${
-              danger ? 'bg-red-600 hover:bg-red-700' : 'bg-brand-600 hover:bg-brand-700'
-            }`}
+            className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`}
           >
             {busy ? 'Please wait...' : confirmLabel}
           </button>

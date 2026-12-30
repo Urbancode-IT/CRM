@@ -7,6 +7,8 @@ import EditDialog from '../../components/EditDialog';
 import ClientModulesPanel from './ClientModulesPanel';
 import DatabaseConfigPanel from './DatabaseConfigPanel';
 import IntegrationConfigPanel from './IntegrationConfigPanel';
+import Avatar from '../../components/Avatar';
+import { NavIcon } from '../../components/icons';
 
 const CLIENT_FIELDS = [
   { key: 'name', label: 'Business name', required: true, wide: true },
@@ -70,10 +72,12 @@ export default function PlatformClientDetail() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to="/platform/clients" className="link-action">
+          <Link to="/platform/clients" className="link-action inline-flex items-center gap-1.5">
+            <NavIcon name="back" className="h-4 w-4" />
             Back to clients
           </Link>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Avatar name={client.name} className="h-12 w-12 text-base" />
             <h1 className="page-title">{client.name}</h1>
             <StatusBadge status={client.status} />
           </div>
@@ -97,13 +101,19 @@ export default function PlatformClientDetail() {
       {message ? <p className="alert alert-success">{message}</p> : null}
 
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900">Overview</h2>
+        <h2 className="font-display text-xl font-bold text-slate-900">Overview</h2>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <Info label="Status" value={<StatusBadge status={client.status} />} />
           <Info label="Plan" value={client.subscription?.plan?.name || '—'} />
           <Info label="Subscription" value={<StatusBadge status={client.subscription?.status} />} />
-          <Info label="Database" value={<StatusBadge status={client.database?.statusLabel || 'Not Configured'} />} />
-          <Info label="Owner" value={[client.owner?.name, client.owner?.email].filter(Boolean).join(' · ') || '—'} />
+          <Info
+            label="Database"
+            value={<StatusBadge status={client.database?.statusLabel || 'Not Configured'} />}
+          />
+          <Info
+            label="Owner"
+            value={[client.owner?.name, client.owner?.email].filter(Boolean).join(' · ') || '—'}
+          />
           <Info label="Phone" value={client.owner?.phone || '—'} />
           <Info label="Address" value={client.owner?.address || '—'} />
           <Info label="Slug" value={client.slug || '—'} />
@@ -111,7 +121,7 @@ export default function PlatformClientDetail() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900">Database</h2>
+        <h2 className="font-display text-xl font-bold text-slate-900">Database</h2>
         <DatabaseConfigPanel
           tenantId={client.id}
           database={client.database}
@@ -121,7 +131,7 @@ export default function PlatformClientDetail() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900">Integrations</h2>
+        <h2 className="font-display text-xl font-bold text-slate-900">Integrations</h2>
         <IntegrationConfigPanel tenantId={client.id} onChanged={load} />
         {integrationRows.length ? (
           <div className="card p-4">
@@ -144,7 +154,7 @@ export default function PlatformClientDetail() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-base font-bold text-slate-900">Modules and billing</h2>
+        <h2 className="font-display text-xl font-bold text-slate-900">Modules and billing</h2>
         <ClientModulesPanel tenantId={client.id} current={client.modules || []} onChanged={load} />
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-secondary" onClick={() => setSubscription('active')}>
@@ -195,7 +205,7 @@ export default function PlatformClientDetail() {
 function Info({ label, value }) {
   return (
     <div className="card p-4">
-      <div className="text-xs font-semibold text-slate-500">{label}</div>
+      <div className="text-[13px] font-semibold text-slate-500">{label}</div>
       <div className="mt-1.5 break-words text-sm font-semibold text-slate-900">{value}</div>
     </div>
   );

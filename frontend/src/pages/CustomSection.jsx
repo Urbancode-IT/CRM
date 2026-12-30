@@ -134,9 +134,8 @@ export default function CustomSection() {
           text: c.text,
           done: c.done,
         })),
-        linkedModuleId: overrides.linkedModuleId !== undefined
-          ? overrides.linkedModuleId
-          : section?.linkedModuleId || null,
+        linkedModuleId:
+          overrides.linkedModuleId !== undefined ? overrides.linkedModuleId : section?.linkedModuleId || null,
       });
       const sec = res.data.section;
       setSection(sec);
@@ -244,14 +243,14 @@ export default function CustomSection() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-slate-500">{moduleName}</p>
+          <p className="text-sm font-semibold text-brand-700">{moduleName}</p>
           <input
             value={title}
             onChange={(e) => {
               setTitle(e.target.value);
               scheduleSave({ title: e.target.value });
             }}
-            className="mt-1 w-full max-w-xl border-0 bg-transparent text-lg font-semibold text-slate-900 outline-none ring-0 placeholder:text-slate-300"
+            className="-ml-2 mt-1 w-full max-w-xl rounded-lg border-0 bg-transparent px-2 py-1 font-display text-2xl font-bold tracking-tight focus:bg-slate-100 text-slate-900 outline-none ring-0 placeholder:text-slate-300"
             placeholder="Section name"
           />
           <p className="mt-1 text-sm text-slate-500">
@@ -259,12 +258,7 @@ export default function CustomSection() {
             {saving ? ' · Saving…' : message ? ` · ${message}` : ''}
           </p>
         </div>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => save()}
-          className="btn btn-primary"
-        >
+        <button type="button" disabled={saving} onClick={() => save()} className="btn btn-primary">
           {saving ? 'Saving…' : 'Save'}
         </button>
       </div>
@@ -272,7 +266,7 @@ export default function CustomSection() {
       {error ? <div className="alert alert-error">{error}</div> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="card p-4">
+        <section className="card p-5">
           <h2 className="section-title mb-2">Notes</h2>
           <textarea
             value={content}
@@ -286,7 +280,7 @@ export default function CustomSection() {
           />
         </section>
 
-        <section className="card p-4">
+        <section className="card p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="section-title">Checklist</h2>
             <span className="text-xs text-slate-400">
@@ -300,10 +294,7 @@ export default function CustomSection() {
               placeholder="Add a to-do item"
               className="input w-full"
             />
-            <button
-              type="submit"
-              className="btn btn-primary shrink-0"
-            >
+            <button type="submit" className="btn btn-primary shrink-0">
               Add
             </button>
           </form>
@@ -311,7 +302,7 @@ export default function CustomSection() {
             {checklist.map((item) => (
               <li
                 key={item.id}
-                className="flex items-center gap-2 rounded-md border border-slate-100 px-3 py-2 text-sm"
+                className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
               >
                 <input
                   type="checkbox"
@@ -336,7 +327,7 @@ export default function CustomSection() {
         </section>
       </div>
 
-      <section className="card p-4">
+      <section className="card p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="section-title">Data table</h2>
@@ -345,25 +336,18 @@ export default function CustomSection() {
             </p>
           </div>
           {!linkedModule ? (
-            <button
-              type="button"
-              onClick={createLinkedTable}
-              className="btn btn-primary"
-            >
+            <button type="button" onClick={createLinkedTable} className="btn btn-primary">
               Create data table
             </button>
           ) : (
-            <Link
-              to="/app/modules"
-              className="btn btn-secondary"
-            >
+            <Link to="/app/modules" className="btn btn-secondary">
               Open in Custom modules
             </Link>
           )}
         </div>
 
         {!linkedModule ? (
-          <p className="rounded-lg border border-dashed border-brand-200 bg-brand-50/40 px-4 py-8 text-center text-sm text-slate-500">
+          <p className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
             No data table yet — create one to add fields and records here.
           </p>
         ) : (
@@ -376,7 +360,7 @@ export default function CustomSection() {
                 className="input min-w-[180px] flex-1"
               />
               <button type="submit" className="btn btn-secondary">
-                + Field
+                Add field
               </button>
             </form>
 
@@ -394,16 +378,13 @@ export default function CustomSection() {
                     />
                   );
                 })}
-                <button
-                  type="submit"
-                  className="btn btn-primary sm:col-span-2 lg:col-span-1"
-                >
-                  + Add row
+                <button type="submit" className="btn btn-primary sm:col-span-2 lg:col-span-1">
+                  Add row
                 </button>
               </form>
             )}
 
-            <div className="overflow-x-auto rounded-lg border border-slate-100">
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[420px] text-left text-sm">
                 <thead className="table-head">
                   <tr>
@@ -439,7 +420,10 @@ export default function CustomSection() {
                   ))}
                   {records.length === 0 && (
                     <tr>
-                      <td colSpan={Math.max(fields.length, 1) + (canDeleteRecords ? 1 : 0)} className="px-3 py-8 text-center text-slate-400">
+                      <td
+                        colSpan={Math.max(fields.length, 1) + (canDeleteRecords ? 1 : 0)}
+                        className="px-3 py-8 text-center text-slate-400"
+                      >
                         {fields.length ? 'No rows yet — add one above.' : 'Add a field first, then add rows.'}
                       </td>
                     </tr>

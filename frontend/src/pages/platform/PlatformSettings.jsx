@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
+import PageHeader from '../../components/PageHeader';
+import AddDialog from '../../components/AddDialog';
+import EmptyState from '../../components/EmptyState';
 
 export default function PlatformSettings() {
   const [settings, setSettings] = useState([]);
@@ -27,16 +30,17 @@ export default function PlatformSettings() {
       await load();
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Could not save setting');
+      return false;
     }
   }
 
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Platform settings</h1>
+      <PageHeader title="Platform settings" subtitle="Values shared by the whole platform." />
       {error ? <p className="alert alert-error">{error}</p> : null}
       {message ? <p className="alert alert-success">{message}</p> : null}
-      <form onSubmit={save} className="card grid gap-4 p-5">
-        <label className="field-label mb-0">
+      <AddDialog label="Add setting" submitLabel="Save setting" error={error} onSubmit={save}>
+        <label className="field-label mb-0 sm:col-span-2">
           Key
           <input
             required
@@ -46,7 +50,7 @@ export default function PlatformSettings() {
             className="input mt-1 w-full font-normal"
           />
         </label>
-        <label className="field-label mb-0">
+        <label className="field-label mb-0 sm:col-span-2">
           Value (JSON)
           <textarea
             value={form.value}
@@ -54,15 +58,16 @@ export default function PlatformSettings() {
             className="input mt-1 h-24 w-full font-mono font-normal"
           />
         </label>
-        <button type="submit" className="btn btn-primary justify-self-end">
-          Save setting
-        </button>
-      </form>
-      {!settings.length ? <p className="text-sm text-slate-500">No platform settings stored yet.</p> : null}
+      </AddDialog>
+      {!settings.length ? (
+        <EmptyState title="No settings stored" description="Add a key and its JSON value." />
+      ) : null}
       {settings.map((row) => (
         <div key={row.id} className="card p-4 text-sm">
           <div className="font-semibold text-slate-900">{row.key}</div>
-          <pre className="mt-2 overflow-auto text-xs text-slate-600">{JSON.stringify(row.value, null, 2)}</pre>
+          <pre className="mt-2 overflow-auto text-xs text-slate-600">
+            {JSON.stringify(row.value, null, 2)}
+          </pre>
         </div>
       ))}
     </div>

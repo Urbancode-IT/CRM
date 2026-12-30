@@ -3,17 +3,31 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PhoneInput from '../components/PhoneInput';
-import { IconButton, TrashIcon } from '../components/icons';
+import { IconButton, TrashIcon, NavIcon } from '../components/icons';
 import { toastError, toastSuccess } from '../utils/toast';
 import { isValidNationalNumber, parseStoredPhone } from '../utils/phone';
+import PageHeader from '../components/PageHeader';
+import { NameCell } from '../components/Avatar';
+import StatusBadge from '../components/StatusBadge';
+import Modal from '../components/Modal';
 
 const FIELD_TYPES = ['text', 'number', 'email', 'phone', 'date', 'dropdown', 'textarea'];
 
 const ATT_STATUS = [
-  { id: 'present', label: 'Present', active: 'bg-emerald-700 text-white', idle: 'bg-slate-100 text-slate-800' },
+  {
+    id: 'present',
+    label: 'Present',
+    active: 'bg-emerald-700 text-white',
+    idle: 'bg-slate-100 text-slate-800',
+  },
   { id: 'late', label: 'Late', active: 'bg-amber-700 text-white', idle: 'bg-slate-100 text-slate-800' },
   { id: 'absent', label: 'Absent', active: 'bg-red-600 text-white', idle: 'bg-slate-100 text-slate-800' },
-  { id: 'holiday', label: 'Holiday', active: 'bg-indigo-700 text-white', idle: 'bg-slate-100 text-slate-800' },
+  {
+    id: 'holiday',
+    label: 'Holiday',
+    active: 'bg-indigo-700 text-white',
+    idle: 'bg-slate-100 text-slate-800',
+  },
 ];
 
 const emptyForm = {
@@ -139,10 +153,7 @@ export default function InstructorsPage() {
   }, [attDate]);
 
   const visible = useMemo(() => instructors, [instructors]);
-  const activeInstructors = useMemo(
-    () => instructors.filter((i) => i.status === 'active'),
-    [instructors]
-  );
+  const activeInstructors = useMemo(() => instructors.filter((i) => i.status === 'active'), [instructors]);
 
   function openCreate() {
     setEditingId(null);
@@ -276,7 +287,10 @@ export default function InstructorsPage() {
         required: fieldForm.required,
         options:
           fieldForm.type === 'dropdown'
-            ? fieldForm.options.split(',').map((s) => s.trim()).filter(Boolean)
+            ? fieldForm.options
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
             : [],
       });
       setFieldForm(emptyFieldForm);
@@ -334,31 +348,36 @@ export default function InstructorsPage() {
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="page-title">Instructors</h1>
-            <p className="text-sm text-slate-500">
-              Add coaches, assign batches, mark attendance. For login access: set the same email here,
-              then invite them as role <span className="font-medium text-slate-700">Instructor</span> from Account → Team.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => (showForm ? (setShowForm(false), setEditingId(null)) : openCreate())}
-            className="btn btn-primary"
-          >
-            {showForm ? 'Cancel' : 'Add instructor'}
+        <PageHeader
+          title="Instructors"
+          subtitle={
+            <>
+              Add coaches, assign batches, mark attendance. For login access: set the same email here, then
+              invite them as role <span className="font-medium text-slate-700">Instructor</span> from Account
+              → Team.
+            </>
+          }
+        >
+          <button type="button" onClick={openCreate} className="btn btn-primary">
+            <NavIcon name="plus" className="h-4 w-4" />
+            Add instructor
           </button>
-        </div>
+        </PageHeader>
 
         {error && <div className="alert alert-error">{error}</div>}
         {message && <div className="text-sm text-slate-600">{message}</div>}
 
-        {showForm && (
-          <form
-            onSubmit={handleSubmit}
-            className="card grid gap-3 p-4 md:grid-cols-2"
-          >
+        <Modal
+          open={showForm}
+          size="lg"
+          title={editingId ? 'Edit instructor' : 'Add instructor'}
+          onClose={() => {
+            setShowForm(false);
+            setEditingId(null);
+          }}
+        >
+          {error ? <p className="alert alert-error mb-4">{error}</p> : null}
+          <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
             <Field label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
             <PhoneInput
               label="Phone"
@@ -366,7 +385,12 @@ export default function InstructorsPage() {
               defaultCountry={phoneCountry}
               onChange={(v) => setForm({ ...form, phone: v })}
             />
-            <Field label="Email" type="email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} />
+            <Field
+              label="Email"
+              type="email"
+              value={form.email}
+              onChange={(v) => setForm({ ...form, email: v })}
+            />
             <Field
               label="Employee / staff code"
               value={form.employeeCode}
@@ -390,7 +414,7 @@ export default function InstructorsPage() {
               onChange={(v) => setForm({ ...form, monthlyPay: v })}
             />
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Branch</label>
+              <label className="field-label">Branch</label>
               <select
                 value={form.customValues?.branchId || ''}
                 onChange={(e) =>
@@ -410,7 +434,7 @@ export default function InstructorsPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Status</label>
+              <label className="field-label">Status</label>
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
@@ -432,10 +456,14 @@ export default function InstructorsPage() {
               onChange={(v) => setForm({ ...form, emergencyPhone: v })}
             />
             <div className="md:col-span-2">
-              <Field label="Address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} />
+              <Field
+                label="Address"
+                value={form.address}
+                onChange={(v) => setForm({ ...form, address: v })}
+              />
             </div>
             <div className="md:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-600">Notes</label>
+              <label className="field-label">Notes</label>
               <textarea
                 rows={2}
                 value={form.notes}
@@ -445,9 +473,7 @@ export default function InstructorsPage() {
             </div>
 
             <div className="md:col-span-2 rounded-lg border border-brand-100 bg-brand-50/40 p-3">
-              <p className="mb-2 text-xs font-semibold text-slate-500">
-                Assign batches
-              </p>
+              <p className="mb-2 text-xs font-semibold text-slate-500">Assign batches</p>
               {batches.length === 0 ? (
                 <p className="text-sm text-slate-500">No batches yet — create them on the Batches page.</p>
               ) : (
@@ -488,11 +514,7 @@ export default function InstructorsPage() {
             {canManageFields && (
               <div className="col-span-full space-y-2 border-t border-brand-50 pt-3">
                 {!showAddField ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAddField(true)}
-                    className="btn btn-secondary"
-                  >
+                  <button type="button" onClick={() => setShowAddField(true)} className="btn btn-secondary">
                     + Add field
                   </button>
                 ) : (
@@ -558,20 +580,16 @@ export default function InstructorsPage() {
             )}
 
             <div className="md:col-span-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="btn btn-primary"
-              >
+              <button type="submit" disabled={saving} className="btn btn-primary">
                 {saving ? 'Saving...' : editingId ? 'Update instructor' : 'Save instructor'}
               </button>
             </div>
           </form>
-        )}
+        </Modal>
 
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[180px] flex-1">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Search</label>
+            <label className="field-label">Search</label>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -580,12 +598,8 @@ export default function InstructorsPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Status</label>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="input"
-            >
+            <label className="field-label">Status</label>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input">
               <option value="">All</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -593,7 +607,7 @@ export default function InstructorsPage() {
           </div>
           {branches.length > 0 ? (
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">Branch</label>
+              <label className="field-label">Branch</label>
               <select
                 value={branchFilter}
                 onChange={(e) => setBranchFilter(e.target.value)}
@@ -635,10 +649,7 @@ export default function InstructorsPage() {
               {visible.map((i) => (
                 <tr key={i._id} className="border-t border-slate-100">
                   <td className="px-4 py-2.5 align-middle">
-                    <div className="font-medium text-slate-900">{i.name}</div>
-                    {i.employeeCode ? (
-                      <div className="text-xs text-slate-400">{i.employeeCode}</div>
-                    ) : null}
+                    <NameCell name={i.name} sub={i.employeeCode} />
                   </td>
                   <td className="px-4 py-2.5 align-middle text-slate-600">
                     <div>{i.phone || '—'}</div>
@@ -651,15 +662,7 @@ export default function InstructorsPage() {
                     {(i.batches || []).map((b) => b.name).join(', ') || '—'}
                   </td>
                   <td className="px-2 py-2.5 text-center align-middle">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs ${
-                        i.status === 'active'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-slate-100 text-slate-500'
-                      }`}
-                    >
-                      {i.status}
-                    </span>
+                    <StatusBadge status={i.status} />
                   </td>
                   <td className="px-2 py-2.5 text-center align-middle">
                     <div className="flex justify-center gap-2">
@@ -699,12 +702,7 @@ export default function InstructorsPage() {
             <h2 className="text-lg font-semibold text-slate-900">Instructor attendance</h2>
             <p className="text-xs text-slate-500">Mark present / late / absent for active instructors.</p>
           </div>
-          <input
-            type="date"
-            value={attDate}
-            onChange={(e) => setAttDate(e.target.value)}
-            className="input"
-          />
+          <input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className="input" />
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -805,7 +803,7 @@ export default function InstructorsPage() {
 function Field({ label, value, onChange, type = 'text', required = false, maxLength, inputMode }) {
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-slate-600">{label}</label>
+      <label className="field-label">{label}</label>
       <input
         type={type}
         required={required}
@@ -825,12 +823,18 @@ function CustomFieldInput({ field, value, onChange, onDelete, busy }) {
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label className="block text-xs font-medium text-slate-600">
+        <label className="field-label mb-0">
           {field.name}
           {field.required ? ' *' : ''}
         </label>
         {onDelete ? (
-          <IconButton label="Remove field" tone="danger" disabled={busy} onClick={onDelete} className="h-6 w-6">
+          <IconButton
+            label="Remove field"
+            tone="danger"
+            disabled={busy}
+            onClick={onDelete}
+            className="h-6 w-6"
+          >
             <TrashIcon className="h-3.5 w-3.5" />
           </IconButton>
         ) : null}

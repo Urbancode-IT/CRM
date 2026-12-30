@@ -8,6 +8,8 @@ import { useAuth } from '../context/AuthContext';
 import { getApiErrorMessage } from '../utils/apiError';
 import { isWorkspaceAdmin } from '../utils/roles';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
+import AddDialog, { FormField } from '../components/AddDialog';
 
 const COURSE_FIELDS = [
   { key: 'name', label: 'Course name', required: true, wide: true },
@@ -53,6 +55,7 @@ export default function CoursesPage() {
       await load();
     } catch (err) {
       setError(err.response?.data?.message || 'Could not save course');
+      return false;
     }
   }
 
@@ -83,53 +86,63 @@ export default function CoursesPage() {
 
   return (
     <div>
-      <h1 className="page-title">Courses</h1>
+      <PageHeader title="Courses" subtitle="What you teach, with subjects, length and fee." />
       {error ? <p className="alert alert-error mt-2">{error}</p> : null}
-      <form onSubmit={createCourse} className="card mt-4 grid gap-3 p-4 md:grid-cols-4">
-        <input
-          required
-          placeholder="Course name"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="input"
-        />
-        <input
-          placeholder="Subjects"
-          value={form.subjects}
-          onChange={(e) => setForm({ ...form, subjects: e.target.value })}
-          className="input"
-        />
-        <input
-          placeholder="Duration weeks"
-          value={form.durationWeeks}
-          onChange={(e) => setForm({ ...form, durationWeeks: e.target.value })}
-          className="input"
-        />
-        <input
-          placeholder="Fee"
-          value={form.fee}
-          onChange={(e) => setForm({ ...form, fee: e.target.value })}
-          className="input"
-        />
-        <button type="submit" className="btn btn-primary md:col-span-4">
-          Add course
-        </button>
-      </form>
+      <AddDialog label="Add course" submitLabel="Add course" error={error} onSubmit={createCourse}>
+        <FormField label="Course name *">
+          <input
+            required
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="Subjects">
+          <input
+            value={form.subjects}
+            onChange={(e) => setForm({ ...form, subjects: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="Duration (weeks)">
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={form.durationWeeks}
+            onChange={(e) => setForm({ ...form, durationWeeks: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="Fee (₹)">
+          <input
+            type="number"
+            min="0"
+            step="any"
+            value={form.fee}
+            onChange={(e) => setForm({ ...form, fee: e.target.value })}
+            className="input"
+          />
+        </FormField>
+      </AddDialog>
       {!courses.length ? (
         <div className="mt-4">
           <EmptyState title="No courses" description="Create the first course for this centre." />
         </div>
       ) : (
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-4 grid gap-3 lg:grid-cols-2">
           {courses.map((course) => (
-            <li key={course.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+            <li key={course.id} className="flex items-center justify-between gap-3 list-row text-sm">
               <div className="min-w-0">
-                <div className="break-words font-medium">
+                <div className="break-words text-base font-semibold text-slate-900">
                   {course.name}
-                  {course.status === 'inactive' ? <span className="badge badge-neutral ml-2">Inactive</span> : null}
+                  {course.status === 'inactive' ? (
+                    <span className="badge badge-neutral ml-2">Inactive</span>
+                  ) : null}
                 </div>
                 <div className="break-words text-slate-500">
-                  {(course.subjects || []).join(', ') || 'No subjects'} · {course.durationWeeks || 0} weeks · fee {course.fee}
+                  {(course.subjects || []).join(', ') || 'No subjects'} · {course.durationWeeks || 0} weeks ·
+                  fee {course.fee}
                 </div>
               </div>
               {canManage ? (
@@ -137,7 +150,11 @@ export default function CoursesPage() {
                   <IconButton label={`Edit ${course.name}`} onClick={() => setEditing(course)}>
                     <PencilIcon className="h-4 w-4" />
                   </IconButton>
-                  <IconButton label={`Delete ${course.name}`} tone="danger" onClick={() => setDeleting(course)}>
+                  <IconButton
+                    label={`Delete ${course.name}`}
+                    tone="danger"
+                    onClick={() => setDeleting(course)}
+                  >
                     <TrashIcon className="h-4 w-4" />
                   </IconButton>
                 </div>

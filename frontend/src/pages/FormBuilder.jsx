@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { IconButton, TrashIcon } from '../components/icons';
+import { IconButton, NavIcon, TrashIcon } from '../components/icons';
+import Modal from '../components/Modal';
+import EmptyState from '../components/EmptyState';
+import PageHeader from '../components/PageHeader';
 
-const FIELD_TYPES = [
-  'text',
-  'number',
-  'email',
-  'phone',
-  'date',
-  'dropdown',
-  'checkbox',
-  'radio',
-  'textarea',
-];
+const FIELD_TYPES = ['text', 'number', 'email', 'phone', 'date', 'dropdown', 'checkbox', 'radio', 'textarea'];
 
 const emptyField = (overrides = {}) => ({
   id: crypto.randomUUID(),
@@ -204,100 +197,71 @@ export default function FormBuilder() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="page-title">Form builder</h1>
-          <p className="text-sm text-slate-500">Templates, fields, preview, and publish.</p>
-        </div>
-        <button
-          type="button"
-          onClick={openNewForm}
-          className="btn btn-primary"
-        >
+      <PageHeader title="Form builder" subtitle="Templates, fields, preview, and publish.">
+        <button type="button" onClick={openNewForm} className="btn btn-primary">
+          <NavIcon name="plus" className="h-4 w-4" />
           New form
         </button>
-      </div>
+      </PageHeader>
 
       {error && <div className="alert alert-error">{error}</div>}
       {message && <div className="alert alert-success">{message}</div>}
 
-      {showTemplates && (
-        <div className="card p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div>
-              <h2 className="section-title">Form templates</h2>
-              <p className="text-xs text-slate-500">Pick a template to create a new form</p>
-            </div>
+      <Modal
+        open={showTemplates}
+        title="New form"
+        size="lg"
+        onClose={() => {
+          if (!creating) setShowTemplates(false);
+        }}
+      >
+        <p className="mb-4 text-sm text-slate-500">Pick a template to create a new form.</p>
+        <p className="mb-2 field-label">Built-in</p>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {(templates.builtIn || []).map((s) => (
             <button
+              key={s.id}
               type="button"
-              onClick={() => setShowTemplates(false)}
-              className="text-sm text-slate-500 hover:text-slate-800"
               disabled={creating}
+              onClick={() => createFromTemplate(s)}
+              className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-brand-300 hover:bg-brand-50 disabled:opacity-60"
             >
-              Cancel
-            </button>
-          </div>
-
-          <p className="mb-2 text-xs font-semibold text-slate-500">Built-in</p>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {(templates.builtIn || []).map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                disabled={creating}
-                onClick={() => createFromTemplate(s)}
-                className="rounded-xl border border-slate-200 p-3 text-left transition hover:border-brand-300 hover:bg-brand-50 disabled:opacity-60"
-              >
-                <p className="text-sm font-semibold text-slate-900">{s.name}</p>
-                <p className="mt-1 text-xs text-slate-500">{s.description}</p>
-                <p className="mt-2 text-[11px] text-slate-400">
-                  {s.fieldCount ? `${s.fieldCount} fields` : 'Empty'}
-                </p>
-              </button>
-            ))}
-          </div>
-
-          {(templates.saved || []).length > 0 ? (
-            <>
-              <p className="mb-2 mt-4 text-xs font-semibold text-slate-500">
-                Your templates
+              <p className="text-sm font-semibold text-slate-900">{s.name}</p>
+              <p className="mt-1 text-xs text-slate-500">{s.description}</p>
+              <p className="mt-2 text-xs text-slate-500">
+                {s.fieldCount ? `${s.fieldCount} fields` : 'Empty'}
               </p>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {templates.saved.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    disabled={creating}
-                    onClick={() => createFromTemplate(s)}
-                    className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 text-left transition hover:border-brand-300 hover:bg-brand-50 disabled:opacity-60"
-                  >
-                    <p className="text-sm font-semibold text-slate-900">{s.name}</p>
-                    <p className="mt-1 text-xs text-slate-500">{s.description || 'Saved workspace template'}</p>
-                    <p className="mt-2 text-[11px] text-slate-400">
-                      {s.fieldCount ? `${s.fieldCount} fields` : 'Empty'}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
+            </button>
+          ))}
         </div>
-      )}
 
-      <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
-        <aside className="rounded-xl border border-brand-100 bg-white p-3 shadow-sm">
-          {forms.length === 0 ? (
-            <div className="px-2 py-4 text-center">
-              <p className="text-xs text-slate-400">No forms yet</p>
-              <button
-                type="button"
-                onClick={openNewForm}
-                className="mt-2 text-xs font-medium text-brand-600 hover:underline"
-              >
-                Create from template
-              </button>
+        {(templates.saved || []).length > 0 ? (
+          <>
+            <p className="mb-2 mt-4 field-label">Your templates</p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {templates.saved.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  disabled={creating}
+                  onClick={() => createFromTemplate(s)}
+                  className="rounded-xl border border-brand-200 bg-brand-50/40 p-3 text-left transition hover:border-brand-300 hover:bg-brand-50 disabled:opacity-60"
+                >
+                  <p className="text-sm font-semibold text-slate-900">{s.name}</p>
+                  <p className="mt-1 text-xs text-slate-500">{s.description || 'Saved workspace template'}</p>
+                  <p className="mt-2 text-xs text-slate-500">
+                    {s.fieldCount ? `${s.fieldCount} fields` : 'Empty'}
+                  </p>
+                </button>
+              ))}
             </div>
-          ) : (
+          </>
+        ) : null}
+      </Modal>
+
+      <div className={forms.length ? 'grid gap-4 lg:grid-cols-[240px_1fr]' : 'grid gap-4'}>
+        {forms.length ? (
+          <aside className="card self-start p-3">
             <ul className="space-y-1">
               {forms.map((f) => (
                 <li key={f._id} className="group flex items-center gap-1">
@@ -309,12 +273,12 @@ export default function FormBuilder() {
                       setMessage('');
                       setError('');
                     }}
-                    className={`min-w-0 flex-1 rounded-md px-2 py-1.5 text-left text-sm ${
+                    className={`min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-sm ${
                       selected?._id === f._id ? 'bg-brand-50 font-medium text-slate-800' : 'hover:bg-brand-50'
                     }`}
                   >
                     {f.name}
-                    <span className="ml-1 text-[10px] text-slate-400">{f.status}</span>
+                    <span className="ml-1 text-xs text-slate-500">{f.status}</span>
                   </button>
                   <IconButton
                     label="Delete form"
@@ -327,20 +291,16 @@ export default function FormBuilder() {
                 </li>
               ))}
             </ul>
-          )}
-        </aside>
+          </aside>
+        ) : null}
 
         {!selected ? (
-          <div className="rounded-xl border border-dashed border-brand-200 bg-white p-8 text-center text-sm text-slate-500">
-            <p>Select a form or create from a template.</p>
-            <button
-              type="button"
-              onClick={openNewForm}
-              className="btn btn-primary mt-3"
-            >
-              Browse templates
-            </button>
-          </div>
+          <EmptyState
+            title="Create your first form"
+            description="Pick a template such as admission or feedback, then edit its fields."
+            actionLabel="Browse templates"
+            onAction={openNewForm}
+          />
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
@@ -357,7 +317,7 @@ export default function FormBuilder() {
                 <option value="draft">draft</option>
                 <option value="published">published</option>
               </select>
-              <label className="flex items-center gap-2 rounded-md border border-brand-200 px-2 py-2 text-sm">
+              <label className="flex min-h-[2.5rem] items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-sm">
                 <input
                   type="checkbox"
                   checked={Boolean(selected.allowPublic)}
@@ -368,11 +328,7 @@ export default function FormBuilder() {
               <button type="button" onClick={saveForm} className="btn btn-primary">
                 Save
               </button>
-              <button
-                type="button"
-                onClick={saveAsTemplate}
-                className="btn btn-secondary"
-              >
+              <button type="button" onClick={saveAsTemplate} className="btn btn-secondary">
                 Save as template
               </button>
               {selected.allowPublic && selected.publicToken ? (
@@ -385,11 +341,7 @@ export default function FormBuilder() {
                   Open public form
                 </a>
               ) : null}
-              <button
-                type="button"
-                onClick={() => setPreview((v) => !v)}
-                className="btn btn-secondary"
-              >
+              <button type="button" onClick={() => setPreview((v) => !v)} className="btn btn-secondary">
                 {preview ? 'Edit' : 'Preview'}
               </button>
               <button
@@ -403,12 +355,7 @@ export default function FormBuilder() {
               >
                 Duplicate
               </button>
-              <IconButton
-                label="Delete form"
-                tone="danger"
-                onClick={() => setDeleteTarget(selected)}
-                className="border border-red-600/30"
-              >
+              <IconButton label="Delete form" tone="danger" onClick={() => setDeleteTarget(selected)}>
                 <TrashIcon />
               </IconButton>
             </div>
@@ -417,24 +364,21 @@ export default function FormBuilder() {
               <section className="card p-4">
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="section-title">Fields</h2>
-                  <button type="button" onClick={addField} className="text-sm font-medium text-slate-700">
-                    + Add field
+                  <button type="button" onClick={addField} className="btn btn-secondary btn-sm">
+                    <NavIcon name="plus" className="h-4 w-4" />
+                    Add field
                   </button>
                 </div>
 
                 {(selected.fields || []).length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-brand-200 bg-brand-50/40 px-4 py-8 text-center">
+                  <div className="rounded-xl bg-slate-50 px-4 py-8 text-center">
                     <p className="text-sm font-medium text-slate-800">No fields yet</p>
                     <p className="mt-1 text-xs text-slate-500">
                       Add fields one by one, or load a template set.
                     </p>
                     <div className="mt-4 flex flex-wrap justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={addField}
-                        className="btn btn-primary"
-                      >
-                        + Add field
+                      <button type="button" onClick={addField} className="btn btn-primary">
+                        Add field
                       </button>
                       {fieldTemplates.slice(0, 6).map((s) => (
                         <button
@@ -462,7 +406,7 @@ export default function FormBuilder() {
                             e.preventDefault();
                             moveField(Number(e.dataTransfer.getData('text/plain')), idx);
                           }}
-                          className="grid gap-2 rounded-md border border-slate-100 p-3 md:grid-cols-4"
+                          className="grid gap-2 rounded-xl border border-slate-200 p-3 md:grid-cols-4"
                         >
                           <input
                             value={fieldItem.name}
@@ -519,7 +463,7 @@ export default function FormBuilder() {
                   const key = field.key;
                   return (
                     <div key={field.id || field._id}>
-                      <label className="mb-1 block text-xs text-slate-600">
+                      <label className="field-label">
                         {field.name}
                         {field.required ? ' *' : ''}
                       </label>

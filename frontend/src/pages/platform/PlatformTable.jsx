@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import StatusBadge from '../../components/StatusBadge';
+import PageHeader from '../../components/PageHeader';
 
 export default function PlatformTable({
   title,
@@ -8,6 +9,8 @@ export default function PlatformTable({
   searchKeys = [],
   empty = 'No records yet.',
   actions = null,
+  subtitle,
+  embedded = false,
 }) {
   const [q, setQ] = useState('');
   const filtered = useMemo(() => {
@@ -17,26 +20,34 @@ export default function PlatformTable({
       (searchKeys.length ? searchKeys : columns.map((col) => col.key)).some((key) =>
         String(valueAt(row, key) ?? '')
           .toLowerCase()
-          .includes(needle),
-      ),
+          .includes(needle)
+      )
     );
   }, [q, rows, columns, searchKeys]);
 
+  const search = (
+    <input
+      value={q}
+      onChange={(e) => setQ(e.target.value)}
+      placeholder="Search"
+      aria-label={`Search ${title}`}
+      className="input w-full sm:w-64"
+    />
+  );
+
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="page-title">{title}</h1>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search"
-            aria-label={`Search ${title}`}
-            className="input w-full sm:w-64"
-          />
-          {actions}
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="section-title">{title}</h2>
+          {search}
         </div>
-      </div>
+      ) : (
+        <PageHeader title={title} subtitle={subtitle}>
+          {search}
+          {actions}
+        </PageHeader>
+      )}
       <div className="card mt-4 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="table-head">

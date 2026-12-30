@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { IconButton, PauseIcon, PlayIcon, TrashIcon } from '../components/icons';
+import PageHeader from '../components/PageHeader';
+import AddDialog, { FormField } from '../components/AddDialog';
+import StatusBadge from '../components/StatusBadge';
 
 export default function WorkflowsPage() {
   const [workflows, setWorkflows] = useState([]);
@@ -39,17 +42,27 @@ export default function WorkflowsPage() {
             type: form.actionType,
             config:
               form.actionType === 'update_field'
-                ? { fieldKey: form.actionTitle.split('=')[0]?.trim() || 'status', value: form.actionTitle.split('=')[1]?.trim() || 'done' }
+                ? {
+                    fieldKey: form.actionTitle.split('=')[0]?.trim() || 'status',
+                    value: form.actionTitle.split('=')[1]?.trim() || 'done',
+                  }
                 : { title: form.actionTitle, message: form.actionTitle },
           },
         ],
         conditions: [],
         isActive: true,
       });
-      setForm({ name: '', trigger: 'create', module: '', actionType: 'create_task', actionTitle: 'Follow up task' });
+      setForm({
+        name: '',
+        trigger: 'create',
+        module: '',
+        actionType: 'create_task',
+        actionTitle: 'Follow up task',
+      });
       await load();
     } catch (err) {
       setError(err.response?.data?.message || 'Create failed');
+      return false;
     }
   }
 
@@ -74,61 +87,70 @@ export default function WorkflowsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="page-title">Workflows</h1>
-        <p className="text-sm text-slate-500">Automate follow-ups when records change.</p>
-      </div>
+      <PageHeader title="Workflows" subtitle="Automate follow-ups when records change." />
 
       {error && <div className="alert alert-error">{error}</div>}
 
-      <form onSubmit={createWorkflow} className="card grid gap-3 p-4 md:grid-cols-2">
-        <input
-          required
-          placeholder="Workflow name"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="input"
-        />
-        <select
-          value={form.trigger}
-          onChange={(e) => setForm({ ...form, trigger: e.target.value })}
-          className="input"
-        >
-          <option value="create">On create</option>
-          <option value="update">On update</option>
-          <option value="delete">On delete</option>
-        </select>
-        <select
-          value={form.module}
-          onChange={(e) => setForm({ ...form, module: e.target.value })}
-          className="input"
-        >
-          <option value="">Any / system modules</option>
-          {modules.map((m) => (
-            <option key={m._id} value={m._id}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={form.actionType}
-          onChange={(e) => setForm({ ...form, actionType: e.target.value })}
-          className="input"
-        >
-          <option value="create_task">Create task</option>
-          <option value="notify">Notify (email)</option>
-          <option value="update_field">Update field</option>
-        </select>
-        <input
-          value={form.actionTitle}
-          onChange={(e) => setForm({ ...form, actionTitle: e.target.value })}
-          className="input md:col-span-2"
-          placeholder="Action title (e.g. Welcome call) — student name auto-added"
-        />
-        <button type="submit" className="btn btn-primary md:col-span-2">
-          Create workflow
-        </button>
-      </form>
+      <AddDialog
+        label="Create workflow"
+        title="New workflow"
+        submitLabel="Create workflow"
+        error={error}
+        onSubmit={createWorkflow}
+      >
+        <FormField label="Workflow name *">
+          <input
+            required
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="When it runs">
+          <select
+            value={form.trigger}
+            onChange={(e) => setForm({ ...form, trigger: e.target.value })}
+            className="input"
+          >
+            <option value="create">On create</option>
+            <option value="update">On update</option>
+            <option value="delete">On delete</option>
+          </select>
+        </FormField>
+        <FormField label="Module">
+          <select
+            value={form.module}
+            onChange={(e) => setForm({ ...form, module: e.target.value })}
+            className="input"
+          >
+            <option value="">Any / system modules</option>
+            {modules.map((m) => (
+              <option key={m._id} value={m._id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </FormField>
+        <FormField label="Action">
+          <select
+            value={form.actionType}
+            onChange={(e) => setForm({ ...form, actionType: e.target.value })}
+            className="input"
+          >
+            <option value="create_task">Create task</option>
+            <option value="notify">Notify (email)</option>
+            <option value="update_field">Update field</option>
+          </select>
+        </FormField>
+        <FormField label="Action title" wide>
+          <input
+            value={form.actionTitle}
+            onChange={(e) => setForm({ ...form, actionTitle: e.target.value })}
+            className="input"
+            placeholder="Action title (e.g. Welcome call) — student name auto-added"
+          />
+        </FormField>
+      </AddDialog>
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
@@ -143,15 +165,14 @@ export default function WorkflowsPage() {
           <tbody>
             {workflows.map((wf) => (
               <tr key={wf._id} className="border-t border-slate-100">
-                <td className="px-4 py-2">{wf.name}</td>
-                <td className="px-4 py-2">{wf.trigger}</td>
-                <td className="px-4 py-2">{wf.isActive ? 'active' : 'paused'}</td>
+                <td className="px-4 py-2 font-semibold text-slate-900">{wf.name}</td>
+                <td className="px-4 py-2">On {wf.trigger}</td>
+                <td className="px-4 py-2">
+                  <StatusBadge status={wf.isActive ? 'active' : 'paused'} />
+                </td>
                 <td className="px-4 py-2">
                   <div className="flex items-center gap-1">
-                    <IconButton
-                      label={wf.isActive ? 'Pause' : 'Enable'}
-                      onClick={() => toggle(wf)}
-                    >
+                    <IconButton label={wf.isActive ? 'Pause' : 'Enable'} onClick={() => toggle(wf)}>
                       {wf.isActive ? <PauseIcon /> : <PlayIcon />}
                     </IconButton>
                     <IconButton label="Delete" tone="danger" onClick={() => setDeleteId(wf._id)}>

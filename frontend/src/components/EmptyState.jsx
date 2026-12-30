@@ -1,14 +1,18 @@
-export default function EmptyState({ title, description, actionLabel, onAction, children }) {
+import { useLocation } from 'react-router-dom';
+import { iconForLocation } from '../constants/navigation';
+import { NavIcon } from './icons';
+
+export default function EmptyState({ title, description, actionLabel, onAction, icon, children }) {
+  const location = useLocation();
   return (
-    <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-10 text-center">
-      <p className="text-sm font-semibold text-slate-800">{title}</p>
-      {description ? <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">{description}</p> : null}
+    <div className="card flex flex-col items-center px-6 py-14 text-center">
+      <span className="icon-tile h-14 w-14 rounded-2xl" aria-hidden>
+        <NavIcon name={icon || iconForLocation(location)} className="h-6 w-6" />
+      </span>
+      <p className="mt-4 text-base font-bold text-slate-900">{title}</p>
+      {description ? <p className="mt-1 max-w-md text-sm text-slate-500">{description}</p> : null}
       {actionLabel && onAction ? (
-        <button
-          type="button"
-          onClick={onAction}
-          className="btn btn-primary mt-4"
-        >
+        <button type="button" onClick={onAction} className="btn btn-primary mt-5 justify-self-auto">
           {actionLabel}
         </button>
       ) : null}

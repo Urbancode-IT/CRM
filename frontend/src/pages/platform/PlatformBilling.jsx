@@ -3,6 +3,7 @@ import api from '../../services/api';
 import StatCard from '../../components/StatCard';
 import { formatMoney } from '../../utils/format';
 import PlatformTable from './PlatformTable';
+import PageHeader from '../../components/PageHeader';
 
 export default function PlatformBilling() {
   const [overview, setOverview] = useState(null);
@@ -23,13 +24,18 @@ export default function PlatformBilling() {
 
   return (
     <div className="space-y-6">
-      <h1 className="page-title">Billing</h1>
+      <PageHeader title="Billing" subtitle="Subscription income across all clients." />
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="Monthly recurring revenue" value={formatMoney(overview.monthlyRecurringRevenue || 0)} />
-        <StatCard label="Paid invoices" value={overview.paidInvoiceCount} />
-        <StatCard label="Pending invoices" value={overview.pendingInvoiceCount} />
+        <StatCard
+          icon="chart"
+          label="Monthly recurring revenue"
+          value={formatMoney(overview.monthlyRecurringRevenue || 0)}
+        />
+        <StatCard icon="check" label="Paid invoices" value={overview.paidInvoiceCount} />
+        <StatCard icon="clock" label="Pending invoices" value={overview.pendingInvoiceCount} />
       </div>
       <PlatformTable
+        embedded
         title="Recent invoices"
         rows={invoices}
         searchKeys={['tenant.name', 'status', 'provider']}

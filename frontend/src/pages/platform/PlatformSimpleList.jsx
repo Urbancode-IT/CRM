@@ -41,6 +41,14 @@ const COLUMN_MAP = {
   ],
 };
 
+const SUBTITLES = {
+  integrations: 'To set one up, open the client. Clients can only view the status.',
+  subscriptions: 'Plan, status and renewal date of every client.',
+  usage: 'Metered use recorded for each client.',
+  invoices: 'Subscription invoices of every client.',
+  logs: 'Changes made by admins, newest first.',
+};
+
 export default function PlatformSimpleList({ title, endpoint, dataKey }) {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
@@ -60,13 +68,9 @@ export default function PlatformSimpleList({ title, endpoint, dataKey }) {
 
   return (
     <div className="space-y-4">
-      {dataKey === 'integrations' ? (
-        <p className="text-sm text-slate-600">
-          Open a client and add WhatsApp, SMS, SMTP, or Gemini there. Clients can only view status.
-        </p>
-      ) : null}
       <PlatformTable
         title={title}
+        subtitle={SUBTITLES[dataKey]}
         rows={rows}
         columns={COLUMN_MAP[dataKey] || [{ key: 'id', label: 'ID' }]}
         searchKeys={(COLUMN_MAP[dataKey] || []).map((col) => col.key)}

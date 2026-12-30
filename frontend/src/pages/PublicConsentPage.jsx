@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from 'axios';
+import { DoneMessage, PublicLayout } from '../components/AuthLayout';
 
 function apiBase() {
   const configured = import.meta.env.VITE_API_URL;
@@ -38,52 +39,52 @@ export default function PublicConsentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 px-4 py-10">
-      <div className="card mx-auto w-full max-w-lg p-5">
-        <p className="text-xs font-semibold text-slate-500">Consent form</p>
-        <h1 className="page-title mt-1">
-          {meta?.form?.title || 'Consent'}
-        </h1>
-        <p className="text-sm text-slate-500">{meta?.centre}</p>
-        {error ? <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div> : null}
-        {meta?.form?.body ? (
-          <div className="mt-4 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
-            {meta.form.body}
-          </div>
-        ) : null}
-        {done ? (
-          <p className="mt-4 text-sm text-emerald-800">Thank you — consent recorded.</p>
-        ) : (
-          <form onSubmit={submit} className="mt-4 space-y-3">
+    <PublicLayout
+      eyebrow="Consent form"
+      icon="page"
+      title={meta?.form?.title || 'Consent'}
+      subtitle={meta?.centre}
+    >
+      {error ? <div className="alert alert-error mb-4">{error}</div> : null}
+      {meta?.form?.body ? (
+        <div className="mt-4 max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+          {meta.form.body}
+        </div>
+      ) : null}
+      {done ? (
+        <DoneMessage title="Thank you, consent recorded" />
+      ) : (
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          <label className="field-label">
+            Your full name *
             <input
               required
-              placeholder="Your full name"
               value={form.signerName}
               onChange={(e) => setForm({ ...form, signerName: e.target.value })}
-              className="input w-full"
+              className="input mt-1.5 w-full font-normal"
             />
+          </label>
+          <label className="field-label">
+            Phone
             <input
-              placeholder="Phone"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="input w-full"
+              className="input mt-1.5 w-full font-normal"
             />
+          </label>
+          <label className="field-label">
+            Student name
             <input
-              placeholder="Student name"
               value={form.studentName}
               onChange={(e) => setForm({ ...form, studentName: e.target.value })}
-              className="input w-full"
+              className="input mt-1.5 w-full font-normal"
             />
-            <button
-              type="submit"
-              disabled={busy || !meta}
-              className="btn btn-primary w-full"
-            >
-              {busy ? 'Saving…' : 'I agree / Sign'}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+          </label>
+          <button type="submit" disabled={busy || !meta} className="btn btn-primary w-full">
+            {busy ? 'Saving…' : 'I agree / Sign'}
+          </button>
+        </form>
+      )}
+    </PublicLayout>
   );
 }

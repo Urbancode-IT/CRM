@@ -35,30 +35,30 @@ export default function NotificationBell({ night = false }) {
           setOpen((v) => !v);
           if (!open) load();
         }}
-        className={`relative inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${
-          night ? 'text-slate-300 hover:bg-white/10' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900'
-        }`}
+        className="icon-btn relative"
         title="Notifications"
         aria-label={count > 0 ? `Notifications, ${count} new` : 'Notifications'}
       >
         <NavIcon name="bell" />
         {count > 0 ? (
-          <span className="absolute right-0.5 top-0.5 rounded-full bg-rose-600 px-1 text-[9px] font-semibold text-white">
+          <span className="absolute right-0.5 top-0.5 rounded-full bg-rose-600 px-1 text-[10px] font-semibold text-white">
             {count > 9 ? '9+' : count}
           </span>
         ) : null}
       </button>
       {open ? (
         <div
-          className={`fixed inset-x-4 top-14 z-40 mt-1 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 overflow-hidden rounded-xl border shadow-lg ${
+          className={`fixed inset-x-4 top-16 z-40 mt-1 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-80 overflow-hidden rounded-2xl border shadow-xl ${
             night ? 'border-white/10 bg-slate-950' : 'border-slate-200 bg-white'
           }`}
         >
-          <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
-            <p className={`text-xs font-semibold ${night ? 'text-slate-100' : 'text-slate-800'}`}>Notifications</p>
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+            <p className={`text-sm font-bold ${night ? 'text-slate-100' : 'text-slate-800'}`}>
+              Notifications
+            </p>
             <button
               type="button"
-              className="text-[10px] text-slate-500 underline"
+              className="link-action"
               onClick={async () => {
                 await api.post('/centre-desk/notifications/read', {});
                 load();
@@ -72,7 +72,7 @@ export default function NotificationBell({ night = false }) {
               <li className="px-3 py-4 text-sm text-slate-500">All clear.</li>
             ) : (
               items.map((n) => (
-                <li key={n.id} className="border-b border-slate-50 px-3 py-2 text-sm last:border-0">
+                <li key={n.id} className="border-b border-slate-50 px-4 py-3 text-sm last:border-0">
                   <Link
                     to={n.href || '/app'}
                     onClick={() => setOpen(false)}
@@ -80,7 +80,7 @@ export default function NotificationBell({ night = false }) {
                   >
                     {n.title}
                   </Link>
-                  <p className="text-[10px] uppercase tracking-wide text-slate-400">{n.type}</p>
+                  <p className="mt-0.5 text-xs capitalize text-slate-500">{n.type}</p>
                 </li>
               ))
             )}

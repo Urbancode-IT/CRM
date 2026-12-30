@@ -5,6 +5,9 @@ import EditDialog from '../components/EditDialog';
 import { useAuth } from '../context/AuthContext';
 import { isWorkspaceStaff } from '../utils/roles';
 import { toastError, toastSuccess } from '../utils/toast';
+import PageHeader from '../components/PageHeader';
+import AddDialog, { FormField } from '../components/AddDialog';
+import { NameCell } from '../components/Avatar';
 
 const PARENT_FIELDS = [
   { key: 'name', label: 'Parent name', required: true, wide: true },
@@ -60,6 +63,7 @@ export default function ParentsPage() {
       await load();
     } catch (err) {
       setError(err.response?.data?.message || 'Could not save parent');
+      return false;
     }
   }
 
@@ -77,7 +81,9 @@ export default function ParentsPage() {
     const results = await Promise.allSettled(updates.map((u) => api.put(`/students/${u.id}`, u.changes)));
     setEditing(null);
     if (results.some((r) => r.status === 'rejected')) {
-      toastError('Parent saved, but the contact on some students was not updated. Please edit those students.');
+      toastError(
+        'Parent saved, but the contact on some students was not updated. Please edit those students.'
+      );
     } else {
       toastSuccess('Parent updated');
     }
@@ -86,36 +92,38 @@ export default function ParentsPage() {
 
   return (
     <div>
-      <h1 className="page-title">Parents</h1>
-      <p className="mt-1 text-sm text-slate-500">Parent records linked to students in this workspace.</p>
+      <PageHeader title="Parents" subtitle="Parent records linked to students in this workspace." />
       {error ? <p className="alert alert-error mt-3">{error}</p> : null}
-      <form onSubmit={createParent} className="card mt-4 grid gap-3 p-4 md:grid-cols-4">
-        <input
-          required
-          placeholder="Parent name"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          className="input"
-        />
-        <input
-          placeholder="Phone"
-          value={form.phone}
-          onChange={(e) => setForm({ ...form, phone: e.target.value })}
-          className="input"
-        />
-        <input
-          placeholder="Email"
-          value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-          className="input"
-        />
-        <button type="submit" className="btn btn-primary">
-          Add parent
-        </button>
-      </form>
+      <AddDialog label="Add parent" submitLabel="Add parent" error={error} onSubmit={createParent}>
+        <FormField label="Parent name *">
+          <input
+            required
+            value={form.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="Phone">
+          <input
+            value={form.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+            className="input"
+          />
+        </FormField>
+        <FormField label="Email">
+          <input
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="input"
+          />
+        </FormField>
+      </AddDialog>
       {!loading && !parents.length ? (
         <div className="mt-4">
-          <EmptyState title="No parents yet" description="Parent contacts appear after students include parent details." />
+          <EmptyState
+            title="No parents yet"
+            description="Parent contacts appear after students include parent details."
+          />
         </div>
       ) : (
         <div className="card mt-4 overflow-x-auto">
@@ -131,9 +139,8 @@ export default function ParentsPage() {
             <tbody>
               {parents.map((parent) => (
                 <tr key={parent.id} className="border-t border-slate-100">
-                  <td className="px-4 py-2 font-medium">
-                    {parent.name}
-                    {parent.notes ? <div className="text-xs font-normal text-slate-500">{parent.notes}</div> : null}
+                  <td className="px-4 py-2">
+                    <NameCell name={parent.name} sub={parent.notes} />
                   </td>
                   <td className="px-4 py-2">
                     {parent.phone || '—'} {parent.email ? `· ${parent.email}` : ''}

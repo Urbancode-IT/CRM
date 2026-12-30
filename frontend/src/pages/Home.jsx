@@ -2,62 +2,57 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { postAuthPath } from '../utils/postAuthPath';
 import BrandMark from '../components/BrandMark';
+import { NavIcon } from '../components/icons';
 import { BRAND_NAME, BRAND_TAGLINE } from '../constants/brand';
 
-const BLUE = {
-  400: '#5c8bff',
-  500: '#3766f5',
-  600: '#2549d1',
-  700: '#1e3aa8',
-  800: '#1c3286',
-  900: '#1b2c6b',
-  bg: '#0b1c2e',
-};
+const FEATURES = [
+  {
+    icon: 'users',
+    title: 'Manage students',
+    body: 'Keep class batches, contacts, and parent details organised.',
+  },
+  {
+    icon: 'card',
+    title: 'Track fees',
+    body: 'See monthly fee collected, pending, and overdue at a glance.',
+  },
+  {
+    icon: 'check',
+    title: 'Mark attendance',
+    body: 'Record daily presence and follow up on absences quickly.',
+  },
+];
+
+const SAMPLE_ROWS = [
+  { batch: 'Batch A, 6 PM', width: '92%', value: '23 / 25' },
+  { batch: 'Batch B, 7 PM', width: '80%', value: '16 / 20' },
+  { batch: 'Batch C, 5 PM', width: '100%', value: '18 / 18' },
+];
 
 export default function Home() {
   const { user, loading } = useAuth();
   const loggedIn = !loading && user;
   const appTo = loggedIn ? postAuthPath(user) : '/login';
+  const openLabel = user?.isSuperAdmin ? 'Open Super Admin' : 'Open dashboard';
 
   return (
-    <div className="min-h-screen overflow-x-hidden text-white" style={{ backgroundColor: BLUE.bg }}>
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-20 top-0 h-[70vh] w-[70vw] bg-[radial-gradient(circle_at_center,rgba(55,102,245,0.35),transparent_65%)]" />
-        <div className="absolute bottom-0 right-0 h-[50vh] w-[50vw] bg-[radial-gradient(circle_at_center,rgba(14,165,233,0.2),transparent_60%)]" />
-        <div
-          className="absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }}
-        />
-      </div>
-
-      <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <div className="flex items-center gap-2.5">
-          <BrandMark className="h-8 w-8" color={BLUE[600]} />
-          <span className="font-display text-lg font-semibold tracking-tight">{BRAND_NAME}</span>
+    <div className="app-surface min-h-dvh overflow-x-hidden bg-brand-50 text-slate-800">
+      <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-5 sm:px-8">
+        <div className="flex items-center gap-3">
+          <BrandMark className="h-10 w-10" />
+          <span className="font-display text-xl font-bold text-slate-900">{BRAND_NAME}</span>
         </div>
         <div className="flex items-center gap-2">
           {loggedIn ? (
-            <Link
-              to={appTo}
-              className="rounded-md px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
-              style={{ backgroundColor: BLUE[500] }}
-            >
-              {user?.isSuperAdmin ? 'Open Super Admin' : 'Open dashboard'}
+            <Link to={appTo} className="btn btn-primary">
+              {openLabel}
             </Link>
           ) : (
             <>
-              <Link to="/login" className="rounded-md px-3 py-2 text-sm font-medium text-white/90 hover:text-white">
+              <Link to="/login" className="btn btn-ghost">
                 Login
               </Link>
-              <Link
-                to="/register"
-                className="rounded-md px-4 py-2 text-sm font-semibold text-white hover:opacity-95"
-                style={{ backgroundColor: BLUE[500] }}
-              >
+              <Link to="/register" className="btn btn-primary hidden sm:inline-flex">
                 Start free trial
               </Link>
             </>
@@ -65,99 +60,73 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto flex min-h-[calc(100vh-4.5rem)] max-w-6xl flex-col justify-center px-6 pb-16 pt-8">
-        <div className="max-w-2xl">
-          <p className="font-display animate-fade-up text-5xl font-semibold tracking-tight text-white sm:text-6xl md:text-7xl">
-            {BRAND_NAME}
-          </p>
-          <h1 className="animate-fade-up-delay mt-5 max-w-xl text-2xl font-medium leading-snug text-slate-100 sm:text-3xl">
+      <main className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pb-28 lg:pt-20">
+        <div>
+          <h1 className="animate-fade-up font-display text-5xl font-bold leading-[1.05] tracking-tight text-slate-900 sm:text-6xl">
             Run your tuition class without the chaos.
           </h1>
-          <p className="animate-fade-up-delay-2 mt-4 max-w-md text-base leading-relaxed text-slate-300">
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-600">
             {BRAND_TAGLINE}. Track students, attendance, fees, and tasks in one workspace.
           </p>
-          <div className="animate-fade-up-delay-2 mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              to={loggedIn ? appTo : '/register'}
-              className="rounded-md px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 hover:opacity-95"
-              style={{ backgroundColor: BLUE[500] }}
-            >
-              {loggedIn ? (user?.isSuperAdmin ? 'Open Super Admin' : 'Open dashboard') : 'Start free trial'}
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <Link to={loggedIn ? appTo : '/register'} className="btn btn-primary min-h-[3rem] px-6 text-base">
+              {loggedIn ? openLabel : 'Start free trial'}
             </Link>
-            {!loggedIn && (
-              <Link
-                to="/login"
-                className="rounded-md border border-white/25 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-white/10"
-              >
+            {!loggedIn ? (
+              <Link to="/login" className="btn btn-secondary min-h-[3rem] px-6 text-base">
                 Login
               </Link>
-            )}
-            <a
-              href="#how"
-              className="rounded-md px-4 py-2.5 text-sm font-medium text-slate-300 hover:text-white"
-            >
-              How it works
-            </a>
+            ) : null}
+            <Link to="/parent" className="btn btn-ghost min-h-[3rem] px-4 text-base">
+              Parent portal
+            </Link>
           </div>
         </div>
 
-        <div className="pointer-events-none absolute right-6 top-1/2 hidden w-[38%] -translate-y-1/2 lg:block">
-          <div
-            className="animate-float relative aspect-[4/5] overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/40"
-            style={{
-              background: `linear-gradient(to bottom right, ${BLUE[700]}, ${BLUE[500]}, #0ea5e9)`,
-            }}
-          >
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.2),transparent_55%)]" />
-            <div
-              className="absolute bottom-0 left-0 right-0 h-1/2"
-              style={{
-                background: `linear-gradient(to top, ${BLUE.bg}, transparent)`,
-              }}
-            />
-            <div className="absolute inset-x-6 bottom-8 space-y-3">
-              <div className="h-2 w-2/3 rounded-full bg-white/25" />
-              <div className="h-2 w-1/2 rounded-full bg-white/15" />
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <div className="rounded-lg bg-white/10 p-3 backdrop-blur">
-                  <div className="text-[10px] uppercase tracking-wide text-slate-300">Collected</div>
-                  <div className="mt-1 font-display text-lg text-white">₹72k</div>
+        {/* Sample of the dashboard, for illustration only */}
+        <div
+          aria-hidden
+          className="card animate-fade-up-delay rounded-3xl p-6 shadow-xl shadow-brand-900/5 sm:p-8"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-display text-xl font-bold text-slate-900">Today</span>
+            <span className="badge badge-good">Attendance marked</span>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <div>
+              <div className="text-sm text-slate-500">Collected</div>
+              <div className="mt-1 text-3xl font-bold tracking-tight text-slate-900">₹72,000</div>
+            </div>
+            <div>
+              <div className="text-sm text-slate-500">Pending</div>
+              <div className="mt-1 text-3xl font-bold tracking-tight text-slate-900">₹28,000</div>
+            </div>
+          </div>
+          <div className="mt-7 space-y-5 border-t border-slate-100 pt-6">
+            {SAMPLE_ROWS.map((row) => (
+              <div key={row.batch}>
+                <div className="flex justify-between text-sm">
+                  <span className="font-semibold text-slate-900">{row.batch}</span>
+                  <span className="text-slate-500">{row.value} present</span>
                 </div>
-                <div className="rounded-lg bg-white/10 p-3 backdrop-blur">
-                  <div className="text-[10px] uppercase tracking-wide text-slate-300">Pending</div>
-                  <div className="mt-1 font-display text-lg text-white">₹28k</div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-brand-600" style={{ width: row.width }} />
                 </div>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </main>
 
-      <section
-        id="how"
-        className="relative z-10 border-t border-white/10 py-16 backdrop-blur"
-        style={{ backgroundColor: 'rgba(11, 28, 46, 0.85)' }}
-      >
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 md:grid-cols-3">
-          {[
-            {
-              title: 'Manage students',
-              body: 'Keep class batches, contacts, and parent details organised.',
-            },
-            {
-              title: 'Track fees',
-              body: 'See monthly fee collected, pending, and overdue at a glance.',
-            },
-            {
-              title: 'Mark attendance',
-              body: 'Record daily presence and follow up on absences quickly.',
-            },
-          ].map((item) => (
+      <section id="how" className="bg-white py-16 lg:py-20">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 md:grid-cols-3">
+          {FEATURES.map((item) => (
             <div key={item.title}>
-              <h2 className="font-display text-lg font-semibold text-white">{item.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed" style={{ color: BLUE[400] }}>
-                {item.body}
-              </p>
+              <span className="icon-tile h-12 w-12 rounded-2xl">
+                <NavIcon name={item.icon} className="h-[22px] w-[22px]" />
+              </span>
+              <h2 className="mt-4 font-display text-xl font-bold text-slate-900">{item.title}</h2>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">{item.body}</p>
             </div>
           ))}
         </div>

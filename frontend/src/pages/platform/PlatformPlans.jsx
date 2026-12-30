@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import StatusBadge from '../../components/StatusBadge';
+import PageHeader from '../../components/PageHeader';
+import AddDialog from '../../components/AddDialog';
 
 export default function PlatformPlans() {
   const [plans, setPlans] = useState([]);
@@ -49,12 +51,12 @@ export default function PlatformPlans() {
 
   return (
     <div>
-      <h1 className="page-title">Plans</h1>
-      <p className="page-subtitle">
-        Set prices and choose which modules each plan includes. Prices save when you leave the field.
-      </p>
+      <PageHeader
+        title="Plans"
+        subtitle="Set prices and choose which modules each plan includes. Prices save when you leave the field."
+      />
       {error ? <p className="alert alert-error mt-2">{error}</p> : null}
-      <form onSubmit={createPlan} className="card mt-6 grid items-end gap-4 p-5 sm:grid-cols-2 lg:grid-cols-5">
+      <AddDialog label="Create plan" submitLabel="Create plan" onSubmit={createPlan}>
         <label className="field-label mb-0">
           Plan code
           <input name="code" required placeholder="growth" className="input mt-1 w-full font-normal" />
@@ -65,23 +67,25 @@ export default function PlatformPlans() {
         </label>
         <label className="field-label mb-0">
           Monthly price
-          <input name="priceMonthly" type="number" placeholder="0" className="input mt-1 w-full font-normal" />
+          <input
+            name="priceMonthly"
+            type="number"
+            placeholder="0"
+            className="input mt-1 w-full font-normal"
+          />
         </label>
         <label className="field-label mb-0">
           Yearly price
           <input name="priceYearly" type="number" placeholder="0" className="input mt-1 w-full font-normal" />
         </label>
-        <button type="submit" className="btn btn-primary">
-          Create plan
-        </button>
-      </form>
+      </AddDialog>
       <div className="mt-4 space-y-4">
         {plans.map((plan) => (
           <div key={plan.id} className="card p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-base font-bold text-slate-900">{plan.name}</span>
+                  <span className="font-display text-xl font-bold text-slate-900">{plan.name}</span>
                   <span className="badge badge-neutral">{plan.code}</span>
                   <StatusBadge status={plan.isActive ? 'active' : 'inactive'} />
                 </div>
