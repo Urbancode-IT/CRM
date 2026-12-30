@@ -516,6 +516,22 @@ describe('API flows', { skip: !local && 'TEST_DATABASE_URL (localhost) is not se
       assert.equal((await view()).status, 403);
     });
 
+    it('lists each parent once and keeps the student contact in step', async () => {
+      const add = (data) => db.student.create({ data: { tenantId: owner.tenantId, ...data } });
+      await add({ name: 'N1', parentName: 'Name Only' });
+      const kid = await add({ name: 'N2', parentName: 'With Phone', parentPhone: '7100000001' });
+      const list = async () => (await owner.call('GET', '/parents')).body.parents;
+      const count = (await list()).length;
+      assert.equal((await list()).length, count);
+
+      const parent = (await list()).find((p) => p.name === 'With Phone');
+      const edit = { name: 'New Name', phone: '7100000002' };
+      assert.equal((await owner.call('PATCH', `/parents/${parent.id}`, edit)).status, 200);
+      const saved = await db.student.findUnique({ where: { id: kid.id } });
+      assert.deepEqual([saved.parentName, saved.parentPhone], ['New Name', '7100000002']);
+      assert.equal((await list()).length, count);
+    });
+
     it('gives an unlinked form its own module and escapes names in receipts', async () => {
       const form = (await owner.call('POST', '/forms', { name: 'Enquiry', status: 'published' })).body.form;
       const sent = await owner.call('POST', `/forms/${form.id}/submit`, { values: { name: 'Z' } });
