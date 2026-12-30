@@ -4,6 +4,9 @@ import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { IconButton, TrashIcon } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
+import { getApiErrorMessage } from '../utils/apiError';
+import { isWorkspaceStaff } from '../utils/roles';
+import { toastError, toastSuccess } from '../utils/toast';
 
 const FIELD_TYPES = [
   'text',
@@ -23,6 +26,9 @@ export default function ModulesStudio() {
   const { user, refreshUser } = useAuth();
   const memberRole = user?.role || user?.membership?.role || '';
   const canManageModules = memberRole === 'owner' || memberRole === 'admin';
+  const canDeleteRecords = isWorkspaceStaff(user);
+  const [deletingRecord, setDeletingRecord] = useState(null);
+  const [deletingRecordBusy, setDeletingRecordBusy] = useState(false);
   const [tab, setTab] = useState('catalog'); // catalog | installed
   const [modules, setModules] = useState([]);
   const [catalog, setCatalog] = useState([]);
@@ -189,6 +195,29 @@ export default function ModulesStudio() {
     fields.find((f) => f.type === 'text') ||
     fields[0];
 
+  function recordTitle(record) {
+    return String(
+      record?.values?.[titleField?.key] ||
+        record?.values?.contact_name ||
+        record?.values?.student_name ||
+        'This record'
+    );
+  }
+
+  async function deleteRecord() {
+    setDeletingRecordBusy(true);
+    try {
+      await api.delete(`/custom-modules/${selected._id}/records/${deletingRecord._id}`);
+      setRecords((prev) => prev.filter((r) => r._id !== deletingRecord._id));
+      toastSuccess('Record deleted');
+    } catch (err) {
+      toastError(getApiErrorMessage(err, 'Could not delete record'));
+    } finally {
+      setDeletingRecordBusy(false);
+      setDeletingRecord(null);
+    }
+  }
+
   async function moveRecordStatus(record, nextStatus) {
     if (!selected || !statusField || !record) return;
     const key = statusField.key;
@@ -345,7 +374,7 @@ export default function ModulesStudio() {
           })}
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
           <aside className="rounded-xl border border-brand-100 bg-white p-3 shadow-sm">
             <p className="mb-2 px-1 text-xs font-semibold text-slate-500">
               Enabled
@@ -619,6 +648,17 @@ export default function ModulesStudio() {
                                   {r.values?.converted_student_id ? (
                                     <p className="mt-2 text-[11px] font-medium text-emerald-700">Converted</p>
                                   ) : null}
+                                  {canDeleteRecords ? (
+                                    <div className="mt-1 flex justify-end">
+                                      <IconButton
+                                        label={`Delete ${recordTitle(r)}`}
+                                        tone="danger"
+                                        onClick={() => setDeletingRecord(r)}
+                                      >
+                                        <TrashIcon className="h-4 w-4" />
+                                      </IconButton>
+                                    </div>
+                                  ) : null}
                                 </div>
                               ))}
                               {colRecords.length === 0 ? (
@@ -644,6 +684,7 @@ export default function ModulesStudio() {
                           {canConvertToStudent ? (
                             <th className="px-3 py-2 text-center">Convert</th>
                           ) : null}
+                          {canDeleteRecords ? <th className="px-3 py-2 text-right">Delete</th> : null}
                         </tr>
                       </thead>
                       <tbody>
@@ -670,12 +711,23 @@ export default function ModulesStudio() {
                                 )}
                               </td>
                             ) : null}
+                            {canDeleteRecords ? (
+                              <td className="px-3 py-2 text-right">
+                                <IconButton
+                                  label={`Delete ${recordTitle(r)}`}
+                                  tone="danger"
+                                  onClick={() => setDeletingRecord(r)}
+                                >
+                                  <TrashIcon className="h-4 w-4" />
+                                </IconButton>
+                              </td>
+                            ) : null}
                           </tr>
                         ))}
                         {records.length === 0 && (
                           <tr>
                             <td
-                              colSpan={fields.length + 1 + (canConvertToStudent ? 1 : 0)}
+                              colSpan={fields.length + 1 + (canConvertToStudent ? 1 : 0) + (canDeleteRecords ? 1 : 0)}
                               className="px-3 py-6 text-center text-slate-500"
                             >
                               No records yet
@@ -702,6 +754,14 @@ export default function ModulesStudio() {
           if (!deleting) setConfirmDelete(null);
         }}
         onConfirm={confirmDeleteModule}
+      />
+      <ConfirmDialog
+        open={Boolean(deletingRecord)}
+        title="Delete record?"
+        message={`“${recordTitle(deletingRecord)}” will be deleted permanently.`}
+        busy={deletingRecordBusy}
+        onClose={() => setDeletingRecord(null)}
+        onConfirm={deleteRecord}
       />
     </div>
   );

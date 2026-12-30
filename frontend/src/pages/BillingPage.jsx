@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import { formatMoney, formatDate } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
+import ConfirmDialog from '../components/ConfirmDialog';
+import { getApiErrorMessage } from '../utils/apiError';
 import { openCashfreeCheckout, openRazorpayCheckout } from '../utils/paymentCheckout';
 
 export default function BillingPage() {
@@ -17,6 +19,7 @@ export default function BillingPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [cancelOpen, setCancelOpen] = useState(false);
 
   async function load() {
     const [p, s, g] = await Promise.all([
@@ -39,6 +42,29 @@ export default function BillingPage() {
   useEffect(() => {
     load().catch((err) => setError(err.response?.data?.message || 'Failed to load billing'));
   }, []);
+
+  async function cancelSubscription() {
+    setError('');
+    setMessage('');
+    setBusy(true);
+    try {
+      await api.post('/billing/cancel');
+      setMessage('Subscription cancelled. It will not renew.');
+      await load();
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Could not cancel the subscription'));
+    } finally {
+      setBusy(false);
+      setCancelOpen(false);
+    }
+  }
+
+  const periodEndText = subscription?.currentPeriodEnd
+    ? formatDate(subscription.currentPeriodEnd, user?.timeZone)
+    : 'the end of the current period';
+  const cancelled = subscription?.status === 'active' && subscription.cancelAtPeriodEnd;
+  const canCancel =
+    user?.membershipRole === 'owner' && subscription?.status === 'active' && !subscription.cancelAtPeriodEnd;
 
   async function checkout(planCode) {
     setError('');
@@ -146,6 +172,11 @@ export default function BillingPage() {
             ? ` · renews/ends ${formatDate(subscription.currentPeriodEnd, user?.timeZone)}`
             : ''}
         </p>
+        {cancelled ? (
+          <p className="mt-2 text-sm font-medium text-amber-800">
+            Cancelled. You can use the workspace until {periodEndText}. To continue after that, choose a plan below.
+          </p>
+        ) : null}
         <div className="mt-3 flex flex-wrap items-center gap-4">
           <div>
             <label className="mr-2 text-xs text-slate-500">Billing cycle</label>
@@ -185,9 +216,19 @@ export default function BillingPage() {
         </div>
         {providers.length === 0 && (
           <p className="mt-2 text-xs text-slate-400">
-            Add Razorpay and/or Cashfree keys in backend `.env` to enable live checkout.
+            Online payment is not set up yet. Contact UrbanCode support to change your plan.
           </p>
         )}
+        {canCancel ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setCancelOpen(true)}
+            className="btn btn-soft-red btn-sm mt-4"
+          >
+            Cancel subscription
+          </button>
+        ) : null}
       </section>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -249,6 +290,16 @@ export default function BillingPage() {
           </tbody>
         </table>
       </section>
+      <ConfirmDialog
+        open={cancelOpen}
+        title="Cancel subscription?"
+        message={`You can use the workspace until ${periodEndText}. After that it stops working until you choose a plan again. Your data is not deleted.`}
+        confirmLabel="Cancel subscription"
+        cancelLabel="Keep subscription"
+        busy={busy}
+        onClose={() => setCancelOpen(false)}
+        onConfirm={cancelSubscription}
+      />
     </div>
   );
 }

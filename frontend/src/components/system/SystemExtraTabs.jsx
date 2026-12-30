@@ -1,3 +1,4 @@
+import StatusBadge from '../StatusBadge';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
@@ -655,6 +656,22 @@ export function BackupPanel({ overview, form, setForm, markDirty, dirty, saving,
 
 export function CustomDomainPanel({ overview, form, setForm, markDirty, dirty, saving, savedFlash, hydrate, savePatch, night }) {
   if (!form) return null;
+  if (overview?.customDomain?.managedByPlatform) {
+    return (
+      <Panel
+        title="Custom domain"
+        subtitle="UrbanCode sets up the domain on the platform. This page shows the status only."
+        night={night}
+      >
+        <CardShell night={night}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="min-w-0 break-all text-sm font-semibold">{form.domain || 'No domain set'}</p>
+            <StatusBadge status={form.status || 'not_configured'} />
+          </div>
+        </CardShell>
+      </Panel>
+    );
+  }
   return (
     <Panel
       title="Custom domain"

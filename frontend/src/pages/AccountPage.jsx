@@ -9,6 +9,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import KeyboardShortcutsHelp from '../components/KeyboardShortcutsHelp';
 import SystemSettings from './SystemSettings';
 import { NavIcon as MenuIcon } from '../components/icons';
+import { isWorkspaceAdmin } from '../utils/roles';
 
 const SECTIONS = [
   {
@@ -497,6 +498,20 @@ export default function AccountPage() {
     });
   }
 
+  function changeMemberRole(member, role) {
+    setConfirmAction({
+      type: 'member-role',
+      id: member.id,
+      role,
+      danger: false,
+      title: 'Change role?',
+      message: `${member.user?.name || member.user?.email || 'This member'} will change from ${member.role} to ${role}. Their access changes immediately.${
+        role === 'instructor' ? ' They see classes only if an instructor profile is linked to their login.' : ''
+      }`,
+      confirmLabel: 'Change role',
+    });
+  }
+
   async function runConfirmAction() {
     if (!confirmAction) return;
     setSaving(true);
@@ -507,6 +522,11 @@ export default function AccountPage() {
         const list = await api.get('/auth/members');
         setMembers(list.data.members || []);
         setMessage('Member removed');
+      } else if (confirmAction.type === 'member-role') {
+        await api.patch(`/auth/members/${confirmAction.id}`, { role: confirmAction.role });
+        const list = await api.get('/auth/members');
+        setMembers(list.data.members || []);
+        setMessage('Role changed');
       } else if (confirmAction.type === 'session') {
         await api.delete(`/auth/sessions/${confirmAction.id}`);
         const res = await api.get('/auth/sessions');
@@ -1272,7 +1292,26 @@ export default function AccountPage() {
                           <p className="font-medium text-slate-900">{m.user?.name || '—'}</p>
                           <p className="text-xs text-slate-500">{m.user?.email}</p>
                         </td>
-                        <td className="px-4 py-3 capitalize text-slate-700">{m.role}</td>
+                        <td className="px-4 py-3 capitalize text-slate-700">
+                          {isWorkspaceAdmin(user) &&
+                          m.role !== 'owner' &&
+                          m.status !== 'disabled' &&
+                          m.user?.email !== user?.email ? (
+                            <select
+                              aria-label={`Role of ${m.user?.name || m.user?.email}`}
+                              value={m.role}
+                              disabled={saving}
+                              onChange={(e) => changeMemberRole(m, e.target.value)}
+                              className="input input-sm"
+                            >
+                              <option value="staff">Staff</option>
+                              <option value="instructor">Instructor</option>
+                              <option value="admin">Admin</option>
+                            </select>
+                          ) : (
+                            m.role
+                          )}
+                        </td>
                         <td className="px-4 py-3 capitalize text-slate-700">{m.status}</td>
                         <td className="px-4 py-3 text-right">
                           {m.role !== 'owner' ? (
@@ -1460,6 +1499,7 @@ export default function AccountPage() {
         title={confirmAction?.title || 'Confirm'}
         message={confirmAction?.message || ''}
         confirmLabel={confirmAction?.confirmLabel || 'Confirm'}
+        danger={confirmAction?.danger !== false}
         busy={saving}
         onClose={() => {
           if (!saving) setConfirmAction(null);
