@@ -21,6 +21,18 @@ function fieldsOf(form) {
   return Array.isArray(form?.fields) ? form.fields : [];
 }
 
+async function assertModuleInTenant(req, res, moduleId) {
+  if (!moduleId) return;
+  const module = await prisma.customModule.findFirst({
+    where: { id: String(moduleId), tenantId: req.tenantId },
+    select: { id: true },
+  });
+  if (!module) {
+    res.status(400);
+    throw new Error('Module not found in this workspace');
+  }
+}
+
 /** Copy of form fields suitable for a template (drops extra props). */
 function templateFields(fields) {
   return fields.map((f, i) => ({
@@ -155,6 +167,7 @@ const createForm = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Form name is required');
   }
+  await assertModuleInTenant(req, res, req.body.moduleId || req.body.module);
   const form = await prisma.form.create({
     data: {
       tenantId: req.tenantId,
@@ -192,6 +205,7 @@ const updateForm = asyncHandler(async (req, res) => {
   if ('module' in data || 'moduleId' in data) {
     data.moduleId = data.moduleId || data.module || null;
     delete data.module;
+    await assertModuleInTenant(req, res, data.moduleId);
   }
 
   const allowPublic = data.allowPublic !== undefined ? data.allowPublic : form.allowPublic;
@@ -258,25 +272,18 @@ async function createSubmission({ form, values, userId, preview }) {
 
   let moduleId = form.moduleId;
   if (!moduleId) {
-    const fallback = await prisma.customModule.findFirst({
-      where: { tenantId: form.tenantId, isSystem: false },
-      orderBy: { createdAt: 'asc' },
+    // Submissions of an unlinked form get a module of their own, never someone else's list.
+    const created = await prisma.customModule.create({
+      data: {
+        tenantId: form.tenantId,
+        name: form.name,
+        slug: `${slugify(form.name)}-data-${String(form.id).slice(-6)}`,
+        description: 'Auto module for form submissions',
+        isSystem: false,
+      },
     });
-    if (!fallback) {
-      const created = await prisma.customModule.create({
-        data: {
-          tenantId: form.tenantId,
-          name: form.name,
-          slug: slugify(form.name) + '-data',
-          description: 'Auto module for form submissions',
-          isSystem: false,
-        },
-      });
-      moduleId = created.id;
-      await prisma.form.update({ where: { id: form.id }, data: { moduleId } });
-    } else {
-      moduleId = fallback.id;
-    }
+    moduleId = created.id;
+    await prisma.form.update({ where: { id: form.id }, data: { moduleId } });
   }
 
   const record = await prisma.record.create({

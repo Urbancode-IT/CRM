@@ -4,6 +4,7 @@ const {
   newId,
   readTenantSettings,
   writeTenantSettings,
+  prependToSettingsList,
   asArray,
 } = require('../utils/tenantSettingsList');
 
@@ -493,8 +494,6 @@ const publicCreateTrial = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Name and phone are required');
   }
-  const settings = tenant.settings && typeof tenant.settings === 'object' ? { ...tenant.settings } : {};
-  const list = asArray(settings.trialBookings);
   const item = {
     id: newId(),
     name,
@@ -508,9 +507,7 @@ const publicCreateTrial = asyncHandler(async (req, res) => {
     status: 'new',
     createdAt: new Date().toISOString(),
   };
-  list.unshift(item);
-  settings.trialBookings = list.slice(0, 300);
-  await writeTenantSettings(prisma, tenant.id, settings);
+  await prependToSettingsList(tenant.id, 'trialBookings', item, 300);
   res.status(201).json({ ok: true, message: `Trial request sent to ${tenant.name}` });
 });
 
@@ -523,6 +520,11 @@ function isBirthdayToday(isoDate, now = new Date()) {
   if (!isoDate || isoDate.length < 10) return false;
   const [, m, d] = isoDate.split('-').map(Number);
   return m === now.getMonth() + 1 && d === now.getDate();
+}
+
+/** `settings.notifications` holds the on/off switches; older rows kept this list there. */
+function notificationFeed(settings) {
+  return asArray(settings.notificationFeed || settings.notifications);
 }
 
 const getNotifications = asyncHandler(async (req, res) => {
@@ -582,7 +584,7 @@ const getNotifications = asyncHandler(async (req, res) => {
     });
   }
 
-  const unread = asArray(data.settings.notifications).filter((n) => !n.read);
+  const unread = notificationFeed(data.settings).filter((n) => !n.read);
   for (const n of unread.slice(0, 10)) {
     items.push({
       id: n.id,
@@ -628,7 +630,7 @@ const createNotification = asyncHandler(async (req, res) => {
     throw new Error('Title required');
   }
   const data = await readTenantSettings(prisma, req.tenantId);
-  const list = asArray(data.settings.notifications);
+  const list = notificationFeed(data.settings);
   const item = {
     id: newId(),
     title,
@@ -638,7 +640,7 @@ const createNotification = asyncHandler(async (req, res) => {
     createdAt: new Date().toISOString(),
   };
   list.unshift(item);
-  data.settings.notifications = list.slice(0, 100);
+  data.settings.notificationFeed = list.slice(0, 100);
   await writeTenantSettings(prisma, req.tenantId, data.settings);
   res.status(201).json(item);
 });
@@ -646,7 +648,7 @@ const createNotification = asyncHandler(async (req, res) => {
 const markNotificationsRead = asyncHandler(async (req, res) => {
   const data = await readTenantSettings(prisma, req.tenantId);
   const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : null;
-  data.settings.notifications = asArray(data.settings.notifications).map((n) => {
+  data.settings.notificationFeed = notificationFeed(data.settings).map((n) => {
     if (!ids || ids.includes(n.id)) return { ...n, read: true };
     return n;
   });

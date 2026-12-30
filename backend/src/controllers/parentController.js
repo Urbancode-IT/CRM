@@ -1,16 +1,22 @@
-const crypto = require('crypto');
 const { prisma, masterPrisma } = require('../config/db');
 const { findStudentsAcrossTenants } = require('../tenancy/crmLookup');
 const { attachResolvedTenant } = require('../middleware/tenantDatabase');
 const { toApiList } = require('../utils/toApi');
+const { featureOn } = require('../services/tenantPrefs');
 const { studentWhere } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
 const emailService = require('../services/emailService');
 const messagingService = require('../services/messagingService');
+const { generateOtpCode, hashCode, consumeOtpChallenge } = require('../utils/otp');
 const { generateParentToken, verifyParentToken } = require('../utils/generateToken');
 
-function hashCode(code) {
-  return crypto.createHash('sha256').update(String(code)).digest('hex');
+function parentPortalOpen(tenant) {
+  return (
+    Boolean(tenant) &&
+    !['suspended', 'cancelled'].includes(tenant.status) &&
+    tenant.settings?.parentPortal?.enabled !== false &&
+    featureOn(tenant.settings, 'parent_portal')
+  );
 }
 
 const requestAccess = asyncHandler(async (req, res) => {
@@ -27,13 +33,19 @@ const requestAccess = asyncHandler(async (req, res) => {
   if (email) extra.parentEmail = email;
   if (phone) extra.parentPhone = phone;
 
-  const students = await findStudentsAcrossTenants(studentWhere(extra), { take: 50 });
+  const found = await findStudentsAcrossTenants(studentWhere(extra), { take: 50 });
+  const tenants = await masterPrisma.tenant.findMany({
+    where: { id: { in: [...new Set(found.map((s) => s.tenantId))] } },
+    select: { id: true, status: true, settings: true },
+  });
+  const open = new Set(tenants.filter(parentPortalOpen).map((t) => t.id));
+  const students = found.filter((s) => open.has(s.tenantId));
   if (!students.length) {
     res.status(404);
     throw new Error('No students found for this parent contact');
   }
 
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const code = generateOtpCode();
   const destination = email || messagingService.normalizePhone(phone);
   await masterPrisma.otpChallenge.create({
     data: {
@@ -55,6 +67,7 @@ const requestAccess = asyncHandler(async (req, res) => {
 
   if (email) {
     await emailService.sendParentMagicEmail(email, {
+      tenantId: students[0].tenantId,
       studentName: students.map((s) => s.name).join(', '),
       loginUrl,
       code,
@@ -93,39 +106,12 @@ const verifyAccess = asyncHandler(async (req, res) => {
   const code = String(req.body.code || '').trim();
   const destination = email || messagingService.normalizePhone(phone);
 
-  const challenge = await masterPrisma.otpChallenge.findFirst({
-    where: {
-      destination,
-      purpose: 'parent_login',
-      consumed: false,
-    },
-    orderBy: { createdAt: 'desc' },
-  });
-
-  if (!challenge || challenge.expiresAt < new Date()) {
-    res.status(400);
-    throw new Error('Code expired. Request a new one.');
-  }
-  const attempts = challenge.attempts + 1;
-  if (attempts > 5) {
-    await masterPrisma.otpChallenge.update({
-      where: { id: challenge.id },
-      data: { attempts, consumed: true },
-    });
-    res.status(400);
-    throw new Error('Too many attempts');
-  }
-  if (challenge.codeHash !== hashCode(code)) {
-    await masterPrisma.otpChallenge.update({
-      where: { id: challenge.id },
-      data: { attempts },
-    });
-    res.status(400);
-    throw new Error('Invalid code');
-  }
-  await masterPrisma.otpChallenge.update({
-    where: { id: challenge.id },
-    data: { attempts, consumed: true },
+  const challenge = await consumeOtpChallenge({
+    destination,
+    purpose: 'parent_login',
+    code,
+    expiredMessage: 'Code expired. Request a new one.',
+    invalidMessage: 'Invalid code',
   });
 
   const meta = challenge.meta || {};
@@ -169,6 +155,18 @@ const parentDashboard = asyncHandler(async (req, res) => {
   const decoded = parentAuth(req);
   const studentIds = decoded.studentIds || [];
   if (decoded.tenantId) await attachResolvedTenant(req, decoded.tenantId);
+  const tenant = decoded.tenantId
+    ? await masterPrisma.tenant.findUnique({
+        where: { id: String(decoded.tenantId) },
+        select: { id: true, name: true, status: true, settings: true },
+      })
+    : null;
+  if (!parentPortalOpen(tenant)) {
+    res.status(403);
+    throw new Error('The parent portal is not available for this centre');
+  }
+  const showFees = tenant.settings?.parentPortal?.showFees !== false;
+  const showAttendance = tenant.settings?.parentPortal?.showAttendance !== false;
   const students = await prisma.student.findMany({
     where: studentWhere({ id: { in: studentIds }, tenantId: decoded.tenantId }),
     select: {
@@ -176,17 +174,18 @@ const parentDashboard = asyncHandler(async (req, res) => {
       name: true,
       grade: true,
       batch: true,
-      monthlyFee: true,
+      monthlyFee: showFees,
       status: true,
       parentName: true,
     },
   });
-  const payments = await prisma.payment.findMany({
-    where: { studentId: { in: studentIds } },
+  const payments = !showFees ? [] : await prisma.payment.findMany({
+    where: { tenantId: tenant.id, studentId: { in: studentIds } },
     select: {
       id: true,
       studentId: true,
       amount: true,
+      paidAmount: true,
       month: true,
       year: true,
       status: true,
@@ -199,8 +198,9 @@ const parentDashboard = asyncHandler(async (req, res) => {
   });
   const since = new Date();
   since.setDate(since.getDate() - 30);
-  const attendance = await prisma.attendance.findMany({
+  const attendance = !showAttendance ? [] : await prisma.attendance.findMany({
     where: {
+      tenantId: tenant.id,
       studentId: { in: studentIds },
       date: { gte: since },
     },
@@ -213,21 +213,13 @@ const parentDashboard = asyncHandler(async (req, res) => {
     orderBy: { date: 'desc' },
   });
 
-  const tenantId = decoded.tenantId || students[0]?.tenantId;
-  const tenant = tenantId
-    ? await masterPrisma.tenant.findUnique({
-        where: { id: String(tenantId) },
-        select: { id: true, name: true, settings: true },
-      })
-    : null;
-
   const feeSettings =
     tenant?.settings && typeof tenant.settings === 'object' ? tenant.settings.feeCollection || {} : {};
   const upiId = String(feeSettings.upiId || feeSettings.upiVpa || '').trim();
   const payeeName = String(feeSettings.payeeName || tenant?.name || 'Centre').trim();
   const unpaidTotal = payments
-    .filter((p) => p.status === 'pending' || p.status === 'overdue')
-    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    .filter((p) => p.status !== 'paid')
+    .reduce((sum, p) => sum + Number(p.amount || 0) - Number(p.paidAmount || 0), 0);
   const { buildUpiPayUrl } = require('../utils/upiLink');
   const familyUpiUrl =
     upiId && unpaidTotal > 0

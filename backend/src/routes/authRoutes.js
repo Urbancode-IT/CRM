@@ -38,6 +38,9 @@ const { protect, requireTenant, requireRole } = require('../middleware/auth');
 const { authLimiter, otpLimiter } = require('../middleware/rateLimit');
 const { validate, loginRules, registerRules } = require('../middleware/validate');
 
+const { attachTenantDatabase } = require('../middleware/tenantDatabase');
+const { requirePermission } = require('../middleware/permissions');
+
 const router = express.Router();
 
 router.post('/register', authLimiter, registerRules, validate, register);
@@ -63,13 +66,20 @@ router.get('/sessions', protect, getSessions);
 router.delete('/sessions/:id', protect, deleteSession);
 router.delete('/sessions', protect, deleteOtherSessions);
 router.get('/members', protect, requireTenant, getMembers);
-router.post('/members/invite', protect, requireTenant, requireRole('owner', 'admin'), inviteMember);
-router.patch('/members/:id', protect, requireTenant, requireRole('owner', 'admin'), updateMember);
-router.delete('/members/:id', protect, requireTenant, requireRole('owner', 'admin'), revokeMember);
+router.post('/members/invite', protect, requireTenant, requireRole('owner', 'admin'), requirePermission('team.manage'), inviteMember);
+router.patch('/members/:id', protect, requireTenant, requireRole('owner', 'admin'), requirePermission('team.manage'), updateMember);
+router.delete('/members/:id', protect, requireTenant, requireRole('owner', 'admin'), requirePermission('team.manage'), revokeMember);
 router.get('/privacy/export', protect, exportPrivacyData);
 router.get('/compliance', protect, getCompliance);
-router.put('/onboarding', protect, requireTenant, completeOnboarding);
+router.put(
+  '/onboarding',
+  protect,
+  requireTenant,
+  requireRole('owner', 'admin'),
+  attachTenantDatabase,
+  completeOnboarding
+);
 router.put('/feature-intro', protect, dismissFeatureIntro);
-router.put('/tenant', protect, requireTenant, requireRole('owner', 'admin'), updateTenantSettings);
+router.put('/tenant', protect, requireTenant, requireRole('owner', 'admin'), requirePermission('system.manage'), updateTenantSettings);
 
 module.exports = router;

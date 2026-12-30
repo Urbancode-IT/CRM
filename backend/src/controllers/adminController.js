@@ -1,5 +1,6 @@
 const { masterPrisma: prisma } = require('../config/db');
 const { toApi } = require('../utils/toApi');
+const { publicTenant } = require('../utils/publicSettings');
 const { studentWhere } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -90,7 +91,7 @@ const updateTenantStatus = asyncHandler(async (req, res) => {
         data: { status: req.body.status },
       })
     : existing;
-  res.json({ tenant: toApi(tenant) });
+  res.json({ tenant: publicTenant(tenant) });
 });
 
 const platformStats = asyncHandler(async (req, res) => {

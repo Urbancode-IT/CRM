@@ -484,6 +484,23 @@ Current helpers:
 - `backend/deploy/deploy.sh`
 - `backend/ecosystem.config.cjs`
 
+### Releasing the API
+
+Vercel deploys the frontend on every push to `main`. The API is released by hand on the server:
+
+1. Back up the database (`docs/BACKUP_AND_RESTORE.md`).
+2. Run `backend/deploy/deploy.sh`.
+3. If it stops with Prisma error `P3005`, the database was created with `db push` and has no migration history. The old API is still running. Compare the database with the first migration, then run once in `backend/` and repeat step 2:
+
+   ```bash
+   npx prisma migrate resolve --applied 20260320120000_init
+   ```
+
+Payments are confirmed by webhooks as well as by the browser. Register these in the gateway dashboards:
+
+- Razorpay: `https://<api host>/api/billing/webhook/razorpay`, events `payment.captured` and `order.paid`, with the secret in `RAZORPAY_WEBHOOK_SECRET`
+- Cashfree: `https://<api host>/api/billing/webhook/cashfree`
+
 ---
 
 ## 15. Development rules

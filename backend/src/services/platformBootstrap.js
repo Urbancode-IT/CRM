@@ -6,17 +6,7 @@ async function ensurePlatformModules() {
   for (const mod of PLATFORM_MODULES) {
     await prisma.platformModule.upsert({
       where: { key: mod.key },
-      update: {
-        name: mod.name,
-        description: mod.description,
-        icon: mod.icon,
-        route: mod.route,
-        permissions: mod.permissions,
-        dependencies: mod.dependencies,
-        sortOrder: mod.sortOrder,
-        isActive: true,
-        isAvailable: true,
-      },
+      update: {}, // Super Admin edits (names, on/off) win over the defaults
       create: { ...mod, isActive: true, isAvailable: true },
     });
   }
@@ -30,6 +20,8 @@ async function ensurePlanModuleMaps() {
   const byKey = Object.fromEntries(modules.map((m) => [m.key, m]));
 
   for (const plan of plans) {
+    // A plan that already has modules was set up (and maybe edited) before.
+    if (await prisma.planModule.count({ where: { planId: plan.id } })) continue;
     const keys = PLAN_MODULE_KEYS[plan.code] || PLAN_MODULE_KEYS.trial;
     for (const key of keys) {
       const mod = byKey[key];
@@ -54,28 +46,34 @@ async function grantAllModulesToTenant(tenantId, source = 'plan') {
   }
 }
 
-async function applyPlanModulesToTenant(tenantId, planId, { keepOverrides = true } = {}) {
+/**
+ * Give a tenant the modules of its plan.
+ * keepOverrides: rows the Super Admin set by hand stay as they are.
+ * disableOthers: switch off plan-sourced modules that this plan does not include.
+ */
+async function applyPlanModulesToTenant(
+  tenantId,
+  planId,
+  { keepOverrides = true, disableOthers = !keepOverrides } = {}
+) {
   const planModules = await prisma.planModule.findMany({ where: { planId } });
   const wanted = new Set(planModules.map((row) => row.moduleId));
   const existing = await prisma.tenantModule.findMany({ where: { tenantId } });
+  const bySource = new Map(existing.map((row) => [row.moduleId, row.source]));
 
   for (const row of planModules) {
+    const keep = keepOverrides && bySource.get(row.moduleId) === 'override';
     await prisma.tenantModule.upsert({
       where: { tenantId_moduleId: { tenantId, moduleId: row.moduleId } },
-      update: keepOverrides ? {} : { enabled: true, source: 'plan' },
+      update: keep ? {} : { enabled: true, source: 'plan' },
       create: { tenantId, moduleId: row.moduleId, source: 'plan', enabled: true },
     });
   }
 
-  if (!keepOverrides) {
+  if (disableOthers) {
     for (const row of existing) {
-      if (row.source === 'override') continue;
-      if (!wanted.has(row.moduleId)) {
-        await prisma.tenantModule.update({
-          where: { id: row.id },
-          data: { enabled: false },
-        });
-      }
+      if (row.source === 'override' || wanted.has(row.moduleId)) continue;
+      await prisma.tenantModule.update({ where: { id: row.id }, data: { enabled: false } });
     }
   }
 }

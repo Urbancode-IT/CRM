@@ -53,6 +53,12 @@ export default function BillingPage() {
       });
       const data = res.data;
 
+      if (data.mode === 'free') {
+        setMessage(`Upgraded to ${planCode}`);
+        await load();
+        return;
+      }
+
       if (data.mode === 'dev' || data.provider === 'dev') {
         await api.post('/billing/confirm', {
           invoiceId: data.invoiceId,

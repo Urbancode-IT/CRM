@@ -62,9 +62,14 @@ const changePassword = asyncHandler(async (req, res) => {
 });
 
 const { generateSecret, verifyTotp, otpauthUrl } = require('../utils/totp');
+const { verifyMfaCode } = require('../services/mfaService');
 
 const beginMfaSetup = asyncHandler(async (req, res) => {
   const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+  if (user.mfaEnabled) {
+    res.status(400);
+    throw new Error('MFA is already enabled. Disable it with a current code first.');
+  }
   const secret = generateSecret();
   await prisma.user.update({
     where: { id: user.id },
@@ -86,6 +91,15 @@ const updateMfa = asyncHandler(async (req, res) => {
   const existing = await prisma.user.findUnique({ where: { id: req.user.id } });
   let codes = [];
   const data = {};
+
+  if (enabled && existing.mfaEnabled) {
+    res.status(400);
+    throw new Error('MFA is already enabled.');
+  }
+  if (!enabled && existing.mfaEnabled && !(await verifyMfaCode(existing, code))) {
+    res.status(400);
+    throw new Error('Enter a current authenticator or backup code to disable MFA.');
+  }
 
   if (enabled) {
     const mfaSecret = existing.mfaSecret || generateSecret();

@@ -1,8 +1,10 @@
 const crypto = require('crypto');
 const { masterPrisma: prisma } = require('../config/db');
 const { toApi } = require('../utils/toApi');
+const { publicTenant } = require('../utils/publicSettings');
 const { studentWhere } = require('../utils/studentQuery');
 const asyncHandler = require('../utils/asyncHandler');
+const { readTenantSettings, writeTenantSettings } = require('../utils/tenantSettingsList');
 const { writeAudit } = require('../utils/audit');
 const {
   issueOwnerVaultToken,
@@ -336,7 +338,7 @@ const updateTenantStatus = asyncHandler(async (req, res) => {
     entityId: tenant.id,
     meta: { status },
   });
-  res.json({ tenant: toApi(tenant) });
+  res.json({ tenant: publicTenant(tenant) });
 });
 
 const updateTenantRent = asyncHandler(async (req, res) => {
@@ -361,11 +363,9 @@ const updateTenantRent = asyncHandler(async (req, res) => {
     payments: current.payments,
   });
 
-  const settings = { ...(tenant.settings || {}), rent: next };
-  const updated = await prisma.tenant.update({
-    where: { id: tenant.id },
-    data: { settings },
-  });
+  const { settings } = await readTenantSettings(prisma, tenant.id);
+  settings.rent = next;
+  const updated = await writeTenantSettings(prisma, tenant.id, settings);
 
   await writeAudit({
     tenantId: tenant.id,
@@ -376,7 +376,7 @@ const updateTenantRent = asyncHandler(async (req, res) => {
     meta: { amount: next.amount, cycle: next.cycle, status: next.status, nextDueDate: next.nextDueDate },
   });
 
-  res.json({ rent: next, tenant: toApi(updated) });
+  res.json({ rent: next, tenant: publicTenant(updated) });
 });
 
 const recordTenantRentPayment = asyncHandler(async (req, res) => {
@@ -419,8 +419,9 @@ const recordTenantRentPayment = asyncHandler(async (req, res) => {
     payments: [payment, ...current.payments],
   });
 
-  const settings = { ...(tenant.settings || {}), rent: next };
-  await prisma.tenant.update({ where: { id: tenant.id }, data: { settings } });
+  const { settings } = await readTenantSettings(prisma, tenant.id);
+  settings.rent = next;
+  await writeTenantSettings(prisma, tenant.id, settings);
 
   await writeAudit({
     tenantId: tenant.id,

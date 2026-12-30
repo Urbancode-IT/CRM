@@ -52,7 +52,7 @@ function generateToken(user, membership = null) {
 }
 
 function generateMfaToken(userId) {
-  return jwt.sign({ id: userId, purpose: 'mfa' }, requireJwtSecret(), {
+  return jwt.sign({ id: userId, purpose: 'mfa', typ: 'mfa' }, requireJwtSecret(), {
     expiresIn: '10m',
   });
 }
@@ -69,7 +69,7 @@ function verifyMfaToken(token) {
 
 function generateParentToken({ parentEmail, tenantId, studentIds }) {
   return jwt.sign(
-    { purpose: 'parent', parentEmail, tenantId, studentIds },
+    { purpose: 'parent', typ: 'parent', parentEmail, tenantId, studentIds },
     requireJwtSecret(),
     { expiresIn: '7d' }
   );
@@ -87,7 +87,7 @@ function verifyParentToken(token) {
 
 function verifyToken(token, { typ } = {}) {
   const decoded = jwt.verify(token, requireJwtSecret());
-  if (typ && decoded.typ && decoded.typ !== typ) {
+  if (typ && (decoded.typ !== typ || decoded.purpose)) {
     const err = new Error('Invalid token type');
     err.statusCode = 401;
     throw err;

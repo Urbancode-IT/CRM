@@ -13,7 +13,7 @@ export default function AiPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([api.get('/ai/attendance-risk'), api.get('/ai/fee-insights')])
+    Promise.all([api.get('/ai/attendance-risk'), api.get('/ai/fee-insights').catch(() => ({ data: null }))])
       .then(([r, f]) => {
         setRisk(r.data);
         setFees(f.data);

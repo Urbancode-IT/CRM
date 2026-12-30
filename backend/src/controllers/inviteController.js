@@ -1,12 +1,18 @@
 const crypto = require('crypto');
 const { masterPrisma: prisma } = require('../config/db');
 const { toApi } = require('../utils/toApi');
-const { hashPassword } = require('../utils/password');
+const { hashPassword, comparePassword } = require('../utils/password');
 const asyncHandler = require('../utils/asyncHandler');
 const { assertWithinLimit } = require('../services/planLimits');
 const emailService = require('../services/emailService');
 const { writeAudit } = require('../utils/audit');
-const { issueTokenPair } = require('../services/authTokens');
+const {
+  issueAuthResponse,
+  findSubscriptionWithPlan,
+} = require('../services/authResponse');
+const { isSessionRevoked } = require('../services/sessionService');
+const { readAccessToken } = require('../utils/authCookie');
+const { verifyToken } = require('../utils/generateToken');
 
 async function linkInstructorProfile({ tenantId, user, membership, role, instructorId }) {
   if (role !== 'instructor') return membership;
@@ -137,6 +143,28 @@ const inviteMember = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * Invites to unknown emails create a placeholder user. Anyone who has signed in,
+ * linked Google or belongs to a workspace already owns their account.
+ */
+async function isExistingAccount(user) {
+  if (user.googleId || user.mfaEnabled || user.isSuperAdmin) return true;
+  const [sessions, memberships] = await Promise.all([
+    prisma.session.count({ where: { userId: user.id } }),
+    prisma.membership.count({ where: { userId: user.id, status: { not: 'invited' } } }),
+  ]);
+  return sessions > 0 || memberships > 0;
+}
+
+async function isSignedInAs(req, user) {
+  try {
+    const decoded = verifyToken(readAccessToken(req), { typ: 'access' });
+    return decoded.id === user.id && !(await isSessionRevoked(decoded.sid, user));
+  } catch {
+    return false;
+  }
+}
+
 const acceptInvite = asyncHandler(async (req, res) => {
   const { token, name, password } = req.body;
   if (!token) {
@@ -161,8 +189,22 @@ const acceptInvite = asyncHandler(async (req, res) => {
     activeTenantId: found.tenantId,
     onboardingCompleted: true,
   };
-  if (name) userData.name = String(name).trim();
-  if (password && String(password).length >= 6) {
+  const existingAccount = await isExistingAccount(found.user);
+  const signedIn = existingAccount && (await isSignedInAs(req, found.user));
+  if (existingAccount) {
+    // The invite link joins a workspace; it never replaces the credentials of a real account.
+    if (!signedIn && !(await comparePassword(String(password || ''), found.user.password || ''))) {
+      res.status(401);
+      throw new Error(
+        'This email already has an account. Enter its current password, or sign in first and open the invite link again.'
+      );
+    }
+  } else {
+    if (String(password || '').length < 8) {
+      res.status(400);
+      throw new Error('Password must be at least 8 characters');
+    }
+    if (name) userData.name = String(name).trim();
     userData.password = await hashPassword(String(password));
     userData.authProvider = 'local';
   }
@@ -184,35 +226,13 @@ const acceptInvite = asyncHandler(async (req, res) => {
     role: membership.role,
   });
 
-  const tenant = await prisma.tenant.findUnique({ where: { id: membership.tenantId } });
-  const subscription = await prisma.subscription.findFirst({
-    where: { tenantId: membership.tenantId },
-    include: { plan: true },
-  });
-  await issueTokenPair(res, user, membership, req);
+  if (user.mfaEnabled && !signedIn) {
+    return res.json({ ok: true, loginRequired: true, message: 'Invite accepted. Sign in to continue.' });
+  }
 
-  res.json({
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      onboardingCompleted: true,
-      featureIntroSeen: true,
-      tenantId: tenant?.id,
-      tenant: tenant
-        ? { id: tenant.id, name: tenant.name, slug: tenant.slug }
-        : null,
-      membershipRole: membership.role,
-      subscription: subscription
-        ? {
-            status: subscription.status,
-            plan: subscription.plan
-              ? { code: subscription.plan.code, name: subscription.plan.name, limits: subscription.plan.limits }
-              : null,
-          }
-        : null,
-    },
-  });
+  const tenant = await prisma.tenant.findUnique({ where: { id: membership.tenantId } });
+  const subscription = await findSubscriptionWithPlan(membership.tenantId);
+  await issueAuthResponse(res, user, membership, tenant, subscription, req);
 });
 
 const getInvitePreview = asyncHandler(async (req, res) => {
@@ -221,7 +241,7 @@ const getInvitePreview = asyncHandler(async (req, res) => {
       inviteToken: req.params.token,
       status: 'invited',
     },
-    include: { tenant: { select: { id: true, name: true } } },
+    include: { tenant: { select: { id: true, name: true } }, user: true },
   });
 
   if (!membership || (membership.inviteExpiresAt && membership.inviteExpiresAt < new Date())) {
@@ -234,6 +254,7 @@ const getInvitePreview = asyncHandler(async (req, res) => {
     role: membership.role,
     workspaceName: membership.tenant?.name || 'Workspace',
     expiresAt: membership.inviteExpiresAt,
+    existingAccount: await isExistingAccount(membership.user),
   });
 });
 
@@ -254,6 +275,13 @@ const updateMember = asyncHandler(async (req, res) => {
     data.role = req.body.role;
   }
   if (req.body.status && ['active', 'disabled'].includes(req.body.status)) {
+    if (membership.status === 'invited' && req.body.status === 'active') {
+      res.status(400);
+      throw new Error('This member has not accepted the invite yet');
+    }
+    if (membership.status === 'disabled' && req.body.status === 'active') {
+      await assertWithinLimit(req.tenantId, 'users');
+    }
     data.status = req.body.status;
   }
   const updated = Object.keys(data).length

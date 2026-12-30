@@ -54,6 +54,7 @@ export function AuthProvider({ children }) {
 
   async function loginWithOtp({ phone, email, code }) {
     const res = await api.post('/auth/otp/verify', { phone, email, code });
+    if (res.data.mfaRequired) return res.data;
     persistUser(res.data.user);
     return res.data.user;
   }

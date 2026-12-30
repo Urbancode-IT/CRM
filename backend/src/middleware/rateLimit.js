@@ -34,4 +34,14 @@ const aiLimiter = rateLimit({
   message: { message: 'Too many AI requests. Please try again later.' },
 });
 
-module.exports = { globalLimiter, authLimiter, otpLimiter, aiLimiter };
+/** Public forms, trial requests, consent signatures and QR check-ins (a class shares one IP). */
+const publicWriteLimiter = rateLimit({
+  windowMs,
+  max: Number(process.env.PUBLIC_RATE_LIMIT_MAX || 60),
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === 'GET',
+  message: { message: 'Too many submissions. Please try again later.' },
+});
+
+module.exports = { publicWriteLimiter, globalLimiter, authLimiter, otpLimiter, aiLimiter };

@@ -28,6 +28,16 @@ function clearClientAuthState() {
   localStorage.removeItem('tuition_tenant');
 }
 
+/** Pages that work without a login; a missing session must not send their visitors to /login. */
+const PUBLIC_PATHS = [
+  '/login', '/register', '/forgot-password', '/invite', '/parent', '/owner-rent',
+  '/trial', '/consent', '/f', '/attendance/check-in',
+];
+
+function isPublicPath(path) {
+  return path === '/' || PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
 let refreshPromise = null;
 
 async function refreshSession() {
@@ -50,7 +60,8 @@ api.interceptors.request.use((config) => {
   if (csrf) config.headers['X-CSRF-Token'] = csrf;
 
   // Never attach JWTs from localStorage — session is httpOnly cookies only.
-  delete config.headers.Authorization;
+  // The parent portal is the exception: it has no cookie session and sends its own short-lived token.
+  if (!String(config.url || '').startsWith('/parent/')) delete config.headers.Authorization;
   return config;
 });
 
@@ -80,15 +91,7 @@ api.interceptors.response.use(
 
     if (status === 401) {
       clearClientAuthState();
-      const path = window.location.pathname;
-      if (
-        path !== '/' &&
-        !path.startsWith('/login') &&
-        !path.startsWith('/register') &&
-        !path.startsWith('/invite') &&
-        !path.startsWith('/parent') &&
-        !path.startsWith('/owner-rent')
-      ) {
+      if (!isPublicPath(window.location.pathname)) {
         window.location.href = '/login';
       }
     }

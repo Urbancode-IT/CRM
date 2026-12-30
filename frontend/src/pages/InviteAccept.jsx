@@ -27,6 +27,10 @@ export default function InviteAccept() {
     setError('');
     try {
       const res = await api.post('/auth/invites/accept', { token, name, password });
+      if (res.data.loginRequired) {
+        navigate('/login');
+        return;
+      }
       localStorage.setItem('tuition_user', JSON.stringify(res.data.user));
       if (res.data.user?.tenantId) localStorage.setItem('tuition_tenant', res.data.user.tenantId);
       localStorage.removeItem('tuition_token');
@@ -65,7 +69,7 @@ export default function InviteAccept() {
           />
           <input
             type="password"
-            placeholder="Set password (min 6)"
+            placeholder={preview?.existingAccount ? 'Your current password' : 'Set password (min 8)'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-md border border-brand-200 px-3 py-2 text-sm"

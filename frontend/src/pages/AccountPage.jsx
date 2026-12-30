@@ -941,10 +941,16 @@ export default function AccountPage() {
                   <div>
                     <p className="text-sm font-semibold text-slate-900">Status: Enabled</p>
                     <p className="mt-1 text-xs text-slate-500">Login will ask for a TOTP or backup code.</p>
+                    <input
+                      value={mfaCode}
+                      onChange={(e) => setMfaCode(e.target.value)}
+                      placeholder="Current code to disable"
+                      className="mt-2 rounded-md border border-slate-200 px-3 py-2 text-sm"
+                    />
                   </div>
                   <button
                     type="button"
-                    disabled={saving}
+                    disabled={saving || !mfaCode}
                     onClick={() =>
                       setConfirmAction({
                         type: 'mfa-off',

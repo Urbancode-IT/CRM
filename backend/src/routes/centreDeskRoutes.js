@@ -53,7 +53,7 @@ router.post('/announcements', requireRole('owner', 'admin', 'staff'), createAnno
 router.put('/announcements/:id', requireRole('owner', 'admin', 'staff'), updateAnnouncement);
 router.delete('/announcements/:id', requireRole('owner', 'admin'), deleteAnnouncement);
 
-router.get('/trials', listTrials);
+router.get('/trials', requireRole('owner', 'admin', 'staff'), listTrials);
 router.patch('/trials/:id', requireRole('owner', 'admin', 'staff'), updateTrial);
 router.post('/trials/:id/convert', requireRole('owner', 'admin', 'staff'), convertTrialToStudent);
 
@@ -61,20 +61,20 @@ router.get('/online-classes', listOnlineClasses);
 router.post('/online-classes', requireRole('owner', 'admin', 'staff'), saveOnlineClass);
 router.delete('/online-classes/:id', requireRole('owner', 'admin', 'staff'), deleteOnlineClass);
 
-router.get('/referrals', listReferrals);
+router.get('/referrals', requireRole('owner', 'admin', 'staff'), listReferrals);
 router.post('/referrals', requireRole('owner', 'admin', 'staff'), createReferral);
 router.patch('/referrals/:id', requireRole('owner', 'admin', 'staff'), updateReferral);
 
-router.get('/payroll', listPayroll);
+router.get('/payroll', requireRole('owner', 'admin'), listPayroll);
 router.post('/payroll/generate', requireRole('owner', 'admin'), generatePayroll);
 router.patch('/payroll/:id', requireRole('owner', 'admin'), updatePayroll);
-router.get('/payroll/:id/slip', payrollSlip);
+router.get('/payroll/:id/slip', requireRole('owner', 'admin'), payrollSlip);
 
-router.get('/whatsapp-sync', listWhatsAppSync);
+router.get('/whatsapp-sync', requireRole('owner', 'admin', 'staff'), listWhatsAppSync);
 router.post('/whatsapp-sync', requireRole('owner', 'admin'), syncWhatsAppTemplates);
 router.put('/whatsapp-map/:code', requireRole('owner', 'admin'), mapWhatsAppTemplate);
 
-router.get('/leaves', listStaffLeaves);
+router.get('/leaves', requireRole('owner', 'admin', 'staff'), listStaffLeaves);
 router.post('/leaves', requireRole('owner', 'admin', 'staff'), createStaffLeave);
 router.patch('/leaves/:id', requireRole('owner', 'admin'), updateStaffLeave);
 
@@ -82,7 +82,7 @@ router.get('/timetable', listTimetable);
 router.post('/timetable', requireRole('owner', 'admin', 'staff'), saveTimetableSlot);
 router.delete('/timetable/:id', requireRole('owner', 'admin', 'staff'), deleteTimetableSlot);
 
-router.get('/expenses', listExpenses);
+router.get('/expenses', requireRole('owner', 'admin', 'staff'), listExpenses);
 router.post('/expenses', requireRole('owner', 'admin', 'staff'), createExpense);
 router.delete('/expenses/:id', requireRole('owner', 'admin'), deleteExpense);
 

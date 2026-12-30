@@ -1,6 +1,8 @@
 const asyncHandler = require('../utils/asyncHandler');
 const { masterPrisma: prisma, prisma: tenantPrisma } = require('../config/db');
 const { toApi } = require('../utils/toApi');
+const { publicTenant } = require('../utils/publicSettings');
+const { readTenantSettings, writeTenantSettings } = require('../utils/tenantSettingsList');
 const { writeAudit } = require('../utils/audit');
 const {
   EMAIL_TEMPLATE_CATALOG,
@@ -302,7 +304,7 @@ const updateEmailTemplate = asyncHandler(async (req, res) => {
   const body = req.body.body != null ? String(req.body.body) : undefined;
   const status = req.body.status === 'inactive' ? 'inactive' : 'active';
 
-  const settings = { ...(req.tenant.settings || {}) };
+  const { settings } = await readTenantSettings(prisma, req.tenant.id);
   const emailTemplates = { ...(settings.emailTemplates || {}) };
   emailTemplates[base.code] = {
     ...(emailTemplates[base.code] || {}),
@@ -312,10 +314,7 @@ const updateEmailTemplate = asyncHandler(async (req, res) => {
   };
   settings.emailTemplates = emailTemplates;
 
-  const tenant = await prisma.tenant.update({
-    where: { id: req.tenant.id },
-    data: { settings },
-  });
+  const tenant = await writeTenantSettings(prisma, req.tenant.id, settings);
 
   await writeAudit({
     tenantId: req.tenant.id,
@@ -374,8 +373,9 @@ const updateSystemSettings = asyncHandler(async (req, res) => {
     data.branding = next;
   }
 
+  let nextSettings = null;
   if (settingsIn) {
-    const next = { ...(req.tenant.settings || {}) };
+    const { settings: next } = await readTenantSettings(prisma, req.tenant.id);
 
     if (settingsIn.timeZone != null) next.timeZone = String(settingsIn.timeZone);
     if (settingsIn.language != null) next.language = String(settingsIn.language);
@@ -394,7 +394,9 @@ const updateSystemSettings = asyncHandler(async (req, res) => {
     }
 
     if (settingsIn.notifications && typeof settingsIn.notifications === 'object') {
-      const notes = { ...(next.notifications || {}) };
+      const notes = Array.isArray(next.notifications) ? {} : { ...(next.notifications || {}) };
+      // Older versions kept the notification list under this key.
+      if (Array.isArray(next.notifications)) next.notificationFeed = next.notificationFeed || next.notifications;
       for (const n of DEFAULT_NOTIFICATIONS) {
         if (settingsIn.notifications[n.key] !== undefined) {
           notes[n.key] = Boolean(settingsIn.notifications[n.key]);
@@ -466,7 +468,14 @@ const updateSystemSettings = asyncHandler(async (req, res) => {
     }
 
     if (settingsIn.rolePermissions && typeof settingsIn.rolePermissions === 'object') {
-      next.rolePermissions = mergeRolePermissions(settingsIn.rolePermissions);
+      const matrix = mergeRolePermissions(settingsIn.rolePermissions);
+      if (req.memberRole !== 'owner') {
+        // An admin manages staff and instructor permissions, not their own.
+        const current = mergeRolePermissions(next.rolePermissions);
+        matrix.owner = current.owner;
+        matrix.admin = current.admin;
+      }
+      next.rolePermissions = matrix;
     }
 
     if (settingsIn.reminderRules && typeof settingsIn.reminderRules === 'object') {
@@ -600,10 +609,12 @@ const updateSystemSettings = asyncHandler(async (req, res) => {
       next.memberPrefs = all;
     }
 
-    data.settings = next;
+    nextSettings = next;
   }
 
-  const tenant = Object.keys(data).length
+  const tenant = nextSettings
+    ? await writeTenantSettings(prisma, req.tenant.id, nextSettings, data)
+    : Object.keys(data).length
     ? await prisma.tenant.update({ where: { id: req.tenant.id }, data })
     : req.tenant;
 
@@ -620,10 +631,10 @@ const updateSystemSettings = asyncHandler(async (req, res) => {
     action: 'system_settings.update',
     entityType: 'Tenant',
     entityId: tenant.id,
-    meta: { keys: Object.keys(data) },
+    meta: { keys: [...Object.keys(data), ...(nextSettings ? ['settings'] : [])] },
   });
 
-  res.json({ tenant: toApi(tenant) });
+  res.json({ tenant: publicTenant(tenant) });
 });
 
 const listTenantAudit = asyncHandler(async (req, res) => {
@@ -679,7 +690,7 @@ const updateChannelTemplate = asyncHandler(async (req, res) => {
   }
   const body = req.body.body != null ? String(req.body.body) : undefined;
   const status = req.body.status === 'inactive' ? 'inactive' : 'active';
-  const settings = { ...(req.tenant.settings || {}) };
+  const { settings } = await readTenantSettings(prisma, req.tenant.id);
   const channelTemplates = { ...(settings.channelTemplates || {}) };
   channelTemplates[base.code] = {
     ...(channelTemplates[base.code] || {}),
@@ -687,7 +698,7 @@ const updateChannelTemplate = asyncHandler(async (req, res) => {
     status,
   };
   settings.channelTemplates = channelTemplates;
-  await prisma.tenant.update({ where: { id: req.tenant.id }, data: { settings } });
+  await writeTenantSettings(prisma, req.tenant.id, settings);
   await writeAudit({
     tenantId: req.tenant.id,
     userId: req.user.id,
@@ -707,10 +718,10 @@ const updateChannelTemplate = asyncHandler(async (req, res) => {
 });
 
 const runBackupNow = asyncHandler(async (req, res) => {
-  const settings = { ...(req.tenant.settings || {}) };
+  const { settings } = await readTenantSettings(prisma, req.tenant.id);
   const backup = { ...DEFAULT_BACKUP, ...(settings.backup || {}), lastRunAt: new Date().toISOString() };
   settings.backup = backup;
-  await prisma.tenant.update({ where: { id: req.tenant.id }, data: { settings } });
+  await writeTenantSettings(prisma, req.tenant.id, settings);
 
   const [students, payments, attendances] = await Promise.all([
     backup.includeStudents
@@ -733,7 +744,7 @@ const runBackupNow = asyncHandler(async (req, res) => {
     ok: true,
     backup,
     summary: { students, payments, attendances },
-    message: 'Backup snapshot recorded. Download full export from Reports / Privacy.',
+    message: 'Record count saved. This is not a copy of your data: download it from Reports / Privacy.',
   });
 });
 
@@ -850,7 +861,7 @@ const requestWorkspaceDelete = asyncHandler(async (req, res) => {
 
   res.json({
     ok: true,
-    tenant: toApi(tenant),
+    tenant: publicTenant(tenant),
     message: 'Workspace marked for deletion. Contact support within 14 days to cancel.',
   });
 });

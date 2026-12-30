@@ -4,7 +4,7 @@ const { studentWhere } = require('../utils/studentQuery');
 const {
   newId,
   readTenantSettings,
-  writeTenantSettings,
+  writeTenantSettings, prependToSettingsList,
   asArray,
 } = require('../utils/tenantSettingsList');
 
@@ -98,8 +98,7 @@ const publicConsentSign = asyncHandler(async (req, res) => {
     res.status(404);
     throw new Error('Consent form not found');
   }
-  const list = asArray(settings.consentSignatures);
-  list.unshift({
+  const signature = {
     id: newId(),
     formId,
     formTitle: form.title,
@@ -107,9 +106,8 @@ const publicConsentSign = asyncHandler(async (req, res) => {
     phone,
     studentName: String(req.body.studentName || '').trim(),
     signedAt: new Date().toISOString(),
-  });
-  settings.consentSignatures = list.slice(0, 1000);
-  await writeTenantSettings(prisma, tenant.id, settings);
+  };
+  await prependToSettingsList(tenant.id, 'consentSignatures', signature, 1000);
   res.status(201).json({ ok: true, message: 'Consent recorded' });
 });
 

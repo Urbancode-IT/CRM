@@ -92,7 +92,7 @@ async function ensurePlans() {
   for (const plan of defaults) {
     await prisma.plan.upsert({
       where: { code: plan.code },
-      update: plan,
+      update: {}, // Super Admin edits win over the defaults
       create: plan,
     });
   }
@@ -107,7 +107,7 @@ async function ensurePlans() {
     };
     await prisma.coupon.upsert({
       where: { code: coupon.code },
-      update: coupon,
+      update: {},
       create: coupon,
     });
   } catch (err) {

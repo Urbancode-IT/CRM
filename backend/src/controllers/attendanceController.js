@@ -25,6 +25,12 @@ function monthRange(year, month) {
   return { start, end, daysInMonth: end.getDate() };
 }
 
+/** Students this member may see and mark: an instructor only gets their own batches. */
+function scopedStudentWhere(req, extra) {
+  const scope = req.instructorScope?.studentFilter;
+  return studentWhere({ ...extra, tenantId: req.tenantId, ...(scope ? { AND: [scope] } : {}) });
+}
+
 /** Upsert one attendance row via the (tenantId, studentId, date) unique key. */
 function upsertAttendance(tenantId, studentId, date, fields) {
   return prisma.attendance.upsert({
@@ -77,7 +83,7 @@ const markAttendance = asyncHandler(async (req, res) => {
   const { student, date, status, remarks, markedBy } = req.body;
   const owned = student
     ? await prisma.student.findFirst({
-        where: studentWhere({ id: String(student), tenantId: req.tenantId }),
+        where: scopedStudentWhere(req, { id: String(student) }),
       })
     : null;
   if (!owned) {
@@ -113,7 +119,7 @@ const markBulkAttendance = asyncHandler(async (req, res) => {
     (entries || []).map(async (entry) => {
       if (!entry?.student) return null;
       const owned = await prisma.student.findFirst({
-        where: studentWhere({ id: String(entry.student), tenantId: req.tenantId }),
+        where: scopedStudentWhere(req, { id: String(entry.student) }),
       });
       if (!owned) return null;
       const previous = await prisma.attendance.findUnique({
@@ -139,7 +145,11 @@ const markBulkAttendance = asyncHandler(async (req, res) => {
 
 const deleteAttendance = asyncHandler(async (req, res) => {
   const record = await prisma.attendance.findFirst({
-    where: { id: req.params.id, tenantId: req.tenantId },
+    where: {
+      id: req.params.id,
+      tenantId: req.tenantId,
+      ...(req.instructorScope ? { student: req.instructorScope.studentFilter } : {}),
+    },
     select: { id: true },
   });
   if (!record) {
@@ -162,7 +172,7 @@ const getMonthlyReport = asyncHandler(async (req, res) => {
 
   const { start, end, daysInMonth } = monthRange(year, month);
   const students = await prisma.student.findMany({
-    where: studentWhere({ tenantId: req.tenantId, status: 'active' }),
+    where: scopedStudentWhere(req, { status: 'active' }),
     select: { id: true, name: true, grade: true, batch: true },
     orderBy: { name: 'asc' },
   });
@@ -243,7 +253,7 @@ const quickPresent = asyncHandler(async (req, res) => {
   const date = String(req.body.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
   const owned = studentId
     ? await prisma.student.findFirst({
-        where: studentWhere({ id: studentId, tenantId: req.tenantId }),
+        where: scopedStudentWhere(req, { id: studentId }),
       })
     : null;
   if (!owned) {
@@ -265,7 +275,7 @@ const getStudentCheckInQr = asyncHandler(async (req, res) => {
   const studentId = String(req.params.studentId || '');
   const date = String(req.query.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
   const owned = await prisma.student.findFirst({
-    where: studentWhere({ id: studentId, tenantId: req.tenantId }),
+    where: scopedStudentWhere(req, { id: studentId }),
     select: { id: true, name: true },
   });
   if (!owned) {

@@ -3,6 +3,8 @@
  * Leave keys empty to fall back to simulated (dev) checkout.
  */
 
+const crypto = require('crypto');
+
 function razorpayConfigured() {
   return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 }
@@ -24,13 +26,18 @@ function cashfreeMode() {
     : 'sandbox';
 }
 
+/** Simulated checkout is for local development only: never in production or next to a real gateway. */
+function devBillingAllowed() {
+  return process.env.NODE_ENV !== 'production' && !razorpayConfigured() && !cashfreeConfigured();
+}
+
 function listProviders() {
   const providers = [];
   if (razorpayConfigured()) providers.push({ id: 'razorpay', name: 'Razorpay' });
   if (cashfreeConfigured()) providers.push({ id: 'cashfree', name: 'Cashfree' });
   return {
     providers,
-    defaultProvider: providers[0]?.id || 'dev',
+    defaultProvider: providers[0]?.id || (devBillingAllowed() ? 'dev' : null),
     cashfreeMode: cashfreeMode(),
   };
 }
@@ -39,10 +46,12 @@ function resolveProvider(requested) {
   const want = String(requested || '').toLowerCase();
   if (want === 'razorpay' && razorpayConfigured()) return 'razorpay';
   if (want === 'cashfree' && cashfreeConfigured()) return 'cashfree';
-  if (want === 'dev') return 'dev';
   if (razorpayConfigured()) return 'razorpay';
   if (cashfreeConfigured()) return 'cashfree';
-  return 'dev';
+  if (devBillingAllowed()) return 'dev';
+  const err = new Error('Online payment is not set up yet. Contact support to change your plan.');
+  err.statusCode = 503;
+  throw err;
 }
 
 async function createRazorpayOrder({ amount, currency, receipt, notes }) {
@@ -147,14 +156,37 @@ async function createCashfreeOrder({
   };
 }
 
+function safeEqual(a, b) {
+  const left = Buffer.from(String(a || ''));
+  const right = Buffer.from(String(b || ''));
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
 function verifyRazorpaySignature({ orderId, paymentId, signature }) {
-  const crypto = require('crypto');
-  const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keySecret) return false;
   const expected = crypto
     .createHmac('sha256', keySecret)
     .update(`${orderId}|${paymentId}`)
     .digest('hex');
-  return expected === signature;
+  return safeEqual(expected, signature);
+}
+
+function verifyRazorpayWebhook(rawBody, signature) {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret || !rawBody) return false;
+  return safeEqual(crypto.createHmac('sha256', secret).update(rawBody).digest('hex'), signature);
+}
+
+function verifyCashfreeWebhook(rawBody, timestamp, signature) {
+  const secret = process.env.CASHFREE_SECRET_KEY;
+  if (!secret || !rawBody || !timestamp) return false;
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(String(timestamp))
+    .update(rawBody)
+    .digest('base64');
+  return safeEqual(expected, signature);
 }
 
 async function fetchCashfreeOrder(orderId) {
@@ -231,6 +263,9 @@ module.exports = {
   createRazorpayOrder,
   createCashfreeOrder,
   verifyRazorpaySignature,
+  verifyRazorpayWebhook,
+  verifyCashfreeWebhook,
   verifyCashfreePaid,
+  devBillingAllowed,
   cashfreeMode,
 };

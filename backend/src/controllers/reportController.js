@@ -82,6 +82,7 @@ const feesReport = asyncHandler(async (req, res) => {
     month: p.month,
     year: p.year,
     amount: p.amount,
+    paidAmount: p.status === 'paid' ? p.amount : p.paidAmount || 0,
     status: p.status,
     dueDate: p.dueDate ? new Date(p.dueDate).toISOString().slice(0, 10) : '',
     paidDate: p.paidDate ? new Date(p.paidDate).toISOString().slice(0, 10) : '',
@@ -95,15 +96,15 @@ const feesReport = asyncHandler(async (req, res) => {
       filename: `fees-${year}`,
       title: `Fee report ${year}`,
       rows,
-      headers: ['student', 'grade', 'batch', 'month', 'year', 'amount', 'status', 'dueDate', 'paidDate', 'method'],
+      headers: ['student', 'grade', 'batch', 'month', 'year', 'amount', 'paidAmount', 'status', 'dueDate', 'paidDate', 'method'],
     });
     if (exported) return exported;
   }
 
-  const collected = rows.filter((r) => r.status === 'paid').reduce((s, r) => s + Number(r.amount || 0), 0);
+  const collected = rows.reduce((s, r) => s + Number(r.paidAmount), 0);
   const pending = rows
-    .filter((r) => r.status === 'pending' || r.status === 'overdue')
-    .reduce((s, r) => s + Number(r.amount || 0), 0);
+    .filter((r) => r.status !== 'paid')
+    .reduce((s, r) => s + Number(r.amount || 0) - Number(r.paidAmount), 0);
   const summary = {
     total: rows.length,
     collected,
@@ -123,9 +124,9 @@ const feesReport = asyncHandler(async (req, res) => {
     const gstAmount = gstRate ? Math.round((taxable * gstRate) / (100 + gstRate) * 100) / 100 : 0;
     const taxableValue = Math.round((taxable - gstAmount) * 100) / 100;
     const byMonth = {};
-    for (const r of rows.filter((x) => x.status === 'paid')) {
+    for (const r of rows.filter((x) => x.paidAmount > 0)) {
       const key = String(r.month);
-      byMonth[key] = (byMonth[key] || 0) + Number(r.amount || 0);
+      byMonth[key] = (byMonth[key] || 0) + Number(r.paidAmount);
     }
     if (req.query.format === 'csv') {
       const gstRows = Object.keys(byMonth)

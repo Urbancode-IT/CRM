@@ -11,7 +11,9 @@ function todayStart() {
 }
 
 function ymd(d) {
-  return d.toISOString().slice(0, 10);
+  // Local date: toISOString() would give yesterday for local midnight in India.
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 async function autoMarkMissingAttendanceForCurrentTenant() {
@@ -50,6 +52,10 @@ async function autoMarkMissingAttendanceForCurrentTenant() {
     });
     for (const t of tenants) {
       const wc = t.settings?.workCalendar || {};
+      if (Array.isArray(wc.workingDays) && !wc.workingDays.includes(date.getDay())) {
+        holidayTenants.add(t.id);
+        continue;
+      }
       if (wc.skipAttendanceOnHolidays === false) continue;
       const holidays = Array.isArray(wc.holidays) ? wc.holidays : [];
       const hit = holidays.some((h) => {
