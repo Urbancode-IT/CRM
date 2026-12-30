@@ -692,7 +692,7 @@ export default function AccountPage() {
                     ) : null}
                   </button>
                   {item.children && childrenOpen ? (
-                    <div className="mb-2 ml-[1.35rem] mt-0.5 space-y-0.5 border-l border-slate-500/20 pl-3">
+                    <div className="rail-hide mb-2 ml-[1.35rem] mt-0.5 space-y-0.5 border-l border-slate-500/20 pl-3">
                       {item.children.map((child) => (
                         <button
                           key={child.id}
@@ -920,7 +920,7 @@ export default function AccountPage() {
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value)}
                     placeholder="Current code to disable"
-                    className="mt-2 rounded-md border border-slate-200 px-3 py-2 text-sm"
+                    className="mt-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   />
                 </div>
                 <button
@@ -1128,11 +1128,7 @@ export default function AccountPage() {
                     <div>
                       <p className="text-sm font-semibold text-slate-900">
                         {s.label || 'Device'}
-                        {s.current ? (
-                          <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700">
-                            Current
-                          </span>
-                        ) : null}
+                        {s.current ? <span className="badge badge-good ml-2">Current</span> : null}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
                         {s.ip || 'IP unknown'} · Last active {formatWhen(s.lastActiveAt)}

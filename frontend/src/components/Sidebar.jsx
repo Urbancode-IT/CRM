@@ -310,7 +310,7 @@ export default function Sidebar({ user, logout, onClose, onEnabledModules }) {
                       title="Add section"
                       aria-label={`Add section to ${mod.name}`}
                       onClick={(e) => openAddSection(mod.id, e)}
-                      className="side-tool"
+                      className="side-tool rail-hide"
                     >
                       <NavIcon name="plus" className="h-4 w-4" />
                     </button>
@@ -319,7 +319,7 @@ export default function Sidebar({ user, logout, onClose, onEnabledModules }) {
                       title="Delete module"
                       aria-label={`Delete module ${mod.name}`}
                       onClick={(e) => openDeleteModule(mod.id, e)}
-                      className="side-tool hover:text-red-600"
+                      className="side-tool rail-hide hover:text-red-600"
                     >
                       <NavIcon name="trash" className="h-4 w-4" />
                     </button>
@@ -343,7 +343,9 @@ export default function Sidebar({ user, logout, onClose, onEnabledModules }) {
                               to={sectionTo(mod.id, section)}
                               end={section.path === '/app'}
                               onClick={onClose}
-                              className={({ isActive }) => `side-link pr-10 ${isActive ? 'is-active' : ''}`}
+                              className={({ isActive }) =>
+                                `side-link has-tool ${isActive ? 'is-active' : ''}`
+                              }
                             >
                               <NavIcon name={sectionIcon(section)} />
                               <span className="truncate">{section.name}</span>
@@ -354,7 +356,7 @@ export default function Sidebar({ user, logout, onClose, onEnabledModules }) {
                                 title="Delete section"
                                 aria-label={`Delete section ${section.name}`}
                                 onClick={(e) => openDeleteSection(mod.id, section.id, e)}
-                                className="side-tool absolute right-1.5 transition-opacity hover:text-red-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover/sec:opacity-100"
+                                className="side-tool rail-hide absolute right-1.5 transition-opacity hover:text-red-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover/sec:opacity-100"
                               >
                                 <NavIcon name="trash" className="h-4 w-4" />
                               </button>
@@ -376,9 +378,9 @@ export default function Sidebar({ user, logout, onClose, onEnabledModules }) {
       </nav>
 
       <div className="shrink-0 border-t border-slate-500/15 p-3">
-        <div className="mb-1 flex items-center gap-3 px-3 py-2">
+        <div className="side-user mb-1 flex items-center gap-3 px-3 py-2">
           <Avatar name={user?.name} />
-          <div className="min-w-0">
+          <div className="rail-hide min-w-0">
             <div className="truncate text-sm font-semibold">{user?.name}</div>
             {user?.membershipRole ? (
               <div className="truncate text-xs capitalize text-[color:var(--brand-sidebar-muted)]">

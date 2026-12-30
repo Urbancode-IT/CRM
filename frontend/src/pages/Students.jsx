@@ -534,13 +534,13 @@ export default function Students() {
           ))}
 
           {canManageFields && (
-            <div className="col-span-full space-y-2 border-t border-brand-50 pt-3">
+            <div className="col-span-full space-y-2 border-t border-slate-100 pt-4">
               {!showAddField ? (
                 <button type="button" onClick={() => setShowAddField(true)} className="btn btn-secondary">
-                  + Add field
+                  Add field
                 </button>
               ) : (
-                <div className="grid gap-2 rounded-lg border border-dashed border-brand-200 bg-brand-50/40 p-3 md:grid-cols-4">
+                <div className="grid gap-2 rounded-xl bg-slate-50 p-3 md:grid-cols-4">
                   <input
                     required
                     placeholder="Field name"
@@ -756,7 +756,7 @@ export default function Students() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-md border border-slate-200 px-3 py-1.5 text-sm disabled:opacity-40"
+              className="btn btn-secondary btn-sm"
             >
               Previous
             </button>

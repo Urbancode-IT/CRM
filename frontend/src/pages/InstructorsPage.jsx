@@ -3,7 +3,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import PhoneInput from '../components/PhoneInput';
-import { IconButton, TrashIcon, NavIcon } from '../components/icons';
+import { IconButton, PencilIcon, TrashIcon, NavIcon } from '../components/icons';
 import { toastError, toastSuccess } from '../utils/toast';
 import { isValidNationalNumber, parseStoredPhone } from '../utils/phone';
 import PageHeader from '../components/PageHeader';
@@ -472,8 +472,8 @@ export default function InstructorsPage() {
               />
             </div>
 
-            <div className="md:col-span-2 rounded-lg border border-brand-100 bg-brand-50/40 p-3">
-              <p className="mb-2 text-xs font-semibold text-slate-500">Assign batches</p>
+            <div className="md:col-span-2 rounded-xl bg-slate-50 p-4">
+              <p className="field-label">Assign batches</p>
               {batches.length === 0 ? (
                 <p className="text-sm text-slate-500">No batches yet — create them on the Batches page.</p>
               ) : (
@@ -512,13 +512,13 @@ export default function InstructorsPage() {
             ))}
 
             {canManageFields && (
-              <div className="col-span-full space-y-2 border-t border-brand-50 pt-3">
+              <div className="col-span-full space-y-2 border-t border-slate-100 pt-4">
                 {!showAddField ? (
                   <button type="button" onClick={() => setShowAddField(true)} className="btn btn-secondary">
-                    + Add field
+                    Add field
                   </button>
                 ) : (
-                  <div className="grid gap-2 rounded-lg border border-dashed border-brand-200 bg-brand-50/40 p-3 md:grid-cols-4">
+                  <div className="grid gap-2 rounded-xl bg-slate-50 p-3 md:grid-cols-4">
                     <input
                       required
                       placeholder="Field name"
@@ -629,9 +629,9 @@ export default function InstructorsPage() {
           <table className="w-full min-w-[720px] table-fixed text-sm">
             <colgroup>
               <col className="w-[22%]" />
+              <col className="w-[22%]" />
               <col className="w-[18%]" />
-              <col className="w-[20%]" />
-              <col className="w-[18%]" />
+              <col className="w-[16%]" />
               <col className="w-[10%]" />
               <col className="w-[12%]" />
             </colgroup>
@@ -665,21 +665,18 @@ export default function InstructorsPage() {
                     <StatusBadge status={i.status} />
                   </td>
                   <td className="px-2 py-2.5 text-center align-middle">
-                    <div className="flex justify-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(i)}
-                        className="text-xs font-medium text-slate-700 hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
+                    <div className="flex justify-center gap-1">
+                      <IconButton label={`Edit ${i.name}`} onClick={() => openEdit(i)}>
+                        <PencilIcon />
+                      </IconButton>
+                      <IconButton
+                        label={`Delete ${i.name}`}
+                        tone="danger"
+
                         onClick={() => setConfirmDelete({ id: i._id, name: i.name })}
-                        className="link-danger"
                       >
-                        Delete
-                      </button>
+                        <TrashIcon />
+                      </IconButton>
                     </div>
                   </td>
                 </tr>

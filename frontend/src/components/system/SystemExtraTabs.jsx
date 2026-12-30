@@ -1,3 +1,4 @@
+import PageHeader from '../PageHeader';
 import StatusBadge from '../StatusBadge';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,9 +9,9 @@ const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function Field({ label, children, className = '', hint }) {
   return (
     <label className={`block ${className}`}>
-      <span className="mb-1.5 block text-xs font-medium text-slate-600">{label}</span>
+      <span className="field-label">{label}</span>
       {children}
-      {hint ? <span className="mt-1 block text-[11px] text-slate-400">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-xs text-slate-500">{hint}</span> : null}
     </label>
   );
 }
@@ -19,32 +20,16 @@ function inputClass() {
   return 'input w-full';
 }
 
-function CardShell({ children, night, className = '' }) {
-  return (
-    <div
-      className={`rounded-2xl border p-5 sm:p-6 ${
-        night ? 'border-white/10 bg-slate-950/80' : 'border-slate-200/80 bg-white shadow-sm'
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
+function CardShell({ children, className = '' }) {
+  return <div className={`card p-5 sm:p-6 ${className}`}>{children}</div>;
 }
 
-function Panel({ title, subtitle, actions, children, night }) {
+function Panel({ title, subtitle, actions, children }) {
   return (
-    <div>
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className={`text-xl font-bold tracking-tight ${night ? 'text-white' : 'text-slate-900'}`}>
-            {title}
-          </h1>
-          {subtitle ? (
-            <p className={`mt-1 max-w-2xl text-sm ${night ? 'text-slate-400' : 'text-slate-500'}`}>{subtitle}</p>
-          ) : null}
-        </div>
+    <div className="space-y-4">
+      <PageHeader title={title} subtitle={subtitle} icon="settings">
         {actions}
-      </div>
+      </PageHeader>
       {children}
     </div>
   );
@@ -76,8 +61,14 @@ function ToggleRow({ label, hint, checked, onChange, night }) {
       }`}
     >
       <span>
-        <span className={`block text-sm font-medium ${night ? 'text-slate-100' : 'text-slate-900'}`}>{label}</span>
-        {hint ? <span className={`mt-0.5 block text-xs ${night ? 'text-slate-400' : 'text-slate-500'}`}>{hint}</span> : null}
+        <span className={`block text-sm font-medium ${night ? 'text-slate-100' : 'text-slate-900'}`}>
+          {label}
+        </span>
+        {hint ? (
+          <span className={`mt-0.5 block text-xs ${night ? 'text-slate-400' : 'text-slate-500'}`}>
+            {hint}
+          </span>
+        ) : null}
       </span>
       <Switch checked={checked} onChange={onChange} />
     </div>
@@ -97,19 +88,25 @@ function SaveBar({ dirty, saving, saved, onSave, onReset }) {
           Reset
         </button>
       ) : null}
-      <button
-        type="button"
-        disabled={!dirty || saving}
-        onClick={onSave}
-        className="btn btn-primary"
-      >
+      <button type="button" disabled={!dirty || saving} onClick={onSave} className="btn btn-primary">
         {saving ? 'Saving…' : 'Save'}
       </button>
     </div>
   );
 }
 
-export function RolesPanel({ overview, form, setForm, markDirty, dirty, saving, savedFlash, hydrate, savePatch, night }) {
+export function RolesPanel({
+  overview,
+  form,
+  setForm,
+  markDirty,
+  dirty,
+  saving,
+  savedFlash,
+  hydrate,
+  savePatch,
+  night,
+}) {
   const text = night ? 'text-slate-100' : 'text-slate-900';
   const muted = night ? 'text-slate-400' : 'text-slate-500';
   if (!form || !overview?.rolePermissions) return null;
@@ -133,7 +130,9 @@ export function RolesPanel({ overview, form, setForm, markDirty, dirty, saving, 
       <CardShell night={night} className="overflow-x-auto p-0 sm:p-0">
         <table className="min-w-full text-left text-sm">
           <thead>
-            <tr className={`border-b text-[11px] uppercase ${night ? 'border-white/10 text-slate-400' : 'border-slate-100 text-slate-500'}`}>
+            <tr
+              className={`border-b text-xs ${night ? 'border-white/10 text-slate-400' : 'border-slate-100 text-slate-500'}`}
+            >
               <th className="px-4 py-3 font-semibold">Permission</th>
               {roles.map((r) => (
                 <th key={r} className="px-3 py-3 font-semibold capitalize">
@@ -175,7 +174,18 @@ export function RolesPanel({ overview, form, setForm, markDirty, dirty, saving, 
   );
 }
 
-export function BranchesPanel({ overview, form, setForm, markDirty, dirty, saving, savedFlash, hydrate, savePatch, night }) {
+export function BranchesPanel({
+  overview,
+  form,
+  setForm,
+  markDirty,
+  dirty,
+  saving,
+  savedFlash,
+  hydrate,
+  savePatch,
+  night,
+}) {
   const text = night ? 'text-slate-100' : 'text-slate-900';
   const muted = night ? 'text-slate-400' : 'text-slate-500';
   const [draft, setDraft] = useState({ name: '', code: '', address: '', phone: '' });
@@ -198,10 +208,30 @@ export function BranchesPanel({ overview, form, setForm, markDirty, dirty, savin
     >
       <CardShell night={night} className="mb-4">
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1.4fr_1fr_auto]">
-          <input className={inputClass(night)} placeholder="Branch name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-          <input className={inputClass(night)} placeholder="Code" value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} />
-          <input className={inputClass(night)} placeholder="Address" value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
-          <input className={inputClass(night)} placeholder="Phone" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
+          <input
+            className={inputClass(night)}
+            placeholder="Branch name"
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          />
+          <input
+            className={inputClass(night)}
+            placeholder="Code"
+            value={draft.code}
+            onChange={(e) => setDraft({ ...draft, code: e.target.value })}
+          />
+          <input
+            className={inputClass(night)}
+            placeholder="Address"
+            value={draft.address}
+            onChange={(e) => setDraft({ ...draft, address: e.target.value })}
+          />
+          <input
+            className={inputClass(night)}
+            placeholder="Phone"
+            value={draft.phone}
+            onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
+          />
           <button
             type="button"
             className="btn btn-primary"
@@ -244,9 +274,7 @@ export function BranchesPanel({ overview, form, setForm, markDirty, dirty, savin
                     type="button"
                     className="text-xs font-medium text-brand-600"
                     onClick={() =>
-                      markDirty(() =>
-                        setForm(form.map((x, i) => ({ ...x, isPrimary: i === idx })))
-                      )
+                      markDirty(() => setForm(form.map((x, i) => ({ ...x, isPrimary: i === idx }))))
                     }
                   >
                     Make primary
@@ -263,7 +291,9 @@ export function BranchesPanel({ overview, form, setForm, markDirty, dirty, savin
             </div>
           </CardShell>
         ))}
-        {!form.length ? <p className={`text-sm ${muted}`}>No branches yet — add your first centre location.</p> : null}
+        {!form.length ? (
+          <p className={`text-sm ${muted}`}>No branches yet — add your first centre location.</p>
+        ) : null}
       </div>
     </Panel>
   );
@@ -304,29 +334,60 @@ export function ReceiptTemplatePanel({
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-2">
-          <ToggleRow label="Show logo" checked={form.showLogo} night={night} onChange={(v) => markDirty(() => setForm({ ...form, showLogo: v }))} />
-          <ToggleRow label="Show GSTIN" checked={form.showGstin} night={night} onChange={(v) => markDirty(() => setForm({ ...form, showGstin: v }))} />
-          <ToggleRow label="Show address" checked={form.showAddress} night={night} onChange={(v) => markDirty(() => setForm({ ...form, showAddress: v }))} />
-          <ToggleRow label="Show footer" checked={form.showFooter} night={night} onChange={(v) => markDirty(() => setForm({ ...form, showFooter: v }))} />
+          <ToggleRow
+            label="Show logo"
+            checked={form.showLogo}
+            night={night}
+            onChange={(v) => markDirty(() => setForm({ ...form, showLogo: v }))}
+          />
+          <ToggleRow
+            label="Show GSTIN"
+            checked={form.showGstin}
+            night={night}
+            onChange={(v) => markDirty(() => setForm({ ...form, showGstin: v }))}
+          />
+          <ToggleRow
+            label="Show address"
+            checked={form.showAddress}
+            night={night}
+            onChange={(v) => markDirty(() => setForm({ ...form, showAddress: v }))}
+          />
+          <ToggleRow
+            label="Show footer"
+            checked={form.showFooter}
+            night={night}
+            onChange={(v) => markDirty(() => setForm({ ...form, showFooter: v }))}
+          />
           <Field label="Title">
-            <input className={inputClass(night)} value={form.title} onChange={(e) => markDirty(() => setForm({ ...form, title: e.target.value }))} />
+            <input
+              className={inputClass(night)}
+              value={form.title}
+              onChange={(e) => markDirty(() => setForm({ ...form, title: e.target.value }))}
+            />
           </Field>
           <Field label="Paper size">
-            <select className={inputClass(night)} value={form.paperSize} onChange={(e) => markDirty(() => setForm({ ...form, paperSize: e.target.value }))}>
+            <select
+              className={inputClass(night)}
+              value={form.paperSize}
+              onChange={(e) => markDirty(() => setForm({ ...form, paperSize: e.target.value }))}
+            >
               <option value="A4">A4</option>
               <option value="A5">A5</option>
             </select>
           </Field>
         </div>
         <CardShell night={night}>
-          <p className={`mb-3 text-xs font-semibold uppercase tracking-wide ${muted}`}>Preview</p>
+          <p className={`mb-3 text-xs font-semibold ${muted}`}>Preview</p>
           <div className="card border-dashed p-4 text-slate-900">
             <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
               {form.showLogo ? (
                 brandForm?.logoUrl ? (
                   <img src={brandForm.logoUrl} alt="" className="h-10 w-10 rounded object-cover" />
                 ) : (
-                  <span className="flex h-10 w-10 items-center justify-center rounded text-sm font-bold text-white" style={{ backgroundColor: form.accentColor || colors?.[600] }}>
+                  <span
+                    className="flex h-10 w-10 items-center justify-center rounded text-sm font-bold text-white"
+                    style={{ backgroundColor: form.accentColor || colors?.[600] }}
+                  >
                     {(brandForm?.companyName || 'T').slice(0, 1)}
                   </span>
                 )
@@ -336,10 +397,13 @@ export function ReceiptTemplatePanel({
                 <p className="text-xs text-slate-500">{brandForm?.companyName || 'Your centre'}</p>
               </div>
             </div>
-            {form.showGstin && brandForm?.gstin ? <p className="mt-2 text-xs text-slate-500">GSTIN {brandForm.gstin}</p> : null}
+            {form.showGstin && brandForm?.gstin ? (
+              <p className="mt-2 text-xs text-slate-500">GSTIN {brandForm.gstin}</p>
+            ) : null}
             {form.showAddress ? (
               <p className="mt-1 text-xs text-slate-500">
-                {[brandForm?.addressLine1, brandForm?.city, brandForm?.region].filter(Boolean).join(', ') || 'Address on file'}
+                {[brandForm?.addressLine1, brandForm?.city, brandForm?.region].filter(Boolean).join(', ') ||
+                  'Address on file'}
               </p>
             ) : null}
             <div className="mt-4 text-sm">
@@ -347,7 +411,9 @@ export function ReceiptTemplatePanel({
               <p>Amount: ₹2,500</p>
               <p>Period: March 2026</p>
             </div>
-            {form.showFooter ? <p className={`mt-4 text-xs ${muted}`}>{brandForm?.receiptFooter || 'Thank you.'}</p> : null}
+            {form.showFooter ? (
+              <p className={`mt-4 text-xs ${muted}`}>{brandForm?.receiptFooter || 'Thank you.'}</p>
+            ) : null}
             <p className={`mt-2 text-[10px] ${muted}`}>{form.paperSize} · live layout</p>
           </div>
         </CardShell>
@@ -387,7 +453,11 @@ export function ChannelTemplatesPanel({
             type="button"
             onClick={() => setChannelFilter(c)}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-              channelFilter === c ? 'bg-brand-600 text-white' : night ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-600'
+              channelFilter === c
+                ? 'bg-brand-600 text-white'
+                : night
+                  ? 'bg-white/10 text-slate-300'
+                  : 'bg-slate-100 text-slate-600'
             }`}
           >
             {c ? c.toUpperCase() : 'All'}
@@ -463,7 +533,9 @@ export function ChannelTemplatesPanel({
                       status: editing.status,
                     });
                     setTemplates((prev) =>
-                      prev.map((t) => (t.code === res.data.template.code ? { ...t, ...res.data.template } : t))
+                      prev.map((t) =>
+                        t.code === res.data.template.code ? { ...t, ...res.data.template } : t
+                      )
                     );
                     setEditing(null);
                     setMessage('Template saved');
@@ -484,7 +556,18 @@ export function ChannelTemplatesPanel({
   );
 }
 
-export function ReminderRulesPanel({ overview, form, setForm, markDirty, dirty, saving, savedFlash, hydrate, savePatch, night }) {
+export function ReminderRulesPanel({
+  overview,
+  form,
+  setForm,
+  markDirty,
+  dirty,
+  saving,
+  savedFlash,
+  hydrate,
+  savePatch,
+  night,
+}) {
   if (!form) return null;
   return (
     <Panel
@@ -526,7 +609,11 @@ export function ReminderRulesPanel({ overview, form, setForm, markDirty, dirty, 
                     })
                   }
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                    on ? 'bg-brand-600 text-white' : night ? 'bg-white/10 text-slate-300' : 'bg-slate-100 text-slate-600'
+                    on
+                      ? 'bg-brand-600 text-white'
+                      : night
+                        ? 'bg-white/10 text-slate-300'
+                        : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   Day {d}
@@ -563,7 +650,20 @@ export function ReminderRulesPanel({ overview, form, setForm, markDirty, dirty, 
   );
 }
 
-export function BackupPanel({ overview, form, setForm, markDirty, dirty, saving, savedFlash, hydrate, savePatch, night, setMessage, setError }) {
+export function BackupPanel({
+  overview,
+  form,
+  setForm,
+  markDirty,
+  dirty,
+  saving,
+  savedFlash,
+  hydrate,
+  savePatch,
+  night,
+  setMessage,
+  setError,
+}) {
   const muted = night ? 'text-slate-400' : 'text-slate-500';
   const [running, setRunning] = useState(false);
   if (!form) return null;
@@ -584,18 +684,31 @@ export function BackupPanel({ overview, form, setForm, markDirty, dirty, saving,
       }
     >
       <div className="space-y-3">
-        <ToggleRow label="Enable scheduled backup" checked={Boolean(form.enabled)} night={night} onChange={(v) => markDirty(() => setForm({ ...form, enabled: v }))} />
+        <ToggleRow
+          label="Enable scheduled backup"
+          checked={Boolean(form.enabled)}
+          night={night}
+          onChange={(v) => markDirty(() => setForm({ ...form, enabled: v }))}
+        />
         <CardShell night={night}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Schedule">
-              <select className={inputClass(night)} value={form.schedule} onChange={(e) => markDirty(() => setForm({ ...form, schedule: e.target.value }))}>
+              <select
+                className={inputClass(night)}
+                value={form.schedule}
+                onChange={(e) => markDirty(() => setForm({ ...form, schedule: e.target.value }))}
+              >
                 <option value="daily">Daily</option>
                 <option value="weekly">Weekly</option>
                 <option value="monthly">Monthly</option>
               </select>
             </Field>
             <Field label="Weekday (weekly)">
-              <select className={inputClass(night)} value={form.dayOfWeek} onChange={(e) => markDirty(() => setForm({ ...form, dayOfWeek: Number(e.target.value) }))}>
+              <select
+                className={inputClass(night)}
+                value={form.dayOfWeek}
+                onChange={(e) => markDirty(() => setForm({ ...form, dayOfWeek: Number(e.target.value) }))}
+              >
                 {DAY_LABELS.map((d, i) => (
                   <option key={d} value={i}>
                     {d}
@@ -620,7 +733,9 @@ export function BackupPanel({ overview, form, setForm, markDirty, dirty, saving,
               />
             ))}
           </div>
-          <p className={`mt-3 text-xs ${muted}`}>Last run: {form.lastRunAt ? new Date(form.lastRunAt).toLocaleString() : 'Never'}</p>
+          <p className={`mt-3 text-xs ${muted}`}>
+            Last run: {form.lastRunAt ? new Date(form.lastRunAt).toLocaleString() : 'Never'}
+          </p>
           <button
             type="button"
             disabled={running}
@@ -654,7 +769,18 @@ export function BackupPanel({ overview, form, setForm, markDirty, dirty, saving,
   );
 }
 
-export function CustomDomainPanel({ overview, form, setForm, markDirty, dirty, saving, savedFlash, hydrate, savePatch, night }) {
+export function CustomDomainPanel({
+  overview,
+  form,
+  setForm,
+  markDirty,
+  dirty,
+  saving,
+  savedFlash,
+  hydrate,
+  savePatch,
+  night,
+}) {
   if (!form) return null;
   if (overview?.customDomain?.managedByPlatform) {
     return (
@@ -712,14 +838,26 @@ export function CustomDomainPanel({ overview, form, setForm, markDirty, dirty, s
           />
         </Field>
         <p className="mt-3 text-xs text-slate-500">
-          Status: <strong>{form.status || 'not_configured'}</strong> — add a CNAME to your Tusion host after saving.
+          Status: <strong>{form.status || 'not_configured'}</strong> — add a CNAME to your Tusion host after
+          saving.
         </p>
       </CardShell>
     </Panel>
   );
 }
 
-export function StoragePanel({ overview, form, setForm, markDirty, dirty, saving, savedFlash, hydrate, savePatch, night }) {
+export function StoragePanel({
+  overview,
+  form,
+  setForm,
+  markDirty,
+  dirty,
+  saving,
+  savedFlash,
+  hydrate,
+  savePatch,
+  night,
+}) {
   if (!form) return null;
   return (
     <Panel
@@ -737,8 +875,18 @@ export function StoragePanel({ overview, form, setForm, markDirty, dirty, saving
       }
     >
       <div className="space-y-3">
-        <ToggleRow label="Allow logo upload / URL" checked={Boolean(form.allowLogoUpload)} night={night} onChange={(v) => markDirty(() => setForm({ ...form, allowLogoUpload: v }))} />
-        <ToggleRow label="Allow study material links" checked={Boolean(form.allowMaterialUpload)} night={night} onChange={(v) => markDirty(() => setForm({ ...form, allowMaterialUpload: v }))} />
+        <ToggleRow
+          label="Allow logo upload / URL"
+          checked={Boolean(form.allowLogoUpload)}
+          night={night}
+          onChange={(v) => markDirty(() => setForm({ ...form, allowLogoUpload: v }))}
+        />
+        <ToggleRow
+          label="Allow study material links"
+          checked={Boolean(form.allowMaterialUpload)}
+          night={night}
+          onChange={(v) => markDirty(() => setForm({ ...form, allowMaterialUpload: v }))}
+        />
         <CardShell night={night}>
           <Field label="Max upload size (MB)">
             <input
@@ -765,7 +913,20 @@ export function StoragePanel({ overview, form, setForm, markDirty, dirty, saving
   );
 }
 
-export function AiDigestPanel({ overview, form, setForm, markDirty, dirty, saving, savedFlash, hydrate, savePatch, night, setMessage, setError }) {
+export function AiDigestPanel({
+  overview,
+  form,
+  setForm,
+  markDirty,
+  dirty,
+  saving,
+  savedFlash,
+  hydrate,
+  savePatch,
+  night,
+  setMessage,
+  setError,
+}) {
   const [preview, setPreview] = useState('');
   const [loading, setLoading] = useState(false);
   if (!form) return null;
@@ -786,11 +947,20 @@ export function AiDigestPanel({ overview, form, setForm, markDirty, dirty, savin
       }
     >
       <div className="space-y-3">
-        <ToggleRow label="Enable weekly digest" checked={Boolean(form.enabled)} night={night} onChange={(v) => markDirty(() => setForm({ ...form, enabled: v }))} />
+        <ToggleRow
+          label="Enable weekly digest"
+          checked={Boolean(form.enabled)}
+          night={night}
+          onChange={(v) => markDirty(() => setForm({ ...form, enabled: v }))}
+        />
         <CardShell night={night}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Weekday">
-              <select className={inputClass(night)} value={form.weekday} onChange={(e) => markDirty(() => setForm({ ...form, weekday: Number(e.target.value) }))}>
+              <select
+                className={inputClass(night)}
+                value={form.weekday}
+                onChange={(e) => markDirty(() => setForm({ ...form, weekday: Number(e.target.value) }))}
+              >
                 {DAY_LABELS.map((d, i) => (
                   <option key={d} value={i}>
                     {d}
@@ -799,14 +969,39 @@ export function AiDigestPanel({ overview, form, setForm, markDirty, dirty, savin
               </select>
             </Field>
             <Field label="Time">
-              <input type="time" className={inputClass(night)} value={form.time || '08:00'} onChange={(e) => markDirty(() => setForm({ ...form, time: e.target.value }))} />
+              <input
+                type="time"
+                className={inputClass(night)}
+                value={form.time || '08:00'}
+                onChange={(e) => markDirty(() => setForm({ ...form, time: e.target.value }))}
+              />
             </Field>
           </div>
           <div className="mt-3 space-y-2">
-            <ToggleRow label="Include at-risk students" checked={Boolean(form.includeAtRisk)} night={night} onChange={(v) => markDirty(() => setForm({ ...form, includeAtRisk: v }))} />
-            <ToggleRow label="Include fee pressure" checked={Boolean(form.includeFees)} night={night} onChange={(v) => markDirty(() => setForm({ ...form, includeFees: v }))} />
-            <ToggleRow label="Include attendance" checked={Boolean(form.includeAttendance)} night={night} onChange={(v) => markDirty(() => setForm({ ...form, includeAttendance: v }))} />
-            <ToggleRow label="Email owners" checked={Boolean(form.emailOwners)} night={night} onChange={(v) => markDirty(() => setForm({ ...form, emailOwners: v }))} />
+            <ToggleRow
+              label="Include at-risk students"
+              checked={Boolean(form.includeAtRisk)}
+              night={night}
+              onChange={(v) => markDirty(() => setForm({ ...form, includeAtRisk: v }))}
+            />
+            <ToggleRow
+              label="Include fee pressure"
+              checked={Boolean(form.includeFees)}
+              night={night}
+              onChange={(v) => markDirty(() => setForm({ ...form, includeFees: v }))}
+            />
+            <ToggleRow
+              label="Include attendance"
+              checked={Boolean(form.includeAttendance)}
+              night={night}
+              onChange={(v) => markDirty(() => setForm({ ...form, includeAttendance: v }))}
+            />
+            <ToggleRow
+              label="Email owners"
+              checked={Boolean(form.emailOwners)}
+              night={night}
+              onChange={(v) => markDirty(() => setForm({ ...form, emailOwners: v }))}
+            />
           </div>
           <button
             type="button"
@@ -828,7 +1023,9 @@ export function AiDigestPanel({ overview, form, setForm, markDirty, dirty, savin
             {loading ? 'Generating…' : 'Preview digest now'}
           </button>
           {preview ? (
-            <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs text-slate-700">{preview}</pre>
+            <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+              {preview}
+            </pre>
           ) : null}
         </CardShell>
       </div>
@@ -843,7 +1040,11 @@ export function DangerZonePanel({ night, tenantName, setMessage, setError }) {
   const muted = night ? 'text-slate-400' : 'text-slate-500';
 
   return (
-    <Panel title="Danger zone" subtitle="Transfer ownership or request workspace deletion. These actions are audited." night={night}>
+    <Panel
+      title="Danger zone"
+      subtitle="Transfer ownership or request workspace deletion. These actions are audited."
+      night={night}
+    >
       <div className="grid gap-4 lg:grid-cols-2">
         <CardShell night={night}>
           <p className="text-sm font-semibold text-slate-900">Transfer ownership</p>
@@ -876,7 +1077,9 @@ export function DangerZonePanel({ night, tenantName, setMessage, setError }) {
         </CardShell>
         <CardShell night={night}>
           <p className="text-sm font-semibold text-red-700">Delete workspace</p>
-          <p className={`mt-1 text-xs ${muted}`}>Type <strong>{tenantName}</strong> to confirm.</p>
+          <p className={`mt-1 text-xs ${muted}`}>
+            Type <strong>{tenantName}</strong> to confirm.
+          </p>
           <input
             className={`${inputClass(night)} mt-3`}
             value={confirmName}

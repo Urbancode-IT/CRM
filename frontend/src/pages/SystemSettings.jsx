@@ -787,7 +787,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
             <div
               className={`mt-6 rounded-xl border p-4 ${night ? 'border-white/10' : 'border-slate-100 bg-slate-50'}`}
             >
-              <p className={`text-xs font-medium uppercase tracking-wide ${muted}`}>Live preview</p>
+              <p className={`text-xs font-semibold ${muted}`}>Live preview</p>
               <div className="mt-3 flex items-center gap-3">
                 {brandForm.logoUrl ? (
                   <img src={brandForm.logoUrl} alt="" className="h-12 w-12 rounded-xl object-cover" />
@@ -1040,7 +1040,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
           />
           <CardShell night={night} className="overflow-hidden p-0 sm:p-0">
             <div
-              className={`grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto_auto] gap-3 border-b px-4 py-3 text-[11px] font-semibold uppercase tracking-wide ${
+              className={`grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto_auto] gap-3 border-b px-4 py-3 text-[11px] font-semibold ${
                 night ? 'border-white/10 text-slate-400' : 'border-slate-100 text-slate-500'
               }`}
             >
@@ -1370,7 +1370,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
             <table className="min-w-full text-left text-sm">
               <thead>
                 <tr
-                  className={`border-b text-[11px] uppercase tracking-wide ${
+                  className={`border-b text-xs ${
                     night ? 'border-white/10 text-slate-400' : 'border-slate-100 text-slate-500'
                   }`}
                 >
@@ -1901,7 +1901,7 @@ export default function SystemSettings({ embed = false, forcedTab = null } = {})
             subtitle={user?.tenant?.name || user?.instituteName || 'System settings'}
             onClose={() => setMenuOpen(false)}
           />
-          <div className="px-3 pb-3">
+          <div className="rail-hide px-3 pb-3">
             <input
               value={navQuery}
               onChange={(e) => setNavQuery(e.target.value)}

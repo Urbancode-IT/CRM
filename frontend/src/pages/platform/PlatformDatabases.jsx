@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import PlatformTable from './PlatformTable';
+import { confirmAction } from '../../components/confirmAction';
 
 export default function PlatformDatabases() {
   const [rows, setRows] = useState([]);
@@ -28,12 +29,13 @@ export default function PlatformDatabases() {
   }
 
   async function disconnect(tenantId) {
-    if (
-      !window.confirm(
-        'Disconnect this client database? After dedicated routing is active, CRM returns 503 instead of using the shared database.'
-      )
-    )
-      return;
+    const ok = await confirmAction({
+      title: 'Disconnect database',
+      message:
+        'Disconnect this client database? After dedicated routing is active, CRM returns 503 instead of using the shared database.',
+      confirmLabel: 'Disconnect',
+    });
+    if (!ok) return;
     await api.post(`/platform/clients/${tenantId}/database/disconnect`);
     await load();
   }

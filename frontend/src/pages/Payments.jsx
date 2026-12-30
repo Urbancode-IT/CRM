@@ -14,6 +14,7 @@ import { NameCell } from '../components/Avatar';
 import StatusBadge from '../components/StatusBadge';
 import StatCard from '../components/StatCard';
 import Modal from '../components/Modal';
+import { askAmount } from '../components/confirmAction';
 
 const METHODS = ['Cash', 'UPI', 'Bank', 'Card', 'Other'];
 
@@ -616,8 +617,10 @@ export default function Payments() {
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  const raw = window.prompt('Partial amount received');
-                                  const amount = Number(raw);
+                                  const amount = await askAmount({
+                                    title: 'Partial payment',
+                                    label: 'Amount received (₹)',
+                                  });
                                   if (!amount) return;
                                   try {
                                     await api.patch(`/payments/${p._id}/partial`, { amount });
