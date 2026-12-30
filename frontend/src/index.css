@@ -32,10 +32,13 @@ body {
   @apply bg-[#f8fafa] font-sans text-slate-800 antialiased;
 }
 
-/* Thin neutral scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+/* Thin neutral scrollbars. The standard properties switch off the ::-webkit- rules
+   below and bring back arrow buttons on Windows, so only Firefox gets them. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+  }
 }
 
 *::-webkit-scrollbar {
@@ -448,6 +451,12 @@ body {
 @media (min-width: 1024px) {
   .app-sidebar.is-rail {
     width: 5rem;
+  }
+  .is-rail nav {
+    scrollbar-width: none;
+  }
+  .is-rail nav::-webkit-scrollbar {
+    display: none;
   }
   .is-rail .rail-hide {
     display: none !important;
